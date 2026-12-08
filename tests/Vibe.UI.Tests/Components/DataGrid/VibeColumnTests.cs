@@ -123,6 +123,18 @@ public class VibeColumnTests : TestBase
         Title(Name).ShouldBe(LabelOf("name-field"));
     }
 
+    [Fact]
+    public void Sorting_asks_the_provider_by_the_propertys_name_not_by_the_title()
+    {
+        RenderPage();
+
+        page.Find("thead button.col-title").TextContent.Trim().ShouldBe("Part name");
+        page.Find("thead button.col-title").Click();
+
+        page.WaitForAssertion(() => page.Instance.Requests.Count.ShouldBe(2));
+        page.Instance.Requests[^1].SortBy.ShouldBe(nameof(Item.Name));
+    }
+
     // ---- Formats ----
 
     [Fact]

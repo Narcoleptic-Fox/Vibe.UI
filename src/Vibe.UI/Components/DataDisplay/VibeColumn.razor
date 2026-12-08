@@ -1,5 +1,4 @@
 @namespace Vibe.UI.Components
-@using System.Linq.Expressions
 @using System.Reflection
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using Microsoft.AspNetCore.Components.Rendering
@@ -24,8 +23,10 @@
     private bool titleIsTheCallSites;
     private bool formatIsTheCallSites;
     private string? metadataFormat;
-    private Expression<Func<TGridItem, TProp>>? compiledFor;
-    private Func<TGridItem, TProp>? read;
+
+    // Reads the value for a cell this column formats. The resolver keeps one per property, so a
+    // page that renders again does not compile the column's expression a second time.
+    private PropertyAccessor<TProp>? accessor;
 
     /// <inheritdoc />
     public override Task SetParametersAsync(ParameterView parameters)
@@ -40,7 +41,7 @@
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
-        PropertyMetadata? metadata = FindMetadata();
+        PropertyMetadata? metadata = FindMetadata(out accessor);
 
         if (!titleIsTheCallSites)
         {
@@ -49,11 +50,6 @@
         }
 
         metadataFormat = formatIsTheCallSites ? null : metadata?.Format;
-        if (metadataFormat is not null && !ReferenceEquals(compiledFor, Property))
-        {
-            compiledFor = Property;
-            read = Property.Compile();
-        }
 
         base.OnParametersSet();
     }
@@ -61,7 +57,7 @@
     /// <inheritdoc />
     protected override void CellContent(RenderTreeBuilder builder, TGridItem item)
     {
-        if (metadataFormat is null || read is null)
+        if (metadataFormat is null || accessor is null || item is null)
         {
             // No format, or the page's own: QuickGrid's rules, unchanged.
             base.CellContent(builder, item);
@@ -70,11 +66,13 @@
 
         // Not handed to QuickGrid's Format: that takes a plain format only, and throws for a
         // value type that cannot take one. A metadata format may be either shape, on any type.
-        builder.AddContent(0, PropertyFormat.Apply(metadataFormat, read(item)));
+        builder.AddContent(0, PropertyFormat.Apply(metadataFormat, accessor.GetValue(item)));
     }
 
-    private PropertyMetadata? FindMetadata()
+    private PropertyMetadata? FindMetadata(out PropertyAccessor<TProp>? reader)
     {
+        reader = null;
+
         // Asked for, not injected: a host with no metadata chain still gets a column.
         if (Services.GetService(typeof(IPropertyMetadataResolver)) is not IPropertyMetadataResolver resolver)
         {
@@ -82,6 +80,12 @@
         }
 
         PropertyInfo? property = PropertyExpression.FindDirectProperty(Property);
-        return property is null ? null : resolver.GetMetadata(typeof(TGridItem), property);
+        if (property is null)
+        {
+            return null;
+        }
+
+        reader = resolver.GetAccessor<TProp>(property);
+        return resolver.GetMetadata(typeof(TGridItem), property);
     }
 }
