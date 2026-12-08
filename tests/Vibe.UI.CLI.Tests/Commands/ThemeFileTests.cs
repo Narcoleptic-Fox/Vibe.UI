@@ -318,6 +318,75 @@ public class ThemeFileTests : IDisposable
     }
 
     [Fact]
+    public async Task ThemeApply_TabIndentedMarkers_AreRefusedWithHowToFixThem()
+    {
+        // A formatter that re-indents the stylesheet with tabs leaves no two spaces before the
+        // markers. The theme is refused rather than written somewhere unexpected, and the
+        // message says what to do.
+        var project = NewProject("tab-indented");
+        (await RunInitAsync(project, skipPrompts: true)).Should().Be(0);
+        var css = await File.ReadAllTextAsync(Stylesheet(project));
+        await File.WriteAllTextAsync(
+            Stylesheet(project),
+            css.Replace("  /* vibe:colors:", "\t/* vibe:colors:")
+        );
+        var before = Hash(Stylesheet(project));
+
+        var result = await RunApplyAsync(project, WriteTheme(InventedTheme()));
+
+        result.Should().Be(1);
+        Hash(Stylesheet(project)).Should().Be(before);
+        Flatten(_console.Output).Should().Contain("put at least two spaces back before those");
+    }
+
+    [Fact]
+    public async Task ThemeApply_MarkersIndentedDeeper_StillTakeTheTheme()
+    {
+        // Two spaces or more before a marker is enough: a deeper indent is still found, the theme
+        // is written between the markers, and the marker lines keep their own indent.
+        var project = NewProject("deeper");
+        (await RunInitAsync(project, skipPrompts: true)).Should().Be(0);
+        var css = await File.ReadAllTextAsync(Stylesheet(project));
+        await File.WriteAllTextAsync(
+            Stylesheet(project),
+            css.Replace("  /* vibe:colors:", "    /* vibe:colors:")
+        );
+
+        var result = await RunApplyAsync(project, WriteTheme(InventedTheme()));
+
+        result.Should().Be(0);
+        var themed = await File.ReadAllTextAsync(Stylesheet(project));
+        themed.Should().Contain("    /* vibe:colors:light:start */\n  --vibe-background:");
+        themed.Should().Contain("--vibe-primary: hsl(160 60% 25%);\n");
+        themed.Should().NotContain("fixture-default");
+    }
+
+    [Fact]
+    public async Task ThemeApply_TokenTheBuiltInThemesDoNotDefine_IsWrittenInFileOrder()
+    {
+        // A brand may add tokens of its own (used by its own CSS). They are written with the rest,
+        // after the tokens they follow in the file, in both modes.
+        var theme = JsonNode.Parse(InventedTheme())!;
+        theme["light"]!["brand-accent"] = "hsl(20 80% 45%)";
+        theme["dark"]!["brand-accent"] = "hsl(20 70% 60%)";
+        var project = NewProject("extra-token");
+        (await RunInitAsync(project, skipPrompts: true)).Should().Be(0);
+
+        var result = await RunApplyAsync(project, WriteTheme(theme.ToJsonString()));
+
+        result.Should().Be(0);
+        var css = await File.ReadAllTextAsync(Stylesheet(project));
+        var lightEnd = css.IndexOf("/* vibe:colors:light:end */", StringComparison.Ordinal);
+        var darkEnd = css.IndexOf("/* vibe:colors:dark:end */", StringComparison.Ordinal);
+        css.IndexOf("--vibe-brand-accent: hsl(20 80% 45%);", StringComparison.Ordinal)
+            .Should()
+            .BeInRange(0, lightEnd);
+        css.IndexOf("--vibe-brand-accent: hsl(20 70% 60%);", StringComparison.Ordinal)
+            .Should()
+            .BeInRange(lightEnd, darkEnd);
+    }
+
+    [Fact]
     public async Task ThemeApply_StylesheetWithAnAppendedColorScheme_IsRefused()
     {
         // What vibe init appended before themes were written between the markers. Left in place
