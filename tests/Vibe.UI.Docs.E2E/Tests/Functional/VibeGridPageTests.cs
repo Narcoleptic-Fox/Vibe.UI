@@ -18,12 +18,12 @@ public class VibeGridPageTests : E2ETestBase
 
     private ILocator Requests => Page.GetByTestId("grid-requests");
 
-    private ILocator DataRows => Page.Locator(".vibe-grid tbody tr[aria-rowindex]");
+    private ILocator DataRows => Page.Locator("[data-testid='grid-preview'] .vibe-grid tbody tr[aria-rowindex]");
 
     private ILocator FirstCell => DataRows.First.Locator("td").First;
 
     private ILocator Header(string title) =>
-        Page.Locator(".vibe-grid thead button.col-title", new() { HasTextString = title });
+        Page.Locator("[data-testid='grid-preview'] .vibe-grid thead button.col-title", new() { HasTextString = title });
 
     private async Task OpenAsync()
     {
@@ -52,7 +52,7 @@ public class VibeGridPageTests : E2ETestBase
         await Header("Stock").ClickAsync();
         await Assertions.Expect(Requests).ToHaveTextAsync("Requests to the provider: 3");
         await Assertions
-            .Expect(Page.Locator(".vibe-grid thead th", new() { HasTextString = "Stock" }))
+            .Expect(Page.Locator("[data-testid='grid-preview'] .vibe-grid thead th", new() { HasTextString = "Stock" }))
             .ToHaveAttributeAsync("aria-sort", "ascending");
 
         // "Part 09" matches 090 to 095. The count is read after typing and again after leaving
@@ -140,13 +140,13 @@ public class VibeGridPageTests : E2ETestBase
 
         await Header("Name").ClickAsync();
         await Assertions
-            .Expect(Page.Locator(".vibe-grid thead th", new() { HasTextString = "Name" }))
+            .Expect(Page.Locator("[data-testid='grid-preview'] .vibe-grid thead th", new() { HasTextString = "Name" }))
             .ToHaveAttributeAsync("aria-sort", "ascending");
         var ascending = await Page.EvaluateAsync<string[]>(read);
 
         await Header("Name").ClickAsync();
         await Assertions
-            .Expect(Page.Locator(".vibe-grid thead th", new() { HasTextString = "Name" }))
+            .Expect(Page.Locator("[data-testid='grid-preview'] .vibe-grid thead th", new() { HasTextString = "Name" }))
             .ToHaveAttributeAsync("aria-sort", "descending");
         var descending = await Page.EvaluateAsync<string[]>(read);
 
@@ -168,5 +168,23 @@ public class VibeGridPageTests : E2ETestBase
 
         // And the two directions do not look the same.
         descending[5].ShouldNotBe(ascending[5], "descending must not draw the same arrow as ascending");
+    }
+
+    [Fact]
+    public async Task ColumnsTakeTheirTitlesAndFormatsFromTheModel()
+    {
+        await OpenAsync();
+
+        var grid = Page.Locator("[data-testid='grid-metadata'] .vibe-grid");
+        var titles = grid.Locator("thead th");
+        var rows = grid.Locator("tbody tr[aria-rowindex]");
+
+        // From an attribute, from the property's name, and from the name again.
+        await Assertions.Expect(titles).ToHaveTextAsync(new[] { "Order number", "Shipped on", "Weight" });
+
+        await Assertions.Expect(rows).ToHaveCountAsync(3);
+        await Assertions.Expect(rows.Nth(0).Locator("td")).ToHaveTextAsync(new[] { "A-1041", "2026-03-09", "042 g" });
+        // A missing weight shows nothing, not " g".
+        await Assertions.Expect(rows.Nth(2).Locator("td")).ToHaveTextAsync(new[] { "A-1043", "2026-03-12", "" });
     }
 }
