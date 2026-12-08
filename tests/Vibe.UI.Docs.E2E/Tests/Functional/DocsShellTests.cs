@@ -223,13 +223,20 @@ public class DocsShellTests : E2ETestBase
                     rect('.docs-footer-inner').left,
                     document.documentElement.scrollWidth - document.documentElement.clientWidth
                 ];
-            }");
+            }"
+        );
 
         box[0].ShouldBe(0, 0.5, "The rail should start at the window's left edge");
         box[1].ShouldBeLessThan(40, "The logo should sit at the left edge, above the rail");
-        Math.Abs(box[1] - box[2]).ShouldBeLessThan(16, "The logo and the rail's links should line up");
+        Math.Abs(box[1] - box[2])
+            .ShouldBeLessThan(16, "The logo and the rail's links should line up");
         box[3].ShouldBeGreaterThan(100, "This test needs a window wide enough to leave spare room");
-        box[3].ShouldBe(box[4], 1, "The page and its table of contents should be centered in the spare room");
+        box[3]
+            .ShouldBe(
+                box[4],
+                1,
+                "The page and its table of contents should be centered in the spare room"
+            );
         box[5].ShouldBe(0, 1, "The table of contents should stay beside the page");
         box[6].ShouldBe(896, 1, "The page column should keep its 56rem width");
         box[7].ShouldBe(0, 0.5, "The footer should span the window like the app bar");
@@ -326,7 +333,8 @@ public class DocsShellTests : E2ETestBase
 
         // The typed example is live: choosing an option sets the enum value, not a string.
         var example = Page.Locator("[data-testid='why-typed-select']");
-        await example.GetByLabel("Order status", new() { Exact = true })
+        await example
+            .GetByLabel("Order status", new() { Exact = true })
             .SelectOptionAsync(new SelectOptionValue { Label = "Shipped" });
         await example.GetByText("OrderStatus.Shipped", new() { Exact = true }).WaitForAsync();
     }
@@ -361,6 +369,7 @@ public class DocsShellTests : E2ETestBase
     [InlineData("/components/table")]
     [InlineData("/getting-started")]
     [InlineData("/why-vibe-ui")]
+    [InlineData("/cli")]
     [InlineData("/no/such/page")]
     public async Task PhoneWidthPagesDoNotScrollSideways(string path)
     {
@@ -375,13 +384,17 @@ public class DocsShellTests : E2ETestBase
 
         // A clipping container hides overflow from the page-level check, so also require the
         // page title itself to sit inside the viewport.
-        (await Page.GetByRole(AriaRole.Heading, new() { Level = 1 }).EvaluateAsync<bool>(
-            """
-            heading => {
-                const box = heading.getBoundingClientRect();
-                return box.left >= 0 && box.right <= window.innerWidth;
-            }
-            """)).ShouldBeTrue($"The title of {path} should not be clipped on a phone");
+        (
+            await Page.GetByRole(AriaRole.Heading, new() { Level = 1 })
+                .EvaluateAsync<bool>(
+                    """
+                    heading => {
+                        const box = heading.getBoundingClientRect();
+                        return box.left >= 0 && box.right <= window.innerWidth;
+                    }
+                    """
+                )
+        ).ShouldBeTrue($"The title of {path} should not be clipped on a phone");
 
         // Every header control must be inside the viewport.
         (
@@ -431,26 +444,35 @@ public class DocsShellTests : E2ETestBase
         await Page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
         await Page.SetViewportSizeAsync(1440, 900);
         await NavigateAndWaitForBlazorAsync("/components/button");
-        await Page.EvaluateAsync("theme => document.documentElement.classList.toggle('dark', theme === 'dark')", theme);
+        await Page.EvaluateAsync(
+            "theme => document.documentElement.classList.toggle('dark', theme === 'dark')",
+            theme
+        );
 
         var toc = Page.Locator(TocSelector);
         await toc.WaitForAsync();
-        SeriousViolations(await toc.RunAxe()).ShouldBeEmpty("The table of contents should pass axe");
+        SeriousViolations(await toc.RunAxe())
+            .ShouldBeEmpty("The table of contents should pass axe");
         SeriousViolations(await Page.Locator("footer.docs-footer").RunAxe())
             .ShouldBeEmpty("The footer should pass axe");
 
         await Page.SetViewportSizeAsync(375, 667);
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Open navigation menu", Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Open navigation menu", Exact = true })
+            .ClickAsync();
         var drawer = Page.GetByRole(AriaRole.Dialog);
         await drawer.WaitForAsync();
-        SeriousViolations(await drawer.RunAxe()).ShouldBeEmpty("The open navigation drawer should pass axe");
+        SeriousViolations(await drawer.RunAxe())
+            .ShouldBeEmpty("The open navigation drawer should pass axe");
     }
 
     private static string[] SeriousViolations(Deque.AxeCore.Commons.AxeResult result) =>
-        result.Violations
-            .Where(violation =>
-                string.Equals(violation.Impact, "critical", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(violation.Impact, "serious", StringComparison.OrdinalIgnoreCase))
-            .Select(violation => $"{violation.Id}: {string.Join(", ", violation.Nodes.Select(node => node.Target?.ToString()))}")
+        result
+            .Violations.Where(violation =>
+                string.Equals(violation.Impact, "critical", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(violation.Impact, "serious", StringComparison.OrdinalIgnoreCase)
+            )
+            .Select(violation =>
+                $"{violation.Id}: {string.Join(", ", violation.Nodes.Select(node => node.Target?.ToString()))}"
+            )
             .ToArray();
 }
