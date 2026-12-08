@@ -220,7 +220,7 @@ public class InitCommand : AsyncCommand<InitCommand.Settings>
                     // Create components directory
                     Directory.CreateDirectory(Path.Combine(target.ProjectPath, componentDir));
 
-                    ctx.Status("Writing the theme into vibe-base.css...");
+                    ctx.Status("Writing the theme into the base stylesheet...");
                     await ThemeInstaller.ApplyAsync(
                         Path.Combine(target.ProjectPath, ThemeInstaller.StylesheetRelativePath),
                         theme
