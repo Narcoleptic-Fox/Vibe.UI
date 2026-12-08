@@ -5,7 +5,7 @@
 @using System.ComponentModel.DataAnnotations
 
 <VibeGrid TGridItem="Item" ItemsProvider="Provide" PageSize="5">
-    <VibeColumn Property="item => item.Name" />
+    <VibeColumn Property="item => item.Name" Sortable="true" />
     <VibeColumn Property="item => item.Stock" Title="@StockTitle" Format="@StockFormat" />
     <VibeColumn Property="item => item.Weight" />
     <VibeColumn Property="item => item.UnitsOnOrder" />
@@ -58,8 +58,13 @@
     [Parameter]
     public string? StockFormat { get; set; }
 
-    private ValueTask<VibeGridPage<Item>> Provide(VibeGridRequest request) =>
-        ValueTask.FromResult(
+    /// <summary>Every question the provider was asked, in order.</summary>
+    public List<VibeGridRequest> Requests { get; } = [];
+
+    private ValueTask<VibeGridPage<Item>> Provide(VibeGridRequest request)
+    {
+        Requests.Add(request);
+        return ValueTask.FromResult(
             new VibeGridPage<Item>(
                 [
                     new Item
@@ -76,4 +81,5 @@
                 2
             )
         );
+    }
 }
