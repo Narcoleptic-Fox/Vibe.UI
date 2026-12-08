@@ -1,0 +1,91 @@
+@namespace Vibe.UI.Components
+@using System.Reflection
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Microsoft.AspNetCore.Components.Rendering
+@using Vibe.UI.Metadata
+@typeparam TGridItem
+@typeparam TProp
+@inherits PropertyColumn<TGridItem, TProp>
+@inject IServiceProvider Services
+@* QuickGrid's column adds itself to the grid while it renders. A Razor file always has a render
+   method of its own, which would replace that one, so this one hands over to it. *@
+@{ base.BuildRenderTree(__builder); }
+
+@code {
+    // A QuickGrid PropertyColumn whose title and format come from the same metadata as a form
+    // field's label: a model profile, a validator, the property's attributes, then its name.
+    // Title or Format written on the column wins. A column over something that is not a property
+    // of the row (a nested value, a sum) is an ordinary PropertyColumn.
+    //
+    // A Razor file, not a class: every .cs file under Components is copied by vibe init into
+    // projects that may not have QuickGrid.
+
+    private bool titleIsTheCallSites;
+    private bool formatIsTheCallSites;
+    private string? metadataFormat;
+
+    // Reads the value for a cell this column formats. The resolver keeps one per property, so a
+    // page that renders again does not compile the column's expression a second time.
+    private PropertyAccessor<TProp>? accessor;
+
+    /// <inheritdoc />
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        // Afterwards Title holds a value either way, so this is the only moment that tells a
+        // title the page wrote from one this column filled in on an earlier render.
+        titleIsTheCallSites = parameters.TryGetValue(nameof(Title), out string? title) && title is not null;
+        formatIsTheCallSites = parameters.TryGetValue(nameof(Format), out string? format) && !string.IsNullOrEmpty(format);
+        return base.SetParametersAsync(parameters);
+    }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        PropertyMetadata? metadata = FindMetadata(out accessor);
+
+        if (!titleIsTheCallSites)
+        {
+            // Null leaves the title to QuickGrid, which uses the property's name.
+            Title = metadata?.Label;
+        }
+
+        metadataFormat = formatIsTheCallSites ? null : metadata?.Format;
+
+        base.OnParametersSet();
+    }
+
+    /// <inheritdoc />
+    protected override void CellContent(RenderTreeBuilder builder, TGridItem item)
+    {
+        if (metadataFormat is null || accessor is null || item is null)
+        {
+            // No format, or the page's own: QuickGrid's rules, unchanged.
+            base.CellContent(builder, item);
+            return;
+        }
+
+        // Not handed to QuickGrid's Format: that takes a plain format only, and throws for a
+        // value type that cannot take one. A metadata format may be either shape, on any type.
+        builder.AddContent(0, PropertyFormat.Apply(metadataFormat, accessor.GetValue(item)));
+    }
+
+    private PropertyMetadata? FindMetadata(out PropertyAccessor<TProp>? reader)
+    {
+        reader = null;
+
+        // Asked for, not injected: a host with no metadata chain still gets a column.
+        if (Services.GetService(typeof(IPropertyMetadataResolver)) is not IPropertyMetadataResolver resolver)
+        {
+            return null;
+        }
+
+        PropertyInfo? property = PropertyExpression.FindDirectProperty(Property);
+        if (property is null)
+        {
+            return null;
+        }
+
+        reader = resolver.GetAccessor<TProp>(property);
+        return resolver.GetMetadata(typeof(TGridItem), property);
+    }
+}
