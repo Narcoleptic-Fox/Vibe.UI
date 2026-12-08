@@ -32,6 +32,16 @@ internal static class PropertyExpression
         return body is MemberExpression { Member: PropertyInfo } member ? member : null;
     }
 
+    /// <summary>
+    /// The property in an expression of the form <c>x =&gt; x.Name</c>, or null when the expression
+    /// reads anything else: a nested value, a field, a sum. For a caller that has something
+    /// sensible to do without metadata.
+    /// </summary>
+    public static PropertyInfo? FindDirectProperty(LambdaExpression expression) =>
+        FindPropertyAccess(expression) is { Expression: ParameterExpression } member
+            ? (PropertyInfo)member.Member
+            : null;
+
     /// <summary>Returns the property in an expression of the form <c>x =&gt; x.Name</c>, rejecting nested access.</summary>
     public static PropertyInfo GetDirectProperty(LambdaExpression expression)
     {

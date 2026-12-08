@@ -1,0 +1,85 @@
+@* A grid whose columns say only which property they show. Titles and formats come from the
+   model: its attributes, a profile the test registers, or the property names. One form field over
+   the same model stands beside it, so a test can hold a label against a title.
+   VibeColumnTests drives this. *@
+@using System.ComponentModel.DataAnnotations
+
+<VibeGrid TGridItem="Item" ItemsProvider="Provide" PageSize="5">
+    <VibeColumn Property="item => item.Name" Sortable="true" />
+    <VibeColumn Property="item => item.Stock" Title="@StockTitle" Format="@StockFormat" />
+    <VibeColumn Property="item => item.Weight" />
+    <VibeColumn Property="item => item.UnitsOnOrder" />
+    <VibeColumn Property="item => item.Code" />
+    <VibeColumn Property="item => item.Maker.Name" />
+    <VibeColumn Property="item => item.Stock + item.UnitsOnOrder" />
+</VibeGrid>
+
+<div id="name-field"><FormField For="() => edited.Name"><input /></FormField></div>
+<div id="on-order-field"><FormField For="() => edited.UnitsOnOrder"><input /></FormField></div>
+
+@code {
+    public sealed class Maker
+    {
+        // Never shown: a column over a nested value does not look its metadata up.
+        [Display(Name = "Made by")]
+        public string Name { get; set; } = "";
+    }
+
+    public sealed class Item
+    {
+        [Display(Name = "Part name")]
+        public string Name { get; set; } = "";
+
+        // As the attribute writes a format: a placeholder, no other text.
+        [Display(Name = "Stock level")]
+        [DisplayFormat(DataFormatString = "{0:000}")]
+        public int Stock { get; set; }
+
+        // Text around the placeholder, on a value that may be missing.
+        [DisplayFormat(DataFormatString = "{0:00} kg")]
+        public int? Weight { get; set; }
+
+        // Nothing written: the label is worked out from the name.
+        public int UnitsOnOrder { get; set; }
+
+        // A number format on a value that is not a number.
+        [DisplayFormat(DataFormatString = "000")]
+        public string Code { get; set; } = "";
+
+        public Maker Maker { get; set; } = new();
+    }
+
+    private readonly Item edited = new();
+
+    /// <summary>Written on the stock column when set, as a page that knows better would.</summary>
+    [Parameter]
+    public string? StockTitle { get; set; }
+
+    [Parameter]
+    public string? StockFormat { get; set; }
+
+    /// <summary>Every question the provider was asked, in order.</summary>
+    public List<VibeGridRequest> Requests { get; } = [];
+
+    private ValueTask<VibeGridPage<Item>> Provide(VibeGridRequest request)
+    {
+        Requests.Add(request);
+        return ValueTask.FromResult(
+            new VibeGridPage<Item>(
+                [
+                    new Item
+                    {
+                        Name = "Bolt",
+                        Stock = 7,
+                        Weight = 3,
+                        UnitsOnOrder = 12,
+                        Code = "B7",
+                        Maker = new Maker { Name = "Acme" },
+                    },
+                    new Item { Name = "Nut", Stock = 40, Weight = null, UnitsOnOrder = 0, Code = "N1" },
+                ],
+                2
+            )
+        );
+    }
+}
