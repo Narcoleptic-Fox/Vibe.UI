@@ -1,5 +1,5 @@
 using System.Text;
-using System.Text.Json;
+using Vibe.UI.CLI.Theming;
 
 namespace Vibe.UI.Tests.Theme;
 
@@ -18,13 +18,6 @@ internal static class ThemeArtifacts
 
     internal static readonly string RegenerateCommand =
         $"{UpdateVariable}=true dotnet test tests/Vibe.UI.Tests --filter ThemeGeneration";
-
-    internal sealed record ThemeDefinition(
-        string Name,
-        bool IsDefault,
-        IReadOnlyList<KeyValuePair<string, string>> Light,
-        IReadOnlyList<KeyValuePair<string, string>> Dark
-    );
 
     internal static string RepositoryRoot()
     {
@@ -80,27 +73,8 @@ internal static class ThemeArtifacts
         return marked[0];
     }
 
-    private static ThemeDefinition Load(string file)
-    {
-        using var document = JsonDocument.Parse(File.ReadAllText(file));
-        var root = document.RootElement;
-
-        // JsonDocument keeps properties in file order, which is the order tokens are written in.
-        static KeyValuePair<string, string>[] Tokens(JsonElement mode) =>
-            mode.EnumerateObject()
-                .Select(token => new KeyValuePair<string, string>(
-                    token.Name,
-                    token.Value.GetString()!
-                ))
-                .ToArray();
-
-        return new ThemeDefinition(
-            root.GetProperty("name").GetString()!,
-            root.TryGetProperty("default", out var isDefault) && isDefault.GetBoolean(),
-            Tokens(root.GetProperty("light")),
-            Tokens(root.GetProperty("dark"))
-        );
-    }
+    // The reader vibe uses for a team's theme file, so the built-in files are held to the same format.
+    private static ThemeDefinition Load(string file) => ThemeFile.Parse(File.ReadAllText(file), file);
 
     /// <summary>The C# palette table, as it should be on disk.</summary>
     internal static string RenderPaletteData(
@@ -182,36 +156,12 @@ internal static class ThemeArtifacts
         text.Append("    ];\n");
     }
 
-    /// <summary>The stylesheet with its two color blocks rewritten from the definition.</summary>
-    internal static string RenderStylesheet(string stylesheet, ThemeDefinition definition)
-    {
-        var withLight = ReplaceBlock(stylesheet, "light", definition.Light);
-        return ReplaceBlock(withLight, "dark", definition.Dark);
-    }
-
-    private static string ReplaceBlock(
-        string stylesheet,
-        string mode,
-        IReadOnlyList<KeyValuePair<string, string>> tokens
-    )
-    {
-        var start = $"  /* vibe:colors:{mode}:start */\n";
-        var end = $"  /* vibe:colors:{mode}:end */";
-
-        var from = stylesheet.IndexOf(start, StringComparison.Ordinal);
-        var to = stylesheet.IndexOf(end, StringComparison.Ordinal);
-        if (from < 0 || to < from)
-        {
-            throw new InvalidOperationException(
-                $"{StylesheetPath} has no '{start.Trim()}' and '{end.Trim()}' marker pair."
-            );
-        }
-
-        var block = string.Concat(
-            tokens.Select(token => $"  --vibe-{token.Key}: {token.Value};\n")
-        );
-        return stylesheet[..(from + start.Length)] + block + stylesheet[to..];
-    }
+    /// <summary>
+    /// The stylesheet with its two color blocks rewritten from the definition, by the same code
+    /// vibe applies a theme with.
+    /// </summary>
+    internal static string RenderStylesheet(string stylesheet, ThemeDefinition definition) =>
+        ThemeStylesheet.Render(stylesheet, definition, StylesheetPath);
 
     /// <summary>
     /// Compares a checked-in file with what the definitions produce. With

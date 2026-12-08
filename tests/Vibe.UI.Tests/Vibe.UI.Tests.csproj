@@ -29,4 +29,14 @@
     <ProjectReference Include="..\..\src\Vibe.UI.FluentValidation\Vibe.UI.FluentValidation.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The theme reader, the stylesheet writer and the WCAG contrast code the vibe CLI uses.
+         Compiled in from the CLI's copy so the built-in themes are generated and measured with
+         the same code that reads and reports a team's own theme file. -->
+    <Compile Include="..\..\src\Vibe.UI.CLI\Theming\HslColor.cs" Link="Theme\Shared\HslColor.cs" />
+    <Compile Include="..\..\src\Vibe.UI.CLI\Theming\ThemeDefinition.cs" Link="Theme\Shared\ThemeDefinition.cs" />
+    <Compile Include="..\..\src\Vibe.UI.CLI\Theming\ThemeStylesheet.cs" Link="Theme\Shared\ThemeStylesheet.cs" />
+    <Compile Include="..\..\src\Vibe.UI.CLI\Theming\WcagContrast.cs" Link="Theme\Shared\WcagContrast.cs" />
+  </ItemGroup>
+
 </Project>
