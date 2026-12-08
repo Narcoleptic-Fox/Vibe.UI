@@ -1,4 +1,5 @@
 @page "/components/vibegrid"
+@using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using Vibe.UI.Components
 
@@ -20,7 +21,7 @@
 
     <section class="vibe-mb-12">
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Preview</h2>
-        <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border">
+        <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border" data-testid="grid-preview">
             <div class="vibe-flex vibe-flex-wrap vibe-items-end vibe-gap-4 vibe-mb-4">
                 <div class="vibe-max-w-xs">
                     <Input TValue="string" Id="grid-filter" Label="Name contains" Value="@filter"
@@ -52,6 +53,42 @@
             contract, so mapping onto your own paged query is a few lines.
         </p>
         <CodeBlock Code="@UsageCode" Language="razor" />
+    </section>
+
+    <section class="vibe-mb-12">
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Titles and formats from the model</h2>
+        <p class="vibe-text-muted-foreground vibe-mb-3">
+            A <code>VibeColumn</code> is a <code>PropertyColumn</code> that asks the model what to
+            call itself and how to show its values. It reads the same sources, in the same order,
+            as a form field's label: a model profile, a validator, the property's attributes,
+            then its name. So a list and the form that edits its rows are named alike without
+            either saying so.
+        </p>
+        <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4" data-testid="grid-metadata">
+            <VibeGrid TGridItem="Shipment" ItemsProvider="ProvideShipments" ShowPagination="false">
+                <VibeColumn Property="shipment => shipment.OrderNumber" />
+                <VibeColumn Property="shipment => shipment.ShippedOn" />
+                <VibeColumn Property="shipment => shipment.Weight" Align="Align.End" />
+            </VibeGrid>
+        </div>
+        <CodeBlock Code="@MetadataCode" Language="razor" />
+        <ul class="vibe-space-y-2 vibe-text-muted-foreground vibe-mt-4">
+            <li>
+                <code>Title</code> or <code>Format</code> written on the column wins. Everything
+                else a <code>PropertyColumn</code> takes, such as <code>Sortable</code> and
+                <code>Align</code>, works as it does there.
+            </li>
+            <li>
+                A format may be plain (<code>C0</code>, as a profile writes it) or have text
+                around the value (<code>{0:000} g</code>, as <code>[DisplayFormat]</code> allows).
+                A missing value shows nothing, not the text alone.
+            </li>
+            <li>
+                A column over something that is not a property of the row, such as
+                <code>s => s.Customer.Name</code> or a sum, is an ordinary
+                <code>PropertyColumn</code>: give it a <code>Title</code>.
+            </li>
+        </ul>
     </section>
 
     <section class="vibe-mb-12">
@@ -198,6 +235,10 @@
             <code>Microsoft.AspNetCore.Components.QuickGrid</code> to your project. A reference
             you already have is left as it is.
         </p>
+        <p class="vibe-mt-3 vibe-text-sm vibe-text-muted-foreground">
+            <code>VibeColumn</code> is a component of its own, and is not copied with the grid:
+        </p>
+        <CodeBlock Code="vibe add vibecolumn" Language="bash" />
     </section>
 
     <section class="vibe-mb-12">
@@ -275,7 +316,7 @@
     private static readonly (string Name, string Type, string Default, string Description)[] Properties =
     [
         ("ItemsProvider", "Func<VibeGridRequest, ValueTask<VibeGridPage<TGridItem>>>", "required", "Fetches one page. Asked once for each different question"),
-        ("ChildContent", "RenderFragment", "null", "The columns: QuickGrid's PropertyColumn and TemplateColumn"),
+        ("ChildContent", "RenderFragment", "null", "The columns: VibeColumn, or QuickGrid's PropertyColumn and TemplateColumn"),
         ("PageSize", "int", "10", "How many rows a page holds"),
         ("ItemKey", "Func<TGridItem, object>?", "the row itself", "What identifies a row across renders, such as item => item.Id"),
         ("RowClass", "Func<TGridItem, string?>?", "null", "A CSS class for a row, by its item"),
@@ -293,6 +334,51 @@
         "The paginator is a nav landmark with a name, and marks the current page",
         "Focus rings on the header buttons use the theme's ring colour, in light and dark",
     ];
+
+    public sealed class Shipment
+    {
+        [Display(Name = "Order number")]
+        public string OrderNumber { get; set; } = "";
+
+        // No name written: the title is worked out from the property's.
+        [DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}")]
+        public DateOnly ShippedOn { get; set; }
+
+        [DisplayFormat(DataFormatString = "{0:000} g")]
+        public int? Weight { get; set; }
+    }
+
+    private static readonly List<Shipment> Shipments =
+    [
+        new() { OrderNumber = "A-1041", ShippedOn = new DateOnly(2026, 3, 9), Weight = 42 },
+        new() { OrderNumber = "A-1042", ShippedOn = new DateOnly(2026, 3, 11), Weight = 730 },
+        new() { OrderNumber = "A-1043", ShippedOn = new DateOnly(2026, 3, 12), Weight = null },
+    ];
+
+    private static ValueTask<VibeGridPage<Shipment>> ProvideShipments(VibeGridRequest request) =>
+        ValueTask.FromResult(new VibeGridPage<Shipment>(Shipments, Shipments.Count));
+
+    private const string MetadataCode = """
+        <VibeGrid TGridItem="Shipment" ItemsProvider="Provide">
+            <VibeColumn Property="shipment => shipment.OrderNumber" />
+            <VibeColumn Property="shipment => shipment.ShippedOn" />
+            <VibeColumn Property="shipment => shipment.Weight" Align="Align.End" />
+        </VibeGrid>
+
+        @code {
+            public sealed class Shipment
+            {
+                [Display(Name = "Order number")]
+                public string OrderNumber { get; set; } = "";
+
+                [DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}")]
+                public DateOnly ShippedOn { get; set; }
+
+                [DisplayFormat(DataFormatString = "{0:000} g")]
+                public int? Weight { get; set; }
+            }
+        }
+        """;
 
     private const string UsageCode = """
         @using Microsoft.AspNetCore.Components.QuickGrid
