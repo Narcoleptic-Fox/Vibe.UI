@@ -35,7 +35,11 @@ public sealed record PropertyMetadata
     /// <summary>The largest allowed value, in the property's own type where the source knows it.</summary>
     public object? Maximum { get; init; }
 
-    /// <summary>A format string for display, such as <c>C0</c> or <c>yyyy-MM-dd</c>.</summary>
+    /// <summary>
+    /// A format for display, in either of two shapes: a plain format string such as <c>C0</c> or
+    /// <c>yyyy-MM-dd</c>, or a composite one such as <c>{0:C0} each</c>, which is what
+    /// <c>[DisplayFormat]</c> holds. Apply it with <see cref="PropertyFormat.Apply"/>, which takes both.
+    /// </summary>
     public string? Format { get; init; }
 
     /// <summary>The semantic kind of the value, such as an email address or a password.</summary>
