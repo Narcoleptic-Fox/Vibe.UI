@@ -19,7 +19,8 @@ The executable command is `vibe`.
 
 | Command                   | Purpose                                                    | Important options                                                                          |
 | ------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `vibe init`               | Detect the project shape and install shared infrastructure | `--path`, `--yes`, `--minimal`, `--no-theme`, `--with-charts`, `--with-css`                |
+| `vibe init`               | Detect the project shape and install shared infrastructure | `--path`, `--yes`, `--minimal`, `--no-theme`, `--with-charts`, `--with-css`, `--theme <file>` |
+| `vibe theme apply <file>` | Write a theme file into `vibe-base.css`, with validation and a contrast report | `--path`                                                                     |
 | `vibe add [component]`    | Install a component and its declared dependencies          | `--path`, `--yes`, `--overwrite`, `--name`, `--output`                                     |
 | `vibe list`               | List registered components by category                     | none                                                                                       |
 | `vibe update [component]` | Refresh one component or all installed components          | `--path`, `--yes`                                                                          |
