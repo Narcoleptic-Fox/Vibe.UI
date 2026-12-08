@@ -117,6 +117,21 @@ public class ThemeFileTests : IDisposable
                 new[] { "\"card\" in \"light\"" },
             ],
             [
+                "hue out of range",
+                WithToken(InventedTheme(), "dark", "muted", "hsl(400 10% 20%)"),
+                new[] { "\"muted\" in \"dark\"" },
+            ],
+            [
+                "saturation out of range",
+                WithToken(InventedTheme(), "light", "accent", "hsl(200 120% 50%)"),
+                new[] { "\"accent\" in \"light\"" },
+            ],
+            [
+                "not a string",
+                WithNumber(InventedTheme(), "light", "card", 12),
+                new[] { "\"card\" in \"light\" is 12" },
+            ],
+            [
                 "bad token name",
                 WithToken(InventedTheme(), "light", "Primary; color: red", "hsl(0 0% 0%)"),
                 new[] { "is not a token name" },
@@ -264,6 +279,16 @@ public class ThemeFileTests : IDisposable
         result.Should().Be(1);
         Hash(Stylesheet(project)).Should().Be(before);
         Flatten(_console.Output).Should().Contain("Theme file not found");
+    }
+
+    [Fact]
+    public void ContrastRatio_ColorItCannotMeasure_IsRefusedNotGuessed()
+    {
+        // The library's contrast tests read values out of the stylesheet, where an hsl() with an
+        // alpha could appear. The formula refuses it rather than measuring something else.
+        var act = () => WcagContrast.Ratio("hsl(0 0% 0% / 50%)", "hsl(0 0% 100%)");
+
+        act.Should().Throw<FormatException>().WithMessage("*hsl(0 0% 0% / 50%)*");
     }
 
     [Fact]
@@ -459,6 +484,13 @@ public class ThemeFileTests : IDisposable
     {
         var theme = JsonNode.Parse(json)!;
         theme[mode]!.AsObject().Remove(token);
+        return theme.ToJsonString();
+    }
+
+    private static string WithNumber(string json, string mode, string token, int value)
+    {
+        var theme = JsonNode.Parse(json)!;
+        theme[mode]![token] = value;
         return theme.ToJsonString();
     }
 
