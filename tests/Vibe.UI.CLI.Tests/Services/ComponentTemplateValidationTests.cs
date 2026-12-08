@@ -383,6 +383,14 @@ public class ComponentTemplateValidationTests
     /// </summary>
     private bool ValidateBalancedBraces(string code)
     {
+        // A Razor comment is prose: an apostrophe in one is not the start of a character literal.
+        code = System.Text.RegularExpressions.Regex.Replace(
+            code,
+            @"@\*.*?\*@",
+            string.Empty,
+            System.Text.RegularExpressions.RegexOptions.Singleline
+        );
+
         int braceCount = 0;
         bool inString = false;
         bool inChar = false;
