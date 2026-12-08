@@ -46,8 +46,11 @@ public static class ThemeStylesheet
         if (from < 0 || to < from)
         {
             throw new ThemeException(
-                $"{source} has no '{start.Trim()}' and '{end.Trim()}' marker pair, so there is nowhere to write the theme. "
-                    + "Replace it with wwwroot/css/vibe-base.css from a fresh vibe init."
+                $"{source} has no '{start.Trim()}' and '{end.Trim()}' marker pair, each with at least "
+                    + "two spaces before it, so there is nowhere to write the theme. If a formatter "
+                    + "re-indented the file with tabs or no indent, put at least two spaces back before those "
+                    + "marker lines; if the markers are gone, copy them from wwwroot/css/vibe-base.css in a "
+                    + "fresh vibe init."
             );
         }
 
