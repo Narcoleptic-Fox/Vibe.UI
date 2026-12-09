@@ -185,6 +185,85 @@ public class VibeColumnTests : TestBase
         Cell(0, Stock).ShouldBe("00007");
     }
 
+    // ---- Rows that go somewhere (B3.4). What the link does is a browser's to show: the
+    // compatibility tests click it. These say what is written. ----
+
+    [Fact]
+    public void Given_an_address_a_cell_is_a_link_to_it_named_by_the_cells_text()
+    {
+        page = Render<VibeColumnFixture>(p => p.Add(f => f.NameHref, item => $"/items/{item.Name}"));
+        page.WaitForAssertion(() => page.FindAll("tbody tr[aria-rowindex]").Count.ShouldBe(2));
+
+        var link = page.FindAll("tbody tr[aria-rowindex]")[0].QuerySelectorAll("td")[Name].QuerySelector("a");
+        link.ShouldNotBeNull();
+        link.GetAttribute("href").ShouldBe("/items/Bolt");
+        link.ClassList.ShouldContain("vibe-grid-row-link");
+        link.TextContent.Trim().ShouldBe("Bolt");
+        // Nothing else that could make it a script's link and not a browser's.
+        link.Attributes.Select(a => a.Name).Order().ShouldBe(["class", "href"]);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void A_row_given_no_address_keeps_plain_text(string? nowhere)
+    {
+        page = Render<VibeColumnFixture>(p =>
+            p.Add(f => f.NameHref, item => item.Name == "Nut" ? nowhere : "/items/bolt")
+        );
+        page.WaitForAssertion(() => page.FindAll("tbody tr[aria-rowindex]").Count.ShouldBe(2));
+
+        page.FindAll("tbody tr[aria-rowindex]")[0].QuerySelectorAll("a").Length.ShouldBe(1);
+        page.FindAll("tbody tr[aria-rowindex]")[1].QuerySelectorAll("a").Length.ShouldBe(0);
+        Cell(1, Name).ShouldBe("Nut");
+    }
+
+    [Fact]
+    public void A_link_holds_the_formatted_text_of_a_formatted_column()
+    {
+        page = Render<VibeColumnFixture>(p => p.Add(f => f.StockHref, item => "/stock"));
+        page.WaitForAssertion(() => page.FindAll("tbody tr[aria-rowindex]").Count.ShouldBe(2));
+
+        page.FindAll("tbody tr[aria-rowindex]")[0].QuerySelectorAll("td")[Stock].QuerySelector("a")!.TextContent
+            .Trim()
+            .ShouldBe("007");
+    }
+
+    [Fact]
+    public void With_no_address_given_no_cell_is_a_link()
+    {
+        RenderPage();
+
+        page.FindAll("tbody a").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void The_grids_stylesheet_stretches_the_class_the_column_writes()
+    {
+        // The name is in two files: the column writes it and the grid's stylesheet lays it over
+        // the row. Renamed in one only, every row link would shrink to its text.
+        string css = File.ReadAllText(
+            Path.Combine(
+                RepositoryRoot(),
+                "src", "Vibe.UI", "Components", "DataDisplay", "VibeGrid.razor.css"
+            )
+        );
+
+        VibeColumn<Item, string>.RowLinkClass.ShouldBe("vibe-grid-row-link");
+        css.ShouldContain($".{VibeColumn<Item, string>.RowLinkClass}::after");
+    }
+
+    private static string RepositoryRoot()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Vibe.slnx")))
+        {
+            folder = folder.Parent;
+        }
+
+        return folder.ShouldNotBeNull().FullName;
+    }
+
     // ---- Columns over something that is not a property of the row ----
 
     [Fact]
