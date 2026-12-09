@@ -694,6 +694,7 @@ body {
 .vibe-space-y-0 > :not([hidden]) ~ :not([hidden]) { --tw-space-y-reverse: 0; margin-bottom: calc(0 * var(--tw-space-y-reverse)); margin-top: calc(0 * calc(1 - var(--tw-space-y-reverse))); }
 .vibe-space-y-1 > :not([hidden]) ~ :not([hidden]) { --tw-space-y-reverse: 0; margin-bottom: calc(0.25rem * var(--tw-space-y-reverse)); margin-top: calc(0.25rem * calc(1 - var(--tw-space-y-reverse))); }
 .vibe-space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { --tw-space-y-reverse: 0; margin-bottom: calc(0.375rem * var(--tw-space-y-reverse)); margin-top: calc(0.375rem * calc(1 - var(--tw-space-y-reverse))); }
+.vibe-space-y-10 > :not([hidden]) ~ :not([hidden]) { --tw-space-y-reverse: 0; margin-bottom: calc(2.5rem * var(--tw-space-y-reverse)); margin-top: calc(2.5rem * calc(1 - var(--tw-space-y-reverse))); }
 .vibe-space-y-2 > :not([hidden]) ~ :not([hidden]) { --tw-space-y-reverse: 0; margin-bottom: calc(0.5rem * var(--tw-space-y-reverse)); margin-top: calc(0.5rem * calc(1 - var(--tw-space-y-reverse))); }
 .vibe-space-y-3 > :not([hidden]) ~ :not([hidden]) { --tw-space-y-reverse: 0; margin-bottom: calc(0.75rem * var(--tw-space-y-reverse)); margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse))); }
 .vibe-space-y-4 > :not([hidden]) ~ :not([hidden]) { --tw-space-y-reverse: 0; margin-bottom: calc(1rem * var(--tw-space-y-reverse)); margin-top: calc(1rem * calc(1 - var(--tw-space-y-reverse))); }
@@ -749,10 +750,10 @@ body {
 .vibe-w-3 { width: 0.75rem; }
 .vibe-w-3\/4 { width: 75%; }
 .vibe-w-4 { width: 1rem; }
+.vibe-w-40 { width: 10rem; }
 .vibe-w-5 { width: 1.25rem; }
 .vibe-w-5\/6 { width: 83.333333%; }
 .vibe-w-6 { width: 1.5rem; }
-.vibe-w-64 { width: 16rem; }
 .vibe-w-7 { width: 1.75rem; }
 .vibe-w-72 { width: 18rem; }
 .vibe-w-8 { width: 2rem; }
@@ -799,6 +800,7 @@ body {
 .vibe-underline { text-decoration-line: underline; }
 .vibe-uppercase { text-transform: uppercase; }
 .vibe-bg-amber-100 { background-color: #fef3c7; }
+.vibe-bg-background { background-color: var(--vibe-background); }
 .vibe-bg-black\/50 { background-color: rgb(0 0 0 / 0.5); }
 .vibe-bg-blue-100 { background-color: #dbeafe; }
 .vibe-bg-card { background-color: var(--vibe-card); }
@@ -830,6 +832,7 @@ body {
 .vibe-text-amber-500 { color: #f59e0b; }
 .vibe-text-amber-700 { color: #b45309; }
 .vibe-text-blue-700 { color: #1d4ed8; }
+.vibe-text-destructive { color: var(--vibe-destructive); }
 .vibe-text-emerald-700 { color: #047857; }
 .vibe-text-foreground { color: var(--vibe-foreground); }
 .vibe-text-green-400 { color: #4ade80; }
@@ -851,6 +854,7 @@ body {
 .vibe-border-b { border-bottom-width: 1px; }
 .vibe-border-border { border-color: var(--vibe-border); }
 .vibe-border-dashed { border-style: dashed; }
+.vibe-border-input { border-color: var(--vibe-input); }
 .vibe-border-l { border-left-width: 1px; }
 .vibe-border-l-2 { border-left-width: 2px; }
 .vibe-border-none { border-style: none; }
@@ -930,6 +934,7 @@ body {
 .group:hover .group-hover\:vibe-scale-110, .vibe-group:hover .group-hover\:vibe-scale-110 { --tw-scale-x: 1.1; --tw-scale-y: 1.1; transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) rotate(var(--tw-rotate, 0)) scaleX(var(--tw-scale-x, 1)) scaleY(var(--tw-scale-y, 1)); }
 .hover\:vibe--translate-y-1:hover { --tw-translate-y: -0.25rem; transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) rotate(var(--tw-rotate, 0)) scaleX(var(--tw-scale-x, 1)) scaleY(var(--tw-scale-y, 1)); }
 .hover\:vibe-opacity-80:hover { opacity: 0.8; }
+.hover\:vibe-opacity-90:hover { opacity: 0.9; }
 .hover\:vibe-shadow-lg:hover { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }
 .hover\:vibe-shadow-md:hover { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); }
 .focus\:vibe-outline-none:focus { outline: none; }
@@ -961,7 +966,10 @@ body {
 
 /* @media (min-width: 1024px) */
 @media (min-width: 1024px) {
+  .lg\:vibe-flex { display: flex; }
+  .lg\:vibe-grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lg\:vibe-grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lg\:vibe-grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .lg\:vibe-px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .lg\:vibe-w-64 { width: 16rem; }
 }

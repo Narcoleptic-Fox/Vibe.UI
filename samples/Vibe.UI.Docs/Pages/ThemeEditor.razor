@@ -1,0 +1,313 @@
+@page "/theme-editor"
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Vibe.UI.CLI.Theming
+@using Vibe.UI.Components
+@using Vibe.UI.Docs.ThemeEditor
+
+<PageTitle>Theme editor - Vibe.UI</PageTitle>
+
+@*
+    The theme is read, measured and written with the CLI code in src/Vibe.UI.CLI/Theming, compiled
+    into this project, so the file format, the contrast formula and the pair list exist once. The
+    edited colors are set on the preview only, so the rest of this page keeps the site theme.
+*@
+
+<div class="vibe-max-w-6xl vibe-mx-auto vibe-space-y-10">
+    <header class="vibe-space-y-2">
+        <h1 class="vibe-text-3xl vibe-font-bold vibe-text-foreground vibe-m-0">Theme editor</h1>
+        <p class="vibe-text-lg vibe-text-muted-foreground vibe-m-0">
+            Start from a built-in theme, change its colors, and see the components and the contrast
+            report follow. Download the result as a theme file and apply it with the CLI, or copy it
+            as CSS.
+        </p>
+    </header>
+
+    <section class="vibe-space-y-4" aria-labelledby="te-start-heading">
+        <h2 id="te-start-heading" class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-m-0">Start</h2>
+        <div class="vibe-grid vibe-gap-4 md:vibe-grid-cols-2">
+            <div class="vibe-space-y-1">
+                <label for="te-base" class="vibe-block vibe-text-sm vibe-font-medium vibe-text-foreground">Start from</label>
+                <select id="te-base" class="@FieldClasses" value="@draft.BaseTheme" @onchange="ChangeBase"
+                        aria-describedby="te-base-help">
+                    @foreach (var name in ThemeDraft.BuiltInNames)
+                    {
+                        <option value="@name">@name</option>
+                    }
+                </select>
+                <p id="te-base-help" class="vibe-text-xs vibe-text-muted-foreground vibe-m-0">
+                    Choosing another theme starts over from its colors.
+                </p>
+            </div>
+            <div class="vibe-space-y-1">
+                <label for="te-name" class="vibe-block vibe-text-sm vibe-font-medium vibe-text-foreground">Theme name</label>
+                <input id="te-name" type="text" class="@FieldClasses" value="@themeName" @oninput="ChangeName"
+                       aria-invalid="@(NameIsValid ? "false" : "true")"
+                       aria-describedby="@(NameIsValid ? null : "te-name-error")" />
+                @if (!NameIsValid)
+                {
+                    <p id="te-name-error" class="vibe-text-xs vibe-text-destructive vibe-m-0">A theme file needs a name.</p>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="vibe-space-y-4" aria-labelledby="te-edit-heading">
+        <div class="vibe-flex vibe-flex-wrap vibe-items-center vibe-justify-between vibe-gap-3">
+            <h2 id="te-edit-heading" class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-m-0">Colors</h2>
+            <div role="group" aria-label="Mode to edit" class="vibe-inline-flex vibe-rounded-md vibe-border vibe-border-border vibe-p-1 vibe-gap-1">
+                <button type="button" id="te-mode-light" class="@ModeClasses(!editingDark)" aria-pressed="@(editingDark ? "false" : "true")"
+                        @onclick="() => SetMode(false)">Light</button>
+                <button type="button" id="te-mode-dark" class="@ModeClasses(editingDark)" aria-pressed="@(editingDark ? "true" : "false")"
+                        @onclick="() => SetMode(true)">Dark</button>
+            </div>
+        </div>
+        <p class="vibe-text-sm vibe-text-muted-foreground vibe-m-0">
+            Type a hex color, such as <code>#1f6f3f</code>, or an <code>hsl(H S% L%)</code> value, or use the
+            picker. The field shows the value the file will hold. Light and dark are edited separately.
+        </p>
+
+        <div class="vibe-grid vibe-gap-8 lg:vibe-grid-cols-2">
+            <div class="vibe-space-y-2" data-testid="te-tokens">
+                @foreach (var (token, value) in draft.Tokens(editingDark))
+                {
+                    var id = $"te-{Mode}-{token}";
+                    var error = pending.TryGetValue(id, out var typed) ? typed.Error : null;
+                    <div class="vibe-grid vibe-items-center vibe-gap-2 te-token-row" data-token="@token">
+                        <label for="@id" class="vibe-font-mono vibe-text-sm vibe-text-foreground te-token-name">@token</label>
+                        <input type="color" id="@($"{id}-picker")" class="te-picker"
+                               aria-label="@($"{token}, color picker")"
+                               value="@ColorInput.ToHex(value)"
+                               @oninput="args => Pick(token, args)" />
+                        <input type="text" id="@id" class="@FieldClasses vibe-font-mono" spellcheck="false" autocomplete="off"
+                               value="@(error is null ? value : typed.Text)"
+                               @onchange="args => Type(token, args)"
+                               aria-invalid="@(error is null ? "false" : "true")"
+                               aria-describedby="@(error is null ? null : $"{id}-error")" />
+                        @if (error is not null)
+                        {
+                            <p id="@($"{id}-error")" class="vibe-text-xs vibe-text-destructive vibe-m-0 te-token-error">@error</p>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="vibe-space-y-8 vibe-min-w-0">
+                <div class="vibe-space-y-3">
+                    <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-m-0">Preview, @Mode</h3>
+                    @* Only this element takes the edited tokens. *@
+                    <div class="@($"vibe-rounded-lg vibe-border vibe-border-border vibe-p-4 vibe-space-y-4 vibe-bg-background vibe-text-foreground {(editingDark ? "dark" : "")}")"
+                         style="@PreviewStyle" data-testid="te-preview">
+                        <div class="vibe-flex vibe-flex-wrap vibe-gap-2">
+                            <Button>Save</Button>
+                            <Button Variant="ButtonVariant.Secondary">Draft</Button>
+                            <Button Variant="ButtonVariant.Outline">Cancel</Button>
+                            <Button Variant="ButtonVariant.Destructive">Delete</Button>
+                        </div>
+                        <div class="vibe-flex vibe-flex-wrap vibe-gap-2">
+                            <Badge>New</Badge>
+                            <Badge Variant="secondary">Beta</Badge>
+                            <Badge Variant="outline">Draft</Badge>
+                            <Badge Variant="destructive">Overdue</Badge>
+                        </div>
+                        <Input TValue="string" Id="te-preview-email" Label="Email" Placeholder="you@example.com" />
+                        <Card>
+                            <CardTitle>Quarterly report</CardTitle>
+                            <CardDescription>Sent to the team every three months.</CardDescription>
+                            <ChildContent>
+                                <p class="vibe-text-sm vibe-m-0">
+                                    Revenue grew in every region. <a href="theme-editor#te-use-heading" class="vibe-text-link vibe-underline">Read the summary</a>.
+                                </p>
+                            </ChildContent>
+                        </Card>
+                        <Alert Variant="AlertVariant.Warning" Title="Storage almost full">
+                            You have used 92% of your space.
+                        </Alert>
+                        <Alert Variant="AlertVariant.Destructive" Title="Sync failed">
+                            Two files could not be uploaded.
+                        </Alert>
+                        <VibeGrid TGridItem="Shipment" ItemsProvider="ProvideShipments" ShowPagination="false">
+                            <VibeColumn Property="shipment => shipment.OrderNumber" />
+                            <VibeColumn Property="shipment => shipment.Destination" />
+                            <VibeColumn Property="shipment => shipment.Weight" Align="Align.End" />
+                        </VibeGrid>
+                    </div>
+                </div>
+
+                <div class="vibe-space-y-3">
+                    <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-m-0">Contrast, @Mode</h3>
+                    <p class="vibe-text-sm vibe-text-muted-foreground vibe-m-0" data-testid="te-contrast-summary">
+                        Under WCAG 2 AA: @FailCount(false) of @WcagContrast.Pairs.Count pairs in light,
+                        @FailCount(true) in dark. The CLI reports the same pairs when it applies the file,
+                        and applies it either way.
+                    </p>
+                    <div class="vibe-overflow-x-auto vibe-rounded-md vibe-border vibe-border-border" tabindex="0"
+                         aria-label="@($"Contrast pairs, {Mode}")">
+                        <table class="vibe-w-full vibe-text-sm" data-testid="te-contrast">
+                            <thead>
+                                <tr class="vibe-border-b vibe-border-border">
+                                    <th scope="col" class="vibe-text-left vibe-py-2 vibe-px-3 vibe-font-medium">Text or mark, on</th>
+                                    <th scope="col" class="vibe-text-right vibe-py-2 vibe-px-3 vibe-font-medium">Ratio</th>
+                                    <th scope="col" class="vibe-text-right vibe-py-2 vibe-px-3 vibe-font-medium">Needs</th>
+                                    <th scope="col" class="vibe-text-left vibe-py-2 vibe-px-3 vibe-font-medium">Result</th>
+                                </tr>
+                            </thead>
+                            <tbody class="vibe-divide-y vibe-divide-border">
+                                @foreach (var row in ContrastRows(editingDark))
+                                {
+                                    <tr data-fg="@row.Pair.Foreground" data-bg="@row.Pair.Background" data-result="@(row.Fails ? "fail" : "pass")">
+                                        <td class="vibe-py-2 vibe-px-3 vibe-font-mono vibe-text-xs">
+                                            <span class="vibe-block vibe-text-foreground">@row.Pair.Foreground</span>
+                                            <span class="vibe-block vibe-text-muted-foreground">on @row.Pair.Background</span>
+                                        </td>
+                                        <td class="vibe-py-2 vibe-px-3 vibe-text-right vibe-font-mono" data-cell="ratio">@Ratio(row.Ratio)</td>
+                                        <td class="vibe-py-2 vibe-px-3 vibe-text-right vibe-font-mono" data-cell="needs">@Needs(row.Pair.Minimum)</td>
+                                        <td data-cell="result" class="@($"vibe-py-2 vibe-px-3 {(row.Fails ? "vibe-text-destructive vibe-font-semibold" : "vibe-text-muted-foreground")}")">
+                                            @(row.Fails ? "Fails" : "Passes")
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="vibe-space-y-4" aria-labelledby="te-download-heading">
+        <h2 id="te-download-heading" class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-m-0">Download</h2>
+        <div class="vibe-flex vibe-flex-wrap vibe-items-center vibe-gap-3">
+            @if (NameIsValid)
+            {
+                <a href="@DownloadUrl" download="@FileName" data-testid="te-download"
+                   class="vibe-inline-flex vibe-items-center vibe-gap-2 vibe-rounded-md vibe-bg-primary vibe-text-primary-foreground vibe-px-4 vibe-py-2 vibe-text-sm vibe-font-medium hover:vibe-opacity-90 focus:vibe-outline-none focus:vibe-ring-2 focus:vibe-ring-ring">
+                    Download @FileName
+                </a>
+                <CopyButton Text="@CssBlocks" Variant="CopyButton.CopyButtonVariant.Outline" Class="te-copy-css" />
+                <span class="vibe-text-sm vibe-text-muted-foreground">Copy as CSS: the <code>:root</code> and <code>.dark</code> color blocks.</span>
+            }
+            else
+            {
+                <p class="vibe-text-sm vibe-text-destructive vibe-m-0" data-testid="te-download-blocked">Name the theme to download it.</p>
+            }
+        </div>
+    </section>
+
+    <section class="vibe-space-y-4" aria-labelledby="te-use-heading">
+        <h2 id="te-use-heading" class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-m-0">What to do with this file</h2>
+        <p class="vibe-text-muted-foreground vibe-m-0">
+            Keep the file in your own repository. In a new project, give it to <code>vibe init</code>; in a
+            project that is already set up, apply it. Either way the CLI checks every token, writes the
+            colors into <code>wwwroot/css/vibe-base.css</code> between its color markers, and reports
+            the pairs under WCAG 2 AA.
+        </p>
+        <CodeBlock Code="@CliCode" Language="bash" />
+        <p class="vibe-text-sm vibe-text-muted-foreground vibe-m-0">
+            Leave <code>ThemeProvider</code> out of an app whose colors come from a theme file: it writes
+            its own base color over the stylesheet. Without the CLI, paste the copied CSS over the two
+            color blocks of your stylesheet. <a href="cli" class="vibe-text-link vibe-underline">More on the CLI</a>.
+        </p>
+    </section>
+</div>
+
+@code {
+    private const string FieldClasses =
+        "vibe-block vibe-w-full vibe-rounded-md vibe-border vibe-border-input vibe-bg-background vibe-px-3 vibe-py-2 vibe-text-sm vibe-text-foreground focus:vibe-outline-none focus:vibe-ring-2 focus:vibe-ring-ring";
+
+    private const string CliCode = @"vibe init --theme ./my-theme.json      # a new project
+vibe theme apply ./my-theme.json      # a project that is already set up";
+
+    private ThemeDraft draft = ThemeDraft.FromBuiltIn(ThemeDraft.DefaultBuiltIn);
+    private string themeName = "My theme";
+    private bool editingDark;
+
+    // What a reader typed into a token field that is not a color, by field id. The draft keeps its
+    // last good value, so the file never holds what was refused.
+    private readonly Dictionary<string, (string Text, string Error)> pending = new();
+
+    private string Mode => editingDark ? "dark" : "light";
+
+    private bool NameIsValid => !string.IsNullOrWhiteSpace(themeName);
+
+    private ThemeDefinition Definition => draft.ToDefinition(themeName.Trim());
+
+    private string FileName => ThemeExport.FileName(themeName);
+
+    private string DownloadUrl =>
+        "data:application/json;charset=utf-8," + Uri.EscapeDataString(ThemeExport.ThemeJson(Definition));
+
+    private string CssBlocks => ThemeExport.ColorBlocks(Definition);
+
+    private string PreviewStyle =>
+        string.Join(" ", draft.Tokens(editingDark).Select(token => $"--vibe-{token.Key}: {token.Value};"));
+
+    private void ChangeBase(ChangeEventArgs args)
+    {
+        if (args.Value is string name && ThemeDraft.BuiltInNames.Contains(name))
+        {
+            draft = ThemeDraft.FromBuiltIn(name);
+            pending.Clear();
+        }
+    }
+
+    private void ChangeName(ChangeEventArgs args) => themeName = args.Value as string ?? string.Empty;
+
+    private void SetMode(bool dark) => editingDark = dark;
+
+    private void Pick(string token, ChangeEventArgs args) => Apply(token, args.Value as string);
+
+    private void Type(string token, ChangeEventArgs args) => Apply(token, args.Value as string);
+
+    private void Apply(string token, string? input)
+    {
+        var id = $"te-{Mode}-{token}";
+        var hsl = ColorInput.TryToHsl(input, out var error);
+        if (hsl is null)
+        {
+            pending[id] = (input ?? string.Empty, error!);
+            return;
+        }
+
+        pending.Remove(id);
+        draft.Set(editingDark, token, hsl);
+    }
+
+    private int FailCount(bool dark) =>
+        WcagContrast.Shortfalls(Definition).Count(shortfall => shortfall.Mode == (dark ? "dark" : "light"));
+
+    private IEnumerable<(ContrastPair Pair, double Ratio, bool Fails)> ContrastRows(bool dark)
+    {
+        var mode = dark ? "dark" : "light";
+        // The verdict is the CLI's own: a pair fails when WcagContrast.Shortfalls lists it.
+        var failing = WcagContrast.Shortfalls(Definition)
+            .Where(shortfall => shortfall.Mode == mode)
+            .Select(shortfall => shortfall.Pair)
+            .ToHashSet();
+        var values = draft.Tokens(dark).ToDictionary(token => token.Key, token => token.Value);
+
+        return WcagContrast.Pairs.Select(pair =>
+            (pair, WcagContrast.Ratio(values[pair.Foreground], values[pair.Background]), failing.Contains(pair)));
+    }
+
+    // The CLI's own report formats: "is 3.21:1, needs 4.5:1".
+    private static string Ratio(double ratio) => string.Create(CultureInfo.InvariantCulture, $"{ratio:0.00}:1");
+
+    private static string Needs(double minimum) => string.Create(CultureInfo.InvariantCulture, $"{minimum:0.0}:1");
+
+    private static string ModeClasses(bool active) =>
+        "vibe-rounded vibe-px-3 vibe-py-1 vibe-text-sm vibe-font-medium focus:vibe-outline-none focus:vibe-ring-2 focus:vibe-ring-ring "
+        + (active ? "vibe-bg-primary vibe-text-primary-foreground" : "vibe-text-muted-foreground hover:vibe-bg-accent");
+
+    private sealed record Shipment(string OrderNumber, string Destination, decimal Weight);
+
+    private static readonly IReadOnlyList<Shipment> Shipments =
+    [
+        new("SO-1042", "Harbor Point", 12.5m),
+        new("SO-1043", "Lindenfield", 3.2m),
+        new("SO-1044", "Quarry Hill", 48.0m),
+    ];
+
+    private static ValueTask<VibeGridPage<Shipment>> ProvideShipments(VibeGridRequest request) =>
+        ValueTask.FromResult(new VibeGridPage<Shipment>(Shipments, Shipments.Count));
+}

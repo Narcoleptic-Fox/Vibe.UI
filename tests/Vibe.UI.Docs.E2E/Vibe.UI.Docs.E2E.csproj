@@ -28,6 +28,8 @@
   <ItemGroup>
     <!-- For the built-in theme CSS, so the browser tests can show each theme as an app would. -->
     <ProjectReference Include="..\..\src\Vibe.UI\Vibe.UI.csproj" />
+    <!-- So the theme editor's downloads are read, applied and measured by the CLI itself. -->
+    <ProjectReference Include="..\..\src\Vibe.UI.CLI\Vibe.UI.CLI.csproj" />
   </ItemGroup>
 
   <ItemGroup>
