@@ -604,4 +604,20 @@ public class MultiSelectTests : TestBase
         cut.Find(".multiselect-input").GetAttribute("placeholder").ShouldBe("Any");
         changes.ShouldBe(0);
     }
+
+    [Fact]
+    public void MultiSelect_TagWithNoLabel_StillNamesItsRemoveButton()
+    {
+        // Act - 99 has no label, so the tag text is empty
+        var cut = Render<MultiSelect<int>>(parameters => parameters
+            .Add(p => p.Items, LabelsById.Keys.ToList())
+            .Add(p => p.ItemTemplate, LabelFor)
+            .Add(p => p.SelectedItems, new List<int> { 10, 99 }));
+
+        // Assert
+        var removeButtons = cut.FindAll(".multiselect-tag-remove");
+        removeButtons.Count.ShouldBe(2);
+        removeButtons[0].GetAttribute("aria-label").ShouldBe("Remove Alpha");
+        removeButtons[1].GetAttribute("aria-label").ShouldBe("Remove item");
+    }
 }

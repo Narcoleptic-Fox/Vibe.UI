@@ -17,7 +17,7 @@
                     <div class="multiselect-tag" @key="item">
                         <span class="multiselect-tag-label">@GetItemText(item)</span>
                         <button type="button" class="multiselect-tag-remove" @onclick="() => RemoveItem(item)"
-                            @onclick:stopPropagation="true" aria-label="@($"Remove {GetItemText(item)}")" disabled="@Disabled">
+                            @onclick:stopPropagation="true" aria-label="@GetRemoveLabel(item)" disabled="@Disabled">
                             <Icon Name="x" Size="12" />
                         </button>
                     </div>
@@ -279,6 +279,14 @@
     private string GetOptionId(int index) => $"{DropdownId}-option-{index}";
 
     private string GetItemText(TItem item) => ItemTemplate != null ? ItemTemplate(item) : item?.ToString() ?? string.Empty;
+
+    // A selected value can have no label (a blank string, or an id the label function does
+    // not know). "Remove " alone names nothing to a screen reader, so fall back to a generic name.
+    private string GetRemoveLabel(TItem item)
+    {
+        var text = GetItemText(item);
+        return string.IsNullOrWhiteSpace(text) ? "Remove item" : $"Remove {text}";
+    }
 
     private void OpenDropdown()
     {
