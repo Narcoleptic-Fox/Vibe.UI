@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
+using Vibe.UI.CLI.Theming;
 using Vibe.UI.Configuration;
 using Vibe.UI.Services.Theme;
 
@@ -13,80 +13,10 @@ namespace Vibe.UI.Tests.Theme;
 /// </summary>
 public partial class TokenContrastTests
 {
-    private const double Text = 4.5;
-    private const double NonText = 3.0;
-
     // Every theme under themes/, read from the definitions: a theme added there is
     // measured here without being listed anywhere else.
     private static readonly string[] BaseColors =
         ThemeArtifacts.LoadPalettes().Select(palette => palette.Name).ToArray();
-
-    // Foreground token, background token, required ratio.
-    private static readonly (string Foreground, string Background, double Minimum)[] Pairs =
-    [
-        ("foreground", "background", Text),
-        ("card-foreground", "card", Text),
-        ("popover-foreground", "popover", Text),
-        ("primary-foreground", "primary", Text),
-        ("secondary-foreground", "secondary", Text),
-        ("accent-foreground", "accent", Text),
-        // A hovered row keeps its own text colors on the hover fill.
-        ("foreground", "accent", Text),
-        ("muted-foreground", "accent", Text),
-        ("foreground", "muted", Text),
-        ("muted-foreground", "background", Text),
-        ("muted-foreground", "card", Text),
-        ("muted-foreground", "popover", Text),
-        ("muted-foreground", "muted", Text),
-        ("sidebar-foreground", "sidebar-background", Text),
-        // Status colors are used as a fill under their -foreground...
-        ("destructive-foreground", "destructive", Text),
-        ("success-foreground", "success", Text),
-        ("warning-foreground", "warning", Text),
-        ("info-foreground", "info", Text),
-        // ...and as a mark with no text on it (a progress bar, a status dot), on the page or a card.
-        ("destructive", "background", NonText),
-        ("destructive", "card", NonText),
-        ("success", "background", NonText),
-        ("success", "card", NonText),
-        ("warning", "background", NonText),
-        ("warning", "card", NonText),
-        ("info", "background", NonText),
-        ("info", "card", NonText),
-        // Status text and icons use the -text role, on every surface text can sit on.
-        ("destructive-text", "background", Text),
-        ("destructive-text", "card", Text),
-        ("destructive-text", "muted", Text),
-        ("destructive-text", "popover", Text),
-        ("success-text", "background", Text),
-        ("success-text", "card", Text),
-        ("success-text", "muted", Text),
-        ("success-text", "popover", Text),
-        ("warning-text", "background", Text),
-        ("warning-text", "card", Text),
-        ("warning-text", "muted", Text),
-        ("warning-text", "popover", Text),
-        ("info-text", "background", Text),
-        ("info-text", "card", Text),
-        ("info-text", "muted", Text),
-        ("info-text", "popover", Text),
-        // ...and on its own soft tint.
-        ("destructive-text", "destructive-soft", Text),
-        ("success-text", "success-soft", Text),
-        ("warning-text", "warning-soft", Text),
-        ("info-text", "info-soft", Text),
-        // Links and inline actions.
-        ("link", "background", Text),
-        ("link", "card", Text),
-        ("link", "popover", Text),
-        ("link", "muted", Text),
-        // Control boundaries and the focus indicator.
-        ("input", "background", NonText),
-        ("input", "card", NonText),
-        ("input", "muted", NonText),
-        ("ring", "background", NonText),
-        ("primary", "background", NonText),
-    ];
 
     public static IEnumerable<object[]> Cases()
     {
@@ -97,7 +27,7 @@ public partial class TokenContrastTests
         {
             foreach (var theme in new[] { "light", "dark" })
             {
-                foreach (var pair in Pairs)
+                foreach (var pair in WcagContrast.Pairs)
                 {
                     yield return [source, theme, pair.Foreground, pair.Background, pair.Minimum];
                 }
@@ -126,7 +56,7 @@ public partial class TokenContrastTests
             $"{source} ({theme}) does not define --vibe-{background}"
         );
 
-        var ratio = ContrastRatio(tokens[foreground], tokens[background]);
+        var ratio = WcagContrast.Ratio(tokens[foreground], tokens[background]);
 
         ratio.ShouldBeGreaterThanOrEqualTo(
             minimum,
@@ -140,9 +70,9 @@ public partial class TokenContrastTests
     {
         // Guards the measuring code itself: black on white is 21:1 by definition, and
         // #767676 on white is the well-known 4.54:1 boundary grey.
-        ContrastRatio("hsl(0 0% 0%)", "hsl(0 0% 100%)").ShouldBe(21.0, 0.01);
-        ContrastRatio("hsl(0 0% 46.3%)", "hsl(0 0% 100%)").ShouldBe(4.54, 0.03);
-        ContrastRatio("hsl(0 100% 50%)", "hsl(0 0% 100%)").ShouldBe(4.0, 0.01);
+        WcagContrast.Ratio("hsl(0 0% 0%)", "hsl(0 0% 100%)").ShouldBe(21.0, 0.01);
+        WcagContrast.Ratio("hsl(0 0% 46.3%)", "hsl(0 0% 100%)").ShouldBe(4.54, 0.03);
+        WcagContrast.Ratio("hsl(0 100% 50%)", "hsl(0 0% 100%)").ShouldBe(4.0, 0.01);
     }
 
     private static Dictionary<string, string> LoadTokens(string source, string theme)
@@ -197,54 +127,6 @@ public partial class TokenContrastTests
             );
     }
 
-    private static double ContrastRatio(string first, string second) =>
-        ContrastRatio(Luminance(Rgb(first)), Luminance(Rgb(second)));
-
-    private static double ContrastRatio(double first, double second) =>
-        (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);
-
-    private static double Luminance(double[] rgb) =>
-        (0.2126 * Linear(rgb[0])) + (0.7152 * Linear(rgb[1])) + (0.0722 * Linear(rgb[2]));
-
-    // sRGB channels, 0 to 1, for an hsl() color.
-    private static double[] Rgb(string hsl)
-    {
-        var match = Hsl().Match(hsl);
-        match.Success.ShouldBeTrue($"'{hsl}' is not an hsl() color this test can measure");
-
-        var hue = Parse(match.Groups["h"].Value) / 360.0;
-        var saturation = Parse(match.Groups["s"].Value) / 100.0;
-        var lightness = Parse(match.Groups["l"].Value) / 100.0;
-
-        var q = lightness < 0.5
-            ? lightness * (1 + saturation)
-            : lightness + saturation - (lightness * saturation);
-        var p = (2 * lightness) - q;
-
-        return [Channel(p, q, hue + (1.0 / 3)), Channel(p, q, hue), Channel(p, q, hue - (1.0 / 3))];
-    }
-
-    private static double Channel(double p, double q, double t)
-    {
-        t =
-            t < 0 ? t + 1
-            : t > 1 ? t - 1
-            : t;
-
-        return t switch
-        {
-            < 1.0 / 6 => p + ((q - p) * 6 * t),
-            < 1.0 / 2 => q,
-            < 2.0 / 3 => p + ((q - p) * ((2.0 / 3) - t) * 6),
-            _ => p,
-        };
-    }
-
-    private static double Linear(double channel) =>
-        channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
-
-    private static double Parse(string value) => double.Parse(value, CultureInfo.InvariantCulture);
-
     private static string BaseCssPath()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -266,7 +148,4 @@ public partial class TokenContrastTests
 
     [GeneratedRegex(@"--vibe-(?<name>[a-z0-9-]+):\s*(?<value>hsl\([^)]*\))")]
     private static partial Regex ColorToken();
-
-    [GeneratedRegex(@"hsl\(\s*(?<h>[\d.]+)\s+(?<s>[\d.]+)%\s+(?<l>[\d.]+)%\s*\)")]
-    private static partial Regex Hsl();
 }

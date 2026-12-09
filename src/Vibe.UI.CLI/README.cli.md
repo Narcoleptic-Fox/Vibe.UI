@@ -148,6 +148,7 @@ Options:
 - `--no-theme` - Skip theme system
 - `--with-charts` - Copy the `vibe-chart.js` interop script (the Chart.js library must also be loaded by the app)
 - `--with-css` - Add build-time `Vibe.UI.CSS` generation. Hosted Web Apps configure the server as the single CSS owner and scan both server and client sources.
+- `--theme <file>` - Apply a theme file instead of choosing a built-in base color (see `vibe theme apply`)
 - `--with-fluentvalidation` - Copy the FluentValidation adapter to `Vibe/FluentValidation/`, add the `FluentValidation` package reference to the same project, and add `@using global::Vibe.UI.FluentValidation` to its `_Imports.razor`. This is the vendored form of the `Vibe.UI.FluentValidation` package, for projects that have the components as source and no `Vibe.UI` package. In a hosted Web App it goes into the client, like the components. An existing `FluentValidation` reference is left at the version the app chose. Under central package management (`ManagePackageVersionsCentrally` with a `Directory.Packages.props`) the version goes into `Directory.Packages.props` and the reference has none, as `dotnet add package` does.
 
 #### FluentValidation
@@ -166,6 +167,17 @@ builder.Services.AddScoped<IValidator<Person>, PersonValidator>();
 and put `<FluentValidator />` inside an `EditForm`. Labels, required and limits are then read from the validator, and its errors are written into the form's `EditContext`.
 
 To add the adapter to a project that is already initialised, run `vibe update --infrastructure --with-fluentvalidation`.
+
+### `vibe theme apply <file>`
+Writes a theme file into an initialised project's `wwwroot/css/vibe-base.css`, as `vibe init --theme <file>` does in a new one. A team keeps one theme file in its own repository and applies it with either command.
+
+The file is the format of the built-in themes in `themes/*.json`: a `name`, then `light` and `dark`, each mapping a token (the part after `--vibe-`) to an `hsl(H S% L%)` value. Start from a copy of a built-in theme so every token is there.
+
+- The tokens are written between the stylesheet's `/* vibe:colors:light:start */ ... :end */` markers and the same pair for dark. The rest of the stylesheet is left as it is. Applying a built-in theme's own file gives the same stylesheet as choosing that base color in `vibe init`, and applying a file twice gives the same file as applying it once.
+- **Validation.** The file is refused, with a message naming the token and the mode, and nothing is written, when it is not valid JSON, has no `light` or `dark` object, leaves out a token the built-in themes define, has a value that is not `hsl(H S% L%)`, has a token name that is not lowercase letters, digits and hyphens, or has a token twice. A file written for an older version is refused rather than silently losing the tokens added since. It is also refused when the stylesheet has no markers, or still ends with a color scheme block an older `vibe init` appended.
+- **Contrast.** The theme is measured on the token pairs the built-in themes are tested on. Each pair under WCAG 2 AA is printed with its ratio and threshold (4.5:1 for text, 3:1 for control boundaries and the focus ring). This is a warning: the command succeeds and the theme is applied.
+
+A `ThemeProvider` in the app writes its configured base color over the stylesheet, so leave it out when the colors come from a theme file.
 
 ### `vibe add <component>`
 Adds a component to `Components/`.
