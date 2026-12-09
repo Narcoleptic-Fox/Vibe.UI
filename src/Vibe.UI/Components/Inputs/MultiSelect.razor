@@ -192,6 +192,13 @@
     public bool Clearable { get; set; }
 
     /// <summary>
+    /// Gets or sets the size of the control. Defaults to <see cref="ComponentSize.Medium"/>;
+    /// <see cref="ComponentSize.Small"/> is the compact size for dense layouts such as filter rows.
+    /// </summary>
+    [Parameter]
+    public ComponentSize Size { get; set; } = ComponentSize.Medium;
+
+    /// <summary>
     /// Gets or sets a value indicating whether to filter items as the user types.
     /// </summary>
     [Parameter]
@@ -245,7 +252,12 @@
     /// <summary>
     /// Gets the component CSS class.
     /// </summary>
-    protected override string ComponentClass => "vibe-multiselect";
+    protected override string ComponentClass => new ClassBuilder()
+        .Add("vibe-multiselect")
+        .AddVariant("vibe-multiselect", EffectiveSize)
+        .Build();
+
+    private ComponentSize EffectiveSize => Enum.IsDefined(typeof(ComponentSize), Size) ? Size : ComponentSize.Medium;
 
     private List<TItem> CurrentSelectedItems => _selectedItems;
 
