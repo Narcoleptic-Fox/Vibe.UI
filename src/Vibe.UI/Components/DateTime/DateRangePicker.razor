@@ -20,6 +20,7 @@
                     ReadOnly="true"
                     Placeholder="@StartDatePlaceholder"
                     Disabled="@Disabled"
+                    Size="@EffectiveSize"
                     aria-label="@StartDatePlaceholder"
                     aria-haspopup="dialog"
                     aria-expanded="@AriaBool(IsOpen)"
@@ -43,6 +44,7 @@
                     ReadOnly="true"
                     Placeholder="@EndDatePlaceholder"
                     Disabled="@Disabled"
+                    Size="@EffectiveSize"
                     aria-label="@EndDatePlaceholder"
                     aria-haspopup="dialog"
                     aria-expanded="@AriaBool(IsOpen)"
@@ -314,6 +316,13 @@
     [Parameter]
     public bool Clearable { get; set; }
 
+    /// <summary>
+    /// Gets or sets the size of the two date boxes. Defaults to <see cref="ComponentSize.Medium"/>;
+    /// <see cref="ComponentSize.Small"/> is the compact size for dense layouts such as filter rows.
+    /// </summary>
+    [Parameter]
+    public ComponentSize Size { get; set; } = ComponentSize.Medium;
+
     [Parameter]
     public DateTime? MinDate { get; set; }
 
@@ -331,8 +340,11 @@
 
     protected override string ComponentClass => new ClassBuilder()
         .Add("vibe-daterange-picker")
+        .AddVariant("vibe-daterange-picker", EffectiveSize)
         .AddIf("vibe-daterange-picker-clearable", Clearable)
         .Build();
+
+    private ComponentSize EffectiveSize => Enum.IsDefined(typeof(ComponentSize), Size) ? Size : ComponentSize.Medium;
 
     private bool ShowClear => Clearable && (StartDate.HasValue || EndDate.HasValue);
 

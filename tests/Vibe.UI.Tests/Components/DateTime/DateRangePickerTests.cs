@@ -855,4 +855,44 @@ public class DateRangePickerTests : TestBase
         changes.ShouldBe(0);
         StartText(cut).ShouldBe(Shown(new System.DateTime(2024, 6, 1)));
     }
+
+    [Fact]
+    public void DateRangePicker_Size_DefaultsToMedium()
+    {
+        // Act
+        var cut = Render<DateRangePicker>();
+
+        // Assert
+        cut.Find(".vibe-daterange-picker").ClassList.ShouldContain("vibe-daterange-picker-medium");
+        cut.FindAll(".vibe-input-wrapper-medium").Count.ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData(ComponentSize.Small, "small")]
+    [InlineData(ComponentSize.Medium, "medium")]
+    [InlineData(ComponentSize.Large, "large")]
+    public void DateRangePicker_Size_AppliesToTheRootAndBothDateBoxes(ComponentSize size, string name)
+    {
+        // Act
+        var cut = Render<DateRangePicker>(parameters => parameters
+            .Add(p => p.Class, "filter")
+            .Add(p => p.Size, size));
+
+        // Assert
+        var root = cut.Find(".vibe-daterange-picker");
+        root.ClassList.ShouldContain($"vibe-daterange-picker-{name}");
+        root.ClassList.ShouldContain("filter");
+        cut.FindAll($".vibe-input-wrapper-{name}").Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public void DateRangePicker_Size_UndefinedValueFallsBackToMedium()
+    {
+        // Act
+        var cut = Render<DateRangePicker>(parameters => parameters.Add(p => p.Size, (ComponentSize)999));
+
+        // Assert
+        cut.Find(".vibe-daterange-picker").ClassList.ShouldContain("vibe-daterange-picker-medium");
+        cut.FindAll(".vibe-input-wrapper-medium").Count.ShouldBe(2);
+    }
 }
