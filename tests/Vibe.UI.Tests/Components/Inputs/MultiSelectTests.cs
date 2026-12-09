@@ -474,4 +474,134 @@ public class MultiSelectTests : TestBase
         // Assert
         cut.Find(".multiselect-no-options").TextContent.ShouldBe("No options available");
     }
+
+    private enum Shade
+    {
+        Light,
+        Medium,
+        Dark
+    }
+
+    // Ids and labels share no characters, so a match can only have come from one of them.
+    private static readonly Dictionary<int, string> LabelsById = new()
+    {
+        [10] = "Alpha",
+        [20] = "Beta",
+        [30] = "Gamma"
+    };
+
+    private static string LabelFor(int id) => LabelsById.TryGetValue(id, out var label) ? label : string.Empty;
+
+    [Fact]
+    public void MultiSelect_DefaultFilter_MatchesTheLabel_NotTheUnderlyingValue()
+    {
+        // Arrange
+        var cut = Render<MultiSelect<int>>(parameters => parameters
+            .Add(p => p.Items, LabelsById.Keys.ToList())
+            .Add(p => p.ItemTemplate, LabelFor));
+
+        cut.Find(".multiselect-container").Click();
+
+        // Act - search by part of a label
+        cut.Find(".multiselect-input").Input("alp");
+
+        // Assert
+        var options = cut.FindAll(".multiselect-option");
+        options.Count.ShouldBe(1);
+        options[0].TextContent.Trim().ShouldBe("Alpha");
+
+        // Act - search by the id behind that label
+        cut.Find(".multiselect-input").Input("10");
+
+        // Assert
+        cut.FindAll(".multiselect-option").ShouldBeEmpty();
+        cut.Find(".multiselect-no-options").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void MultiSelect_FilterFunc_WinsOverTheLabelFilter()
+    {
+        // Arrange - a filter that matches the id, which the label filter would not
+        var cut = Render<MultiSelect<int>>(parameters => parameters
+            .Add(p => p.Items, LabelsById.Keys.ToList())
+            .Add(p => p.ItemTemplate, LabelFor)
+            .Add(p => p.FilterFunc, (id, search) => id.ToString() == search));
+
+        cut.Find(".multiselect-container").Click();
+
+        // Act
+        cut.Find(".multiselect-input").Input("20");
+
+        // Assert
+        var options = cut.FindAll(".multiselect-option");
+        options.Count.ShouldBe(1);
+        options[0].TextContent.Trim().ShouldBe("Beta");
+
+        // Act - a label the supplied filter does not look at
+        cut.Find(".multiselect-input").Input("Beta");
+
+        // Assert
+        cut.FindAll(".multiselect-option").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MultiSelect_EnumItems_SelectAndReportTheEnumValue()
+    {
+        // Arrange
+        List<Shade>? reported = null;
+        var cut = Render<MultiSelect<Shade>>(parameters => parameters
+            .Add(p => p.Items, Enum.GetValues<Shade>())
+            .Add(p => p.ItemTemplate, shade => $"{shade} tone")
+            .Add(p => p.SelectedItemsChanged, items => reported = items));
+
+        cut.Find(".multiselect-container").Click();
+
+        // Act - pick the last value, so default(Shade) cannot pass for it
+        cut.FindAll(".multiselect-option")[2].Click();
+
+        // Assert
+        reported.ShouldBe(new List<Shade> { Shade.Dark });
+        var tags = cut.FindAll(".multiselect-tag-label");
+        tags.Count.ShouldBe(1);
+        tags[0].TextContent.ShouldBe("Dark tone");
+    }
+
+    [Fact]
+    public void MultiSelect_EmptySelectionOfValueType_ShowsPlaceholderAndNoTag()
+    {
+        // Act - an empty list of ints must not surface default(int) as a selection
+        var cut = Render<MultiSelect<int>>(parameters => parameters
+            .Add(p => p.Items, LabelsById.Keys.ToList())
+            .Add(p => p.ItemTemplate, LabelFor)
+            .Add(p => p.SelectedItems, new List<int>())
+            .Add(p => p.Placeholder, "Any"));
+
+        // Assert
+        cut.FindAll(".multiselect-tag").ShouldBeEmpty();
+        cut.Find(".multiselect-input").GetAttribute("placeholder").ShouldBe("Any");
+    }
+
+    [Fact]
+    public void MultiSelect_ParentPassingEmptyList_ClearsTheTags()
+    {
+        // Arrange
+        var changes = 0;
+        var cut = Render<MultiSelect<int>>(parameters => parameters
+            .Add(p => p.Items, LabelsById.Keys.ToList())
+            .Add(p => p.ItemTemplate, LabelFor)
+            .Add(p => p.SelectedItems, new List<int> { 10, 30 })
+            .Add(p => p.SelectedItemsChanged, _ => changes++)
+            .Add(p => p.Placeholder, "Any"));
+
+        cut.FindAll(".multiselect-tag").Count.ShouldBe(2);
+
+        // Act - the parent resets the selection
+        cut.Render(parameters => parameters
+            .Add(p => p.SelectedItems, new List<int>()));
+
+        // Assert
+        cut.FindAll(".multiselect-tag").ShouldBeEmpty();
+        cut.Find(".multiselect-input").GetAttribute("placeholder").ShouldBe("Any");
+        changes.ShouldBe(0);
+    }
 }

@@ -255,9 +255,11 @@
             if (FilterFunc != null)
                 return items.Where(item => FilterFunc(item, SearchText)).ToList();
 
+            // Match what the user reads. An id-typed item (int, enum) is shown by its label,
+            // so searching item.ToString() would search the ids instead.
             return items
             .Where(item =>
-            item?.ToString()?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false)
+            GetItemText(item)?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false)
             .ToList();
         }
     }
