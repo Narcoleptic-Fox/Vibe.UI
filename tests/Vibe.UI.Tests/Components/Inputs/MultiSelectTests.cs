@@ -844,4 +844,19 @@ public class MultiSelectTests : TestBase
         root.ClassList.ShouldContain("vibe-multiselect-medium");
         root.ClassList.ShouldNotContain("vibe-multiselect-999");
     }
+
+    [Fact]
+    public void MultiSelect_TabOutOfTheInput_ClosesTheList()
+    {
+        // Arrange
+        var cut = RenderClearable(new List<int>());
+        cut.Find(".multiselect-input").Focus();
+        cut.FindAll(".multiselect-dropdown").Count.ShouldBe(1);
+
+        // Act
+        cut.Find(".multiselect-input").KeyDown("Tab");
+
+        // Assert
+        cut.FindAll(".multiselect-dropdown").ShouldBeEmpty();
+    }
 }

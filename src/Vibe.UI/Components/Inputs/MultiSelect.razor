@@ -507,6 +507,12 @@
                 CloseDropdown();
                 break;
 
+            // Focus is leaving the text box. A list left open here stays open over whatever is
+            // below it, and a row of selects ends up with several open at once.
+            case "Tab":
+                CloseDropdown();
+                break;
+
             case "Enter":
                 var filteredItems = FilteredItems;
                 if (IsOpen && HighlightedIndex >= 0 && HighlightedIndex < filteredItems.Count)
