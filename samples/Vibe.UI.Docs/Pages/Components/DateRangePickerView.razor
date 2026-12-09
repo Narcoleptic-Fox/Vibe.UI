@@ -91,6 +91,62 @@
             </p>
             <CodeBlock Code="@AnalyticsCode" Language="razor" />
         </div>
+
+        <!-- Clearing -->
+        <div class="vibe-mb-8">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Clearing the Range</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-4">
+                <code>Clearable</code> adds a button that sets both dates back to <code>null</code> in one
+                click. It shows only while a date is set. Clearing reports the change the same way
+                applying a range does: <code>StartDateChanged</code>, then <code>EndDateChanged</code>,
+                then <code>OnChange</code> with the pair, once each. A range the page sets itself is
+                not reported back.
+            </p>
+            <div class="vibe-p-6 vibe-rounded-xl vibe-border vibe-border-border vibe-bg-card vibe-mb-4">
+                <div class="vibe-max-w-2xl vibe-space-y-3" data-testid="daterange-clearable">
+                    <DateRangePicker @bind-StartDate="@clearableStart"
+                                     @bind-EndDate="@clearableEnd"
+                                     Clearable="true"
+                                     OnChange="@(_ => clearableChanges++)"
+                                     StartDatePlaceholder="Start date"
+                                     EndDatePlaceholder="End date" />
+                    <div class="vibe-flex vibe-items-center vibe-gap-3 vibe-flex-wrap">
+                        <Button Variant="ButtonVariant.Secondary" Size="ComponentSize.Small" OnClick="SetExampleRange">Set from the page</Button>
+                        <output id="daterange-clearable-value" class="vibe-text-sm vibe-text-muted-foreground">
+                            Range: @Show(clearableStart) to @Show(clearableEnd). Reported @clearableChanges time(s).
+                        </output>
+                    </div>
+                </div>
+            </div>
+            <CodeBlock Code="@ClearableCode" Language="razor" />
+        </div>
+
+        <!-- Sizes -->
+        <div class="vibe-mb-8">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Sizes</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-4">
+                <code>Size</code> takes the same <code>ComponentSize</code> as <code>Input</code>, and sizes
+                the two date boxes the way it sizes an input. <code>Small</code> is the compact size for
+                dense layouts such as a row of filters; <code>Medium</code> is the default.
+            </p>
+            <div class="vibe-p-6 vibe-rounded-xl vibe-border vibe-border-border vibe-bg-card vibe-mb-4">
+                <div class="vibe-max-w-2xl vibe-space-y-4">
+                    <div data-testid="daterange-size-small">
+                        <DateRangePicker Size="ComponentSize.Small" Clearable="true" @bind-StartDate="@sizeStart" @bind-EndDate="@sizeEnd"
+                                         StartDatePlaceholder="Small start date" EndDatePlaceholder="Small end date" />
+                    </div>
+                    <div data-testid="daterange-size-medium">
+                        <DateRangePicker Clearable="true" @bind-StartDate="@sizeStart" @bind-EndDate="@sizeEnd"
+                                         StartDatePlaceholder="Medium start date" EndDatePlaceholder="Medium end date" />
+                    </div>
+                    <div data-testid="daterange-size-large">
+                        <DateRangePicker Size="ComponentSize.Large" Clearable="true" @bind-StartDate="@sizeStart" @bind-EndDate="@sizeEnd"
+                                         StartDatePlaceholder="Large start date" EndDatePlaceholder="Large end date" />
+                    </div>
+                </div>
+            </div>
+            <CodeBlock Code="@SizeCode" Language="razor" />
+        </div>
     </section>
 
     <!-- API Reference -->
@@ -159,6 +215,18 @@
                             <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">false</td>
                             <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Disables the inputs and calendar trigger</td>
                         </tr>
+                        <tr>
+                            <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Clearable</td>
+                            <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="bool" /></td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">false</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Shows a button that sets both dates to null while a date is set</td>
+                        </tr>
+                        <tr>
+                            <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Size</td>
+                            <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="ComponentSize" /></td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Medium</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Small, Medium or Large date boxes</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -190,7 +258,7 @@
                         <tr>
                             <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">OnChange</td>
                             <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="EventCallback<(DateTime?, DateTime?)>" /></td>
-                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Compatibility callback invoked once when the range is applied</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Invoked once with both dates when a range is applied or cleared, after the two binding callbacks</td>
                         </tr>
                     </tbody>
                 </table>
@@ -271,6 +339,36 @@
 @code {
     private DateTime? startDate;
     private DateTime? endDate;
+    private DateTime? clearableStart = new DateTime(2024, 6, 3);
+    private DateTime? clearableEnd = new DateTime(2024, 6, 14);
+    private int clearableChanges;
+    private DateTime? sizeStart = new DateTime(2024, 6, 3);
+    private DateTime? sizeEnd = new DateTime(2024, 6, 14);
+
+    private void SetExampleRange()
+    {
+        clearableStart = new DateTime(2024, 7, 1);
+        clearableEnd = new DateTime(2024, 7, 31);
+    }
+
+    private static string Show(DateTime? date) => date?.ToString("yyyy-MM-dd") ?? "none";
+
+    private string ClearableCode => @"<DateRangePicker @bind-StartDate=""@startDate""
+                 @bind-EndDate=""@endDate""
+                 Clearable=""true""
+                 OnChange=""@HandleRangeChanged"" />
+
+@code {
+    private DateTime? startDate = new DateTime(2024, 6, 3);
+    private DateTime? endDate = new DateTime(2024, 6, 14);
+
+    // Called once on Apply and once on clear, with (null, null) after a clear.
+    private void HandleRangeChanged((DateTime? StartDate, DateTime? EndDate) range) { }
+}";
+
+    private string SizeCode => @"<DateRangePicker Size=""ComponentSize.Small"" @bind-StartDate=""@startDate"" @bind-EndDate=""@endDate"" />
+<DateRangePicker @bind-StartDate=""@startDate"" @bind-EndDate=""@endDate"" />
+<DateRangePicker Size=""ComponentSize.Large"" @bind-StartDate=""@startDate"" @bind-EndDate=""@endDate"" />";
 
     private string BasicCode => @"<DateRangePicker @bind-StartDate=""@startDate""
                  @bind-EndDate=""@endDate"" />
