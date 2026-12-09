@@ -68,6 +68,49 @@ public class UpdateInfrastructureTests : IDisposable
     }
 
     [Fact]
+    public async Task Infrastructure_AfterThemeApply_LeavesTheThemedStylesheetByteForByte()
+    {
+        // A team's theme lives between the markers of vibe-base.css. A refresh copies the rest of
+        // the infrastructure and must not put the default theme back.
+        await InitAsync();
+        var theme = System.Text.Json.Nodes.JsonNode.Parse(
+            await File.ReadAllTextAsync(Path.Combine(RepositoryRoot(), "themes", "ink.json"))
+        )!;
+        theme["name"] = "Harbor";
+        theme["light"]!["primary"] = "hsl(160 60% 25%)";
+        var themePath = Path.Combine(_root, "harbor.json");
+        await File.WriteAllTextAsync(themePath, theme.ToJsonString());
+        var applied = await new ThemeApplyCommand().ExecuteAsync(
+            new CommandContext([], new TestRemainingArguments(), "apply", null),
+            new ThemeApplyCommand.Settings { ThemePath = themePath, ProjectPath = _root }
+        );
+        applied.Should().Be(0);
+        var baseCss = Path.Combine(_root, "wwwroot", "css", "vibe-base.css");
+        var themed = await File.ReadAllBytesAsync(baseCss);
+        System
+            .Text.Encoding.UTF8.GetString(themed)
+            .Should()
+            .Contain("--vibe-primary: hsl(160 60% 25%);");
+
+        var result = await UpdateAsync(infrastructure: true, skipPrompts: true);
+
+        result.Should().Be(0);
+        (await File.ReadAllBytesAsync(baseCss)).Should().Equal(themed);
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Vibe.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName
+            ?? throw new DirectoryNotFoundException("The tests run from inside the repository.");
+    }
+
+    [Fact]
     public async Task Infrastructure_WithoutTheAdapter_DoesNotAddIt()
     {
         var projectFile = await InitAsync();

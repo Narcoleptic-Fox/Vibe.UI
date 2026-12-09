@@ -1,6 +1,6 @@
 # Theme definitions
 
-*Last updated 2026-11-22.*
+*Last updated 2026-12-08.*
 
 Every color Vibe.UI ships is defined once, in this folder. Nothing else in the repository
 holds a palette by hand.
@@ -10,7 +10,8 @@ flowchart TD
     D["themes/tide.json<br/>(marked default)"] -->|color blocks| CSS["src/Vibe.UI/wwwroot/css/vibe-base.css<br/>(between the vibe:colors markers)"]
     P["themes/tide.json, ink.json, dune.json"] -->|theme table| G["src/Vibe.UI/Services/Theme/<br/>ThemePaletteData.g.cs"]
     G --> S["ThemeService<br/>(AddVibeUI base color)"]
-    G --> C["vibe init<br/>(color scheme appended to vibe-base.css)"]
+    G --> C["vibe init<br/>(base color written between the vibe:colors markers)"]
+    F["a team's own theme file"] -->|vibe init --theme, vibe theme apply| C
     T["ThemeGenerationTests"] -.->|regenerates and compares| CSS
     T -.->|regenerates and compares| G
     X["TokenContrastTests"] -.->|WCAG 2 AA on the shipped values| CSS
@@ -33,6 +34,17 @@ part after `--vibe-`) to an `hsl(H S% L%)` value. Tokens are written out in file
 Every theme defines the same tokens in the same order in both modes: the 19 that shadcn/ui
 themes also use, then the roles (sunken border, link, status text and soft tints), the
 status fills, the sidebar and the chart colors. A test fails if a theme leaves one out.
+
+## A team's own theme
+
+A brand theme is a file in this same format, kept in the team's own repository, not here.
+`vibe init --theme <file>` and `vibe theme apply <file>` write it into a project's
+`vibe-base.css` between the markers, by the code that generates the stylesheet from the
+default theme, so a built-in theme's own file gives the same stylesheet as choosing it by name.
+The file must define every token the built-in themes define, with `hsl(H S% L%)` values;
+pairs under WCAG 2 AA are reported but not refused. The reader, the stylesheet writer, the
+contrast formula and the pair list live once, in `src/Vibe.UI.CLI/Theming/`, and these tests
+compile them in from there.
 
 ## Changing a color
 

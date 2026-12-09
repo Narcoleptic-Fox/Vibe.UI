@@ -26,7 +26,8 @@ public sealed record InfrastructureSelection(
 public static class InfrastructureInstaller
 {
     /// <summary>
-    /// Holds the colour scheme init appends, so only init writes it.
+    /// Holds the theme colors (written between its vibe:colors markers by vibe init and vibe theme
+    /// apply), so only init copies it and an infrastructure refresh leaves the chosen theme alone.
     /// </summary>
     public const string BaseStylesheet = "vibe-base.css";
 
