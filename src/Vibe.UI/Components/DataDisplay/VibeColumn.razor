@@ -20,6 +20,18 @@
     // A Razor file, not a class: every .cs file under Components is copied by vibe init into
     // projects that may not have QuickGrid.
 
+    /// <summary>The class of a cell's link, which the grid's stylesheet stretches over the row.</summary>
+    public const string RowLinkClass = "vibe-grid-row-link";
+
+    /// <summary>
+    /// Where a row goes. Given this, the cell's text is a link, and the link covers its whole
+    /// row: a click anywhere on the row follows it, and so do the keyboard, a middle click and
+    /// "open in new tab", because it is a real link. A row for which this gives null or an empty
+    /// string has plain text and goes nowhere.
+    /// </summary>
+    [Parameter]
+    public Func<TGridItem, string?>? Href { get; set; }
+
     private bool titleIsTheCallSites;
     private bool formatIsTheCallSites;
     private string? metadataFormat;
@@ -56,6 +68,24 @@
 
     /// <inheritdoc />
     protected override void CellContent(RenderTreeBuilder builder, TGridItem item)
+    {
+        string? href = Href?.Invoke(item);
+        if (string.IsNullOrEmpty(href))
+        {
+            CellText(builder, item);
+            return;
+        }
+
+        builder.OpenElement(0, "a");
+        builder.AddAttribute(1, "class", RowLinkClass);
+        builder.AddAttribute(2, "href", href);
+        builder.OpenRegion(3);
+        CellText(builder, item);
+        builder.CloseRegion();
+        builder.CloseElement();
+    }
+
+    private void CellText(RenderTreeBuilder builder, TGridItem item)
     {
         if (metadataFormat is null || accessor is null || item is null)
         {

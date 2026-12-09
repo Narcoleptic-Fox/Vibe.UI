@@ -71,6 +71,7 @@ Routes:
 - `/grid/two/keyed`, `/grid/two/unkeyed` - two grids in one component, with and without a `StateKey` each
 - `/grid/twice/keyed`, `/grid/twice/unkeyed` - one component that holds a grid, placed twice on a page, and a third grid under a key of its own
 - `/grid/static` - a grid on a page with no render mode, beside an interactive one
+- `/grid/rows` - a static page whose rows are links, with a button before the link's column and a link and a button after it; `/grid/rows/{id}` and `/grid/rows/other/{id}` are where they go
 
 ## The interactive boundary
 
@@ -120,3 +121,4 @@ The browser tests verify:
 - A `VibeGrid` inside one interactive component: one request while the server prerenders and none when it becomes interactive, then one per page change and one per sort, in each render mode.
 - Two grids in one component, and one grid-holding component placed twice, keyed and unkeyed.
 - A grid on a static page beside an interactive grid.
+- Rows that are links: the link's hit area is its own row; a click anywhere on a row, Enter on the focused link and a modifier click each follow it; other controls in the row keep their clicks. A middle click opening a new tab is measured in Chromium and Firefox only: Playwright's WebKit opens no tab for a middle click on any link. Tab reaching the link is measured in Chromium and Firefox only: Safari leaves links out of the Tab order by default.

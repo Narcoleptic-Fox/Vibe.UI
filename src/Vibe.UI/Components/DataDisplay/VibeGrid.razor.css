@@ -186,6 +186,64 @@
 }
 
 /* ----------------------------------------
+   ROW LINK
+   A VibeColumn given an Href writes a real link in its cell. The link's ::after is laid over
+   the whole row, so the row is the link's hit area. The class name is VibeColumn.RowLinkClass.
+   ---------------------------------------- */
+
+/* What the link's ::after is laid out against. Only a row that has a link: a grid with none
+   is as it was. */
+.vibe-grid ::deep .quickgrid[theme="vibe"] > tbody > tr[aria-rowindex]:has(.vibe-grid-row-link) {
+  position: relative;
+}
+
+.vibe-grid ::deep .vibe-grid-row-link {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.vibe-grid ::deep .vibe-grid-row-link:hover {
+  text-decoration: underline;
+}
+
+.vibe-grid ::deep .vibe-grid-row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* Focus is shown on what a click would hit: the row. */
+.vibe-grid ::deep .vibe-grid-row-link:focus-visible {
+  outline: none;
+}
+
+.vibe-grid ::deep .vibe-grid-row-link:focus-visible::after {
+  outline: 2px solid var(--vibe-ring);
+  outline-offset: -2px;
+  border-radius: var(--vibe-radius-sm);
+}
+
+/* Anything else in a linked row that can be used is lifted above the link, so it gets its
+   own clicks. Written inside :where(), which weighs nothing, so that any rule a control has
+   for its own position or stacking wins: a checkbox's hidden input and a menu's panel are
+   placed on purpose, and this must not move them. A control that is not one of these elements
+   (a div with a role, say) and sits in a cell before the link's column needs
+   position: relative of its own. */
+:where(.vibe-grid)
+  ::deep
+  :where(
+    .quickgrid[theme="vibe"]
+      > tbody
+      > tr:has(.vibe-grid-row-link)
+      > td
+      :is(a, button, input, select, textarea, label, summary):not(.vibe-grid-row-link)
+  ) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ----------------------------------------
    PAGINATOR
    ---------------------------------------- */
 
