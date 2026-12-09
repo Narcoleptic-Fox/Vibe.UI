@@ -23,8 +23,8 @@
                     </div>
                 }
             }
-            <input id="@EffectiveId" type="text" class="multiselect-input" @bind-value="SearchText" @bind-value:event="oninput"
-                @onfocus="OpenDropdown" @onclick:stopPropagation="true" @onkeydown="OnKeyDown"
+            <input @ref="_inputReference" id="@EffectiveId" type="text" class="multiselect-input" @bind-value="SearchText" @bind-value:event="oninput"
+                @onfocus="OnInputFocus" @onblur="OnInputBlur" @onclick:stopPropagation="true" @onkeydown="OnKeyDown"
                 placeholder="@(CurrentSelectedItems.Any() ? "" : Placeholder)" disabled="@Disabled"
                 role="combobox" aria-expanded="@AriaBool(IsOpen)" aria-haspopup="listbox" aria-controls="@DropdownId"
                 aria-autocomplete="list" aria-activedescendant="@ActiveDescendantId" aria-describedby="@InputDescribedBy"
@@ -38,6 +38,15 @@
             {
                 <button type="button" class="multiselect-clear" @onclick="ClearSearch"
                     @onclick:stopPropagation="true" aria-label="Clear search" disabled="@Disabled">
+                    <Icon Name="x" Size="12" />
+                </button>
+            }
+            else if (ShowClearSelection)
+            {
+                @* One slot for both clear buttons: while search text is present the button above
+                   clears only that text, so a click never discards more than its name says. *@
+                <button type="button" class="multiselect-clear multiselect-clear-selection" @onclick="ClearSelection"
+                    @onclick:stopPropagation="true" aria-label="Clear selection" disabled="@Disabled">
                     <Icon Name="x" Size="12" />
                 </button>
             }
@@ -99,6 +108,9 @@
     private readonly string _labelId = $"multiselect-label-{Guid.NewGuid():N}";
     private readonly string _helperTextId = $"multiselect-helper-{Guid.NewGuid():N}";
     private List<TItem> _selectedItems = new();
+    private ElementReference _inputReference;
+    private bool _focusInputAfterRender;
+    private bool _suppressOpenOnFocus;
     private string _searchText = string.Empty;
 
     /// <summary>
@@ -162,10 +174,22 @@
     public bool Disabled { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether to allow clearing the search.
+    /// Gets or sets a value indicating whether a button that clears the typed search text is shown
+    /// while there is search text. This does not clear the selection: see <see cref="Clearable"/>.
     /// </summary>
     [Parameter]
     public bool AllowClear { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a button that clears the whole selection is shown
+    /// while at least one item is selected. Defaults to false.
+    /// </summary>
+    /// <remarks>
+    /// Clearing raises <see cref="SelectedItemsChanged"/> once with an empty list. While search text
+    /// is present and <see cref="AllowClear"/> is true, the button clears the search text first.
+    /// </remarks>
+    [Parameter]
+    public bool Clearable { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether to filter items as the user types.
@@ -224,6 +248,8 @@
     protected override string ComponentClass => "vibe-multiselect";
 
     private List<TItem> CurrentSelectedItems => _selectedItems;
+
+    private bool ShowClearSelection => Clearable && CurrentSelectedItems.Count > 0;
 
     private string DropdownId => _dropdownId;
 
@@ -301,12 +327,34 @@
         return string.IsNullOrWhiteSpace(text) ? "Remove item" : $"Remove {text}";
     }
 
-    private void OpenDropdown()
+    private void OnInputFocus()
     {
+        // Focus that the component moved here itself (after a clear) must not pop the list open.
+        if (_suppressOpenOnFocus)
+        {
+            _suppressOpenOnFocus = false;
+            return;
+        }
+
         if (!Disabled)
         {
             IsOpen = true;
         }
+    }
+
+    // If the input already had focus when the component focused it, no focus event arrives to
+    // consume the flag. Dropping it on blur keeps it from swallowing a later, real focus.
+    private void OnInputBlur() => _suppressOpenOnFocus = false;
+
+    /// <inheritdoc/>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusInputAfterRender)
+            return;
+
+        _focusInputAfterRender = false;
+        _suppressOpenOnFocus = true;
+        await _inputReference.FocusAsync();
     }
 
     /// <summary>
@@ -339,6 +387,22 @@
             return;
 
         SearchText = string.Empty;
+    }
+
+    /// <summary>
+    /// Clears the whole selection.
+    /// </summary>
+    private async Task ClearSelection(MouseEventArgs args)
+    {
+        if (Disabled || CurrentSelectedItems.Count == 0)
+            return;
+
+        var updatedItems = new List<TItem>();
+        _selectedItems = updatedItems;
+
+        // The button leaves the page with the selection, which would drop focus to the body.
+        _focusInputAfterRender = true;
+        await SelectedItemsChanged.InvokeAsync(updatedItems);
     }
 
     /// <summary>
