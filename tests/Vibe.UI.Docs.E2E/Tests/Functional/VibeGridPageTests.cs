@@ -187,4 +187,22 @@ public class VibeGridPageTests : E2ETestBase
         // A missing weight shows nothing, not " g".
         await Assertions.Expect(rows.Nth(2).Locator("td")).ToHaveTextAsync(new[] { "A-1043", "2026-03-12", "" });
     }
+
+    [Fact]
+    public async Task AClickAnywhereOnALinkedRowOpensThatRow()
+    {
+        await OpenAsync();
+
+        var grid = Page.Locator("[data-testid='grid-links'] .vibe-grid");
+        var second = grid.Locator("tbody tr[aria-rowindex]").Nth(1);
+        await Assertions.Expect(second.Locator("a.vibe-grid-row-link")).ToHaveTextAsync("A-1042");
+
+        // On the date cell, by position: the link is over it, which is the feature.
+        await second.ScrollIntoViewIfNeededAsync();
+        var box = (await second.Locator("td").Nth(1).BoundingBoxAsync()).ShouldNotBeNull();
+        await Page.Mouse.ClickAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
+
+        await Assertions.Expect(Page.GetByTestId("grid-opened")).ToHaveTextAsync("Opened: A-1042");
+        Page.Url.ShouldEndWith("components/vibegrid?opened=A-1042");
+    }
 }

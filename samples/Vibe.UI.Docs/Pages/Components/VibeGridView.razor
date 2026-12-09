@@ -92,6 +92,47 @@
     </section>
 
     <section class="vibe-mb-12">
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Rows that go somewhere</h2>
+        <p class="vibe-text-muted-foreground vibe-mb-3">
+            Give a <code>VibeColumn</code> an <code>Href</code> and its cell is a link that
+            covers the whole row. It is a real link, so a click anywhere on the row follows it,
+            and so do the keyboard, a middle click and the browser's own "open in new tab". It
+            needs no script: it works on a page with no render mode.
+        </p>
+        <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4" data-testid="grid-links">
+            <VibeGrid TGridItem="Shipment" ItemsProvider="ProvideShipments" ShowPagination="false">
+                <VibeColumn Property="shipment => shipment.OrderNumber"
+                            Href="@(shipment => $"components/vibegrid?opened={shipment.OrderNumber}")" />
+                <VibeColumn Property="shipment => shipment.ShippedOn" />
+                <VibeColumn Property="shipment => shipment.Weight" Align="Align.End" />
+            </VibeGrid>
+            <p class="vibe-text-sm vibe-text-muted-foreground vibe-mt-4" data-testid="grid-opened">
+                Opened: @(string.IsNullOrEmpty(Opened) ? "nothing yet" : Opened)
+            </p>
+        </div>
+        <CodeBlock Code="@RowLinkCode" Language="razor" />
+        <ul class="vibe-space-y-2 vibe-text-muted-foreground vibe-mt-4">
+            <li>
+                The link's name is the cell's text, so put it on the column that says what the
+                row is. A row for which <code>Href</code> gives null has plain text and goes
+                nowhere.
+            </li>
+            <li>
+                Buttons, links and inputs elsewhere in the row sit above the row's link and
+                keep their own clicks.
+            </li>
+            <li>
+                The cost: text in a linked row cannot be selected with the mouse, because the
+                link is over it.
+            </li>
+            <li>
+                Focus is drawn around the row. Safari leaves links out of the Tab order unless
+                the user has turned that on, as it does for every link.
+            </li>
+        </ul>
+    </section>
+
+    <section class="vibe-mb-12">
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">One request for each page shown</h2>
         <p class="vibe-text-muted-foreground vibe-mb-3">
             QuickGrid asks its provider again after any answer that changes the total, at the
@@ -357,6 +398,19 @@
 
     private static ValueTask<VibeGridPage<Shipment>> ProvideShipments(VibeGridRequest request) =>
         ValueTask.FromResult(new VibeGridPage<Shipment>(Shipments, Shipments.Count));
+
+    /// <summary>The row last opened from the "Rows that go somewhere" grid, read from the address.</summary>
+    [SupplyParameterFromQuery(Name = "opened")]
+    public string? Opened { get; set; }
+
+    private const string RowLinkCode = """
+        <VibeGrid TGridItem="Shipment" ItemsProvider="Provide">
+            <VibeColumn Property="shipment => shipment.OrderNumber"
+                        Href="@(shipment => $"shipments/{shipment.OrderNumber}")" />
+            <VibeColumn Property="shipment => shipment.ShippedOn" />
+            <VibeColumn Property="shipment => shipment.Weight" Align="Align.End" />
+        </VibeGrid>
+        """;
 
     private const string MetadataCode = """
         <VibeGrid TGridItem="Shipment" ItemsProvider="Provide">
