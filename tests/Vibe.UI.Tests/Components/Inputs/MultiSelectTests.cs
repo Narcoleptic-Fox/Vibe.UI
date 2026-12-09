@@ -638,4 +638,163 @@ public class MultiSelectTests : TestBase
         options.Count.ShouldBe(1);
         options[0].TextContent.Trim().ShouldBe("Beta");
     }
+
+    private const string ClearSelectionButton = ".multiselect-clear-selection";
+
+    private IRenderedComponent<MultiSelect<int>> RenderClearable(
+        List<int> selected,
+        Action<List<int>>? onChanged = null,
+        bool disabled = false) =>
+        Render<MultiSelect<int>>(parameters => parameters
+            .Add(p => p.Items, LabelsById.Keys.ToList())
+            .Add(p => p.ItemTemplate, LabelFor)
+            .Add(p => p.SelectedItems, selected)
+            .Add(p => p.SelectedItemsChanged, items => onChanged?.Invoke(items))
+            .Add(p => p.Placeholder, "Any")
+            .Add(p => p.Disabled, disabled)
+            .Add(p => p.Clearable, true));
+
+    [Fact]
+    public void MultiSelect_ClearSelectionButton_IsOffByDefault()
+    {
+        // Act
+        var cut = Render<MultiSelect<int>>(parameters => parameters
+            .Add(p => p.Items, LabelsById.Keys.ToList())
+            .Add(p => p.ItemTemplate, LabelFor)
+            .Add(p => p.SelectedItems, new List<int> { 10 }));
+
+        // Assert
+        cut.FindAll(".multiselect-tag").Count.ShouldBe(1);
+        cut.FindAll(ClearSelectionButton).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MultiSelect_Clearable_ShowsTheButtonOnlyWhileSomethingIsSelected()
+    {
+        // Act
+        var empty = RenderClearable(new List<int>());
+        var selected = RenderClearable(new List<int> { 10 });
+
+        // Assert
+        empty.FindAll(ClearSelectionButton).ShouldBeEmpty();
+        selected.Find(ClearSelectionButton).GetAttribute("aria-label").ShouldBe("Clear selection");
+        selected.Find(ClearSelectionButton).GetAttribute("type").ShouldBe("button");
+    }
+
+    [Fact]
+    public void MultiSelect_ClearSelection_ReportsOneEmptyListAndShowsThePlaceholder()
+    {
+        // Arrange
+        var callerList = new List<int> { 10, 30 };
+        var reported = new List<List<int>>();
+        var cut = RenderClearable(callerList, reported.Add);
+
+        // Act
+        cut.Find(ClearSelectionButton).Click();
+
+        // Assert
+        reported.Count.ShouldBe(1);
+        reported[0].ShouldBeEmpty();
+        reported[0].ShouldNotBeSameAs(callerList);
+        callerList.ShouldBe(new List<int> { 10, 30 });
+        cut.FindAll(".multiselect-tag").ShouldBeEmpty();
+        cut.FindAll(ClearSelectionButton).ShouldBeEmpty();
+        cut.Find(".multiselect-input").GetAttribute("placeholder").ShouldBe("Any");
+    }
+
+    [Fact]
+    public void MultiSelect_ClearSelection_DoesNotToggleTheDropdown()
+    {
+        // Arrange - the button sits inside the container, whose click opens the list
+        var cut = RenderClearable(new List<int> { 10 });
+
+        // Act
+        cut.Find(ClearSelectionButton).Click();
+
+        // Assert
+        cut.FindAll(".multiselect-dropdown").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MultiSelect_ClearSelection_DoesNothingWhenDisabled()
+    {
+        // Arrange
+        var changes = 0;
+        var cut = RenderClearable(new List<int> { 10 }, _ => changes++, disabled: true);
+
+        // Act
+        var button = cut.Find(ClearSelectionButton);
+        button.HasAttribute("disabled").ShouldBeTrue();
+        button.Click();
+
+        // Assert
+        changes.ShouldBe(0);
+        cut.FindAll(".multiselect-tag").Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void MultiSelect_ClearButton_ClearsTheSearchTextBeforeTheSelection()
+    {
+        // Arrange
+        var changes = 0;
+        var cut = RenderClearable(new List<int> { 10 }, _ => changes++);
+        cut.Find(".multiselect-input").Input("gam");
+
+        // Assert - one button, and it names the smaller action
+        var buttons = cut.FindAll(".multiselect-clear");
+        buttons.Count.ShouldBe(1);
+        buttons[0].GetAttribute("aria-label").ShouldBe("Clear search");
+
+        // Act
+        buttons[0].Click();
+
+        // Assert - the selection survived, and the same slot now offers to clear it
+        changes.ShouldBe(0);
+        cut.FindAll(".multiselect-tag").Count.ShouldBe(1);
+        cut.Find(".multiselect-input").GetAttribute("value").ShouldBeNullOrEmpty();
+        buttons = cut.FindAll(".multiselect-clear");
+        buttons.Count.ShouldBe(1);
+        buttons[0].GetAttribute("aria-label").ShouldBe("Clear selection");
+    }
+
+    [Fact]
+    public void MultiSelect_ClearSelection_ReturnsFocusToTheInputWithoutOpeningTheList()
+    {
+        // Arrange
+        var cut = RenderClearable(new List<int> { 10 });
+
+        // Act
+        cut.Find(ClearSelectionButton).Click();
+
+        // Assert - the button is gone, so focus is sent to the input
+        JSInterop.VerifyFocusAsyncInvoke();
+
+        // Act - the focus event that move produces in a browser
+        cut.Find(".multiselect-input").Focus();
+
+        // Assert
+        cut.FindAll(".multiselect-dropdown").ShouldBeEmpty();
+
+        // Act - a later focus is the user's own and opens the list as usual
+        cut.Find(".multiselect-input").Blur();
+        cut.Find(".multiselect-input").Focus();
+
+        // Assert
+        cut.FindAll(".multiselect-dropdown").Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void MultiSelect_ClearSelection_DoesNotSwallowALaterFocusWhenNoneFollowedTheClear()
+    {
+        // Arrange - the input already had focus, so the clear produces no focus event
+        var cut = RenderClearable(new List<int> { 10 });
+        cut.Find(ClearSelectionButton).Click();
+
+        // Act
+        cut.Find(".multiselect-input").Blur();
+        cut.Find(".multiselect-input").Focus();
+
+        // Assert
+        cut.FindAll(".multiselect-dropdown").Count.ShouldBe(1);
+    }
 }
