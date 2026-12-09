@@ -274,8 +274,26 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
     // click. That is the feature.
     private async Task ClickTheMiddleOfAsync(ILocator cell, MouseButton button = MouseButton.Left)
     {
+        // The click goes to viewport coordinates, so the cell has to be on screen when they are
+        // read, and still under them when the button goes down. Both are checked here because a
+        // click that misses says nothing: the test only times out waiting for a page that never
+        // comes.
+        await cell.ScrollIntoViewIfNeededAsync();
         var box = (await cell.BoundingBoxAsync()).ShouldNotBeNull();
-        await Page.Mouse.ClickAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2), new() { Button = button });
+        double x = box.X + (box.Width / 2);
+        double y = box.Y + (box.Height / 2);
+
+        var under = await cell.EvaluateAsync<string>(
+            @"(cell, point) => {
+                const hit = document.elementFromPoint(point[0], point[1]);
+                if (!hit) return `nothing (viewport ${innerWidth}x${innerHeight}, scrolled ${scrollY})`;
+                const row = cell.closest('tr');
+                return row.contains(hit) ? 'row' : `${hit.tagName.toLowerCase()}.${hit.className} outside the row`;
+            }",
+            new[] { x, y });
+        under.ShouldBe("row", $"what is under the click point ({x:0}, {y:0})");
+
+        await Page.Mouse.ClickAsync((float)x, (float)y, new() { Button = button });
     }
 
     private ILocator StockCellOf(int id) => RowOf(id).Locator("td").Nth(2);
@@ -315,7 +333,17 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
         // On the stock cell, which holds no link of its own.
         await ClickTheMiddleOfAsync(StockCellOf(id));
 
-        await Page.WaitForURLAsync(RowsUrl($"/{id}"));
+        try
+        {
+            await Page.WaitForURLAsync(RowsUrl($"/{id}"));
+        }
+        catch (TimeoutException timeout)
+        {
+            // Seen once in CI with nothing to go on. Where the page is says whether the click
+            // went nowhere or the row's page started and never finished loading.
+            throw new TimeoutException($"After the click on row {id} the page is at {Page.Url}.", timeout);
+        }
+
         await Assertions.Expect(Page.GetByTestId("row-detail")).ToHaveTextAsync($"Row {id}");
     }
 
