@@ -846,6 +846,63 @@ public class MultiSelectTests : TestBase
     }
 
     [Fact]
+    public void MultiSelect_FocusLeavingTheInput_ClosesTheList()
+    {
+        // Arrange
+        var cut = RenderClearable(new List<int>());
+        cut.Find(".multiselect-input").Focus();
+        cut.FindAll(".multiselect-dropdown").Count.ShouldBe(1);
+
+        // Act - Tab away, or a press somewhere else on the page
+        cut.Find(".multiselect-input").Blur();
+
+        // Assert
+        cut.FindAll(".multiselect-dropdown").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MultiSelect_PressesInsideTheControl_DoNotTakeFocusFromTheInput()
+    {
+        // Arrange - the list closes on blur, so a press on an option, a tag or the chevron must
+        // not blur the input before its click arrives. A press on the input itself must still
+        // focus it, so it is kept out of the box's rule.
+        var cut = RenderClearable(new List<int> { 10 });
+        cut.Find(".multiselect-container").Click();
+
+        // Assert
+        cut.Find(".multiselect-container").HasAttribute("blazor:onmousedown:preventdefault").ShouldBeTrue();
+        cut.Find(".multiselect-dropdown").HasAttribute("blazor:onmousedown:preventdefault").ShouldBeTrue();
+        cut.Find(".multiselect-input").HasAttribute("blazor:onmousedown:stoppropagation").ShouldBeTrue();
+        cut.FindAll(".multiselect-backdrop").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MultiSelect_OpeningFromTheBox_MovesFocusToTheInput()
+    {
+        // Arrange
+        var cut = RenderClearable(new List<int>());
+
+        // Act - a click on the box, not on the input
+        cut.Find(".multiselect-container").Click();
+
+        // Assert - the list is open and focus is sent to the input, so leaving it closes the list
+        cut.FindAll(".multiselect-dropdown").Count.ShouldBe(1);
+        JSInterop.VerifyFocusAsyncInvoke();
+
+        // Act - the focus event that move produces must not toggle anything
+        cut.Find(".multiselect-input").Focus();
+
+        // Assert
+        cut.FindAll(".multiselect-dropdown").Count.ShouldBe(1);
+
+        // Act
+        cut.Find(".multiselect-input").Blur();
+
+        // Assert
+        cut.FindAll(".multiselect-dropdown").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void MultiSelect_ClickingTheFocusedInput_OpensAClosedList()
     {
         // Arrange - focused, then closed with Escape: no focus event will come to reopen it
@@ -862,18 +919,20 @@ public class MultiSelectTests : TestBase
     }
 
     [Fact]
-    public void MultiSelect_TabOutOfTheInput_ClosesTheList()
+    public void MultiSelect_PickingAnOption_KeepsTheListOpen()
     {
         // Arrange
-        var cut = RenderClearable(new List<int>());
+        var reported = new List<List<int>>();
+        var cut = RenderClearable(new List<int>(), reported.Add);
         cut.Find(".multiselect-input").Focus();
-        cut.FindAll(".multiselect-dropdown").Count.ShouldBe(1);
 
         // Act
-        cut.Find(".multiselect-input").KeyDown("Tab");
+        cut.FindAll(".multiselect-option")[1].Click();
 
         // Assert
-        cut.FindAll(".multiselect-dropdown").ShouldBeEmpty();
+        reported.Count.ShouldBe(1);
+        reported[0].ShouldBe(new List<int> { 20 });
+        cut.FindAll(".multiselect-dropdown").Count.ShouldBe(1);
     }
 
     [Fact]
