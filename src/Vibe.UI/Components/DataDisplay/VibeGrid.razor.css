@@ -186,6 +186,57 @@
 }
 
 /* ----------------------------------------
+   ROW LINK
+   A VibeColumn given an Href writes a real link in its cell. The link's ::after is laid over
+   the whole row, so the row is the link's hit area. The class name is VibeColumn.RowLinkClass.
+   ---------------------------------------- */
+
+/* What the link's ::after is laid out against. */
+.vibe-grid ::deep .quickgrid[theme="vibe"] > tbody > tr[aria-rowindex] {
+  position: relative;
+}
+
+.vibe-grid ::deep .vibe-grid-row-link {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.vibe-grid ::deep .vibe-grid-row-link:hover {
+  text-decoration: underline;
+}
+
+.vibe-grid ::deep .vibe-grid-row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* Focus is shown on what a click would hit: the row. */
+.vibe-grid ::deep .vibe-grid-row-link:focus-visible {
+  outline: none;
+}
+
+.vibe-grid ::deep .vibe-grid-row-link:focus-visible::after {
+  outline: 2px solid var(--vibe-ring);
+  outline-offset: -2px;
+  border-radius: var(--vibe-radius-sm);
+}
+
+/* Anything else in the row that can be used is lifted above the link, so it gets its own
+   clicks. */
+.vibe-grid
+  ::deep
+  .quickgrid[theme="vibe"]
+  > tbody
+  > tr
+  > td
+  :is(a, button, input, select, textarea, label, summary, [role="button"], [tabindex]):not(.vibe-grid-row-link) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ----------------------------------------
    PAGINATOR
    ---------------------------------------- */
 

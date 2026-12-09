@@ -5,8 +5,8 @@
 @using System.ComponentModel.DataAnnotations
 
 <VibeGrid TGridItem="Item" ItemsProvider="Provide" PageSize="5">
-    <VibeColumn Property="item => item.Name" Sortable="true" />
-    <VibeColumn Property="item => item.Stock" Title="@StockTitle" Format="@StockFormat" />
+    <VibeColumn Property="item => item.Name" Sortable="true" Href="NameHref" />
+    <VibeColumn Property="item => item.Stock" Title="@StockTitle" Format="@StockFormat" Href="StockHref" />
     <VibeColumn Property="item => item.Weight" />
     <VibeColumn Property="item => item.UnitsOnOrder" />
     <VibeColumn Property="item => item.Code" />
@@ -57,6 +57,14 @@
 
     [Parameter]
     public string? StockFormat { get; set; }
+
+    /// <summary>Where a row goes from its name. Null leaves the name column plain.</summary>
+    [Parameter]
+    public Func<Item, string?>? NameHref { get; set; }
+
+    /// <summary>The same for the stock column, whose text is formatted.</summary>
+    [Parameter]
+    public Func<Item, string?>? StockHref { get; set; }
 
     /// <summary>Every question the provider was asked, in order.</summary>
     public List<VibeGridRequest> Requests { get; } = [];
