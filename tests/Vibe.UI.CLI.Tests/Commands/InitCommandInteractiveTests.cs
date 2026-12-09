@@ -4,6 +4,7 @@ using Spectre.Console.Cli;
 using Spectre.Console.Testing;
 using Vibe.UI.CLI.Commands;
 using Vibe.UI.CLI.Tests.Helpers;
+using Vibe.UI.CLI.Theming;
 using Xunit;
 
 namespace Vibe.UI.CLI.Tests.Commands;
@@ -17,7 +18,9 @@ public class InitCommandInteractiveTests : IDisposable
 {
     // The prompt offers the default first, then every other palette in themes/*.json by name.
     // Read from the same definitions the CLI is generated from, so this cannot drift from it.
-    private static readonly string DefaultTheme = Palettes().Single(palette => palette.IsDefault).Name;
+    private static readonly string DefaultTheme = Palettes()
+        .Single(palette => palette.IsDefault)
+        .Name;
 
     private static readonly string[] PromptOrder =
     [
@@ -49,11 +52,13 @@ public class InitCommandInteractiveTests : IDisposable
     }
 
     public static IEnumerable<object[]> SelectablePalettes() =>
-        Palettes().Where(palette => !palette.IsDefault).Select(palette => new object[] { palette.Name });
+        Palettes().Select(palette => new object[] { palette.Name });
 
     [Theory]
     [MemberData(nameof(SelectablePalettes))]
-    public async Task ExecuteAsync_SelectedBaseColor_AppendsThatPaletteFromItsDefinition(string baseColor)
+    public async Task ExecuteAsync_SelectedBaseColor_WritesThatThemeBetweenTheMarkers(
+        string baseColor
+    )
     {
         var palette = Palettes().Single(candidate => candidate.Name == baseColor);
         QueuePromptAnswers(componentDirectory: "Components/vibe", baseColor);
@@ -62,36 +67,26 @@ public class InitCommandInteractiveTests : IDisposable
 
         result.Should().Be(0);
         var css = await ReadVibeBaseCssAsync();
-        var scheme = css[css.IndexOf($"Color scheme: {baseColor}", StringComparison.Ordinal)..];
-        var darkStart = scheme.IndexOf(".dark {", StringComparison.Ordinal);
-        darkStart.Should().BeGreaterThan(0);
 
-        // Every token of the definition, in both modes, and nothing the definition does not have.
-        foreach (var (name, value) in palette.Light)
-        {
-            scheme[..darkStart].Should().Contain($"--vibe-{name}: {value};");
-        }
-
-        foreach (var (name, value) in palette.Dark)
-        {
-            scheme[darkStart..].Should().Contain($"--vibe-{name}: {value};");
-        }
-
-        scheme.Split("--vibe-").Length.Should().Be(1 + palette.Light.Count + palette.Dark.Count);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_DefaultTheme_LeavesBaseCssUntouched()
-    {
-        QueuePromptAnswers(componentDirectory: "Components/vibe", baseColor: DefaultTheme);
-
-        var result = await RunInitAsync();
-
-        result.Should().Be(0);
-        var css = await ReadVibeBaseCssAsync();
+        // Exactly the definition's tokens, in its order, in each block; nothing appended, and the
+        // stylesheet outside the markers kept.
+        Block(css, "light").Should().Be(Lines(palette.Light));
+        Block(css, "dark").Should().Be(Lines(palette.Dark));
+        css.Should().Contain("--vibe-radius: fixture-outside-the-markers;");
+        css.Should().NotContain("fixture-default");
         css.Should().NotContain("Color scheme:");
-        css.Should().Contain("--vibe-primary: fixture-default;");
     }
+
+    private static string Block(string css, string mode)
+    {
+        var start = $"/* vibe:colors:{mode}:start */\n";
+        var from = css.IndexOf(start, StringComparison.Ordinal) + start.Length;
+        var to = css.IndexOf($"  /* vibe:colors:{mode}:end */", StringComparison.Ordinal);
+        return css[from..to];
+    }
+
+    private static string Lines(IReadOnlyList<KeyValuePair<string, string>> tokens) =>
+        string.Concat(tokens.Select(token => $"  --vibe-{token.Key}: {token.Value};\n"));
 
     [Fact]
     public async Task ExecuteAsync_CustomComponentDirectory_IsCreatedAndSaved()
@@ -119,14 +114,9 @@ public class InitCommandInteractiveTests : IDisposable
         File.Exists(Path.Combine(_testProjectPath, "vibe.json")).Should().BeFalse();
     }
 
-    private sealed record Palette(
-        string Name,
-        bool IsDefault,
-        IReadOnlyList<(string Name, string Value)> Light,
-        IReadOnlyList<(string Name, string Value)> Dark);
-
-    // The built-in themes, read from the same definitions the CLI is generated from.
-    private static IReadOnlyList<Palette> Palettes()
+    // The built-in themes, read with the CLI's own theme reader from the definitions the CLI is
+    // generated from.
+    private static IReadOnlyList<ThemeDefinition> Palettes()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Vibe.slnx")))
@@ -136,22 +126,10 @@ public class InitCommandInteractiveTests : IDisposable
 
         directory.Should().NotBeNull("the tests run from inside the repository");
 
-        static (string, string)[] Tokens(System.Text.Json.JsonElement mode) =>
-            mode.EnumerateObject().Select(token => (token.Name, token.Value.GetString()!)).ToArray();
-
         return Directory
             .EnumerateFiles(Path.Combine(directory!.FullName, "themes"), "*.json")
             .OrderBy(Path.GetFileNameWithoutExtension, StringComparer.Ordinal)
-            .Select(file =>
-            {
-                using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
-                var root = document.RootElement;
-                return new Palette(
-                    root.GetProperty("name").GetString()!,
-                    root.TryGetProperty("default", out var isDefault) && isDefault.GetBoolean(),
-                    Tokens(root.GetProperty("light")),
-                    Tokens(root.GetProperty("dark")));
-            })
+            .Select(ThemeFile.Load)
             .ToArray();
     }
 

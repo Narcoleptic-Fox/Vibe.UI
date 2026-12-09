@@ -37,6 +37,7 @@
                 <li><code>--no-theme</code> - Skip theme files</li>
                 <li><code>--with-charts</code> - Copy the chart interop script; load Chart.js separately</li>
                 <li><code>--with-css</code> - Add build-time CSS generation; hosted Web Apps use one server-owned output</li>
+                <li><code>--theme &lt;file&gt;</code> - Apply a theme file instead of choosing a built-in base color (see <code>vibe theme apply</code>)</li>
                 <li><code>-y, --yes</code> - Skip all prompts (use defaults)</li>
             </ul>
 
@@ -47,6 +48,64 @@
                 <li>Adds required JavaScript files to <code>wwwroot/js/</code></li>
                 <li>Creates <code>vibe.json</code> configuration file</li>
             </ul>
+        </div>
+
+        <div class="vibe-rounded-xl vibe-border vibe-border-border vibe-bg-card vibe-p-6">
+            <h3><code>vibe theme apply</code></h3>
+            <p>
+                Apply a theme file to a project that is already initialized. A team with its own brand keeps
+                one theme file in its own repository and applies it here, or with <code>vibe init --theme</code>
+                in a new project.
+            </p>
+
+            <h4>Usage</h4>
+            <CodeBlock Code="@ThemeApplyUsageCode" Language="bash" />
+
+            <h4>The file</h4>
+            <p>
+                The same format as the built-in themes: a <code>name</code>, then <code>light</code> and
+                <code>dark</code>, each mapping a token (the part after <code>--vibe-</code>) to an
+                <code>hsl(H S% L%)</code> value. Start from a copy of a built-in theme, so every token is there. The
+                example below is shortened to four tokens; a real file defines every token a built-in theme does.
+            </p>
+            <CodeBlock Code="@ThemeFileCode" Language="json" />
+
+            <h4>What it does</h4>
+            <ul>
+                <li>Writes the tokens into <code>wwwroot/css/vibe-base.css</code>, between its
+                    <code>/* vibe:colors:light:start */</code> and <code>:end */</code> markers and the same pair for dark.
+                    The rest of the stylesheet is left as it is.</li>
+                <li>Applying a built-in theme's own file gives the same stylesheet as choosing that base color in
+                    <code>vibe init</code>, and applying a file twice gives the same file as applying it once.</li>
+            </ul>
+
+            <h4>Validation</h4>
+            <p>A file is refused, with a message that names the token and the mode, and nothing is written, when:</p>
+            <ul>
+                <li>it is not valid JSON, or has no <code>light</code> or <code>dark</code> object;</li>
+                <li>it leaves out a token the built-in themes define (a file written for an older version is refused
+                    rather than silently losing the tokens added since);</li>
+                <li>a value is not <code>hsl(H S% L%)</code>, a token name is not lowercase letters, digits and hyphens,
+                    or a token appears twice.</li>
+            </ul>
+            <p>
+                It is also refused when the stylesheet has no markers, or still ends with a color scheme block an older
+                <code>vibe init</code> appended, which would override the theme.
+            </p>
+
+            <h4>Contrast report</h4>
+            <p>
+                The theme is measured on the same token pairs the built-in themes are tested on. Each pair under
+                WCAG 2 AA is printed with its ratio and the threshold: 4.5:1 for text, 3:1 for control boundaries and
+                the focus ring. This is a warning only: the command still succeeds and the theme is still applied,
+                since a brand's colors are its own.
+            </p>
+            <CodeBlock Code="@ThemeContrastCode" Language="bash" />
+
+            <Alert Variant="AlertVariant.Info">
+                A <code>ThemeProvider</code> in the app writes its configured base color over the stylesheet. Leave it out
+                when the colors come from a theme file.
+            </Alert>
         </div>
 
         <div class="vibe-rounded-xl vibe-border vibe-border-border vibe-bg-card vibe-p-6">
@@ -196,7 +255,33 @@
 vibe init                    # Interactive mode
 vibe init -y                 # Use defaults
 vibe init --minimal          # Minimal installation
-vibe init --with-charts      # Include chart dependencies";
+vibe init --with-charts      # Include chart dependencies
+vibe init -y --theme ../brand/harbor.json   # Use a theme file";
+
+    private string ThemeApplyUsageCode => @"vibe theme apply <file> [--path <project>]
+
+# Example
+vibe theme apply ../brand/harbor.json";
+
+    private string ThemeFileCode => @"{
+  ""name"": ""Harbor"",
+  ""light"": {
+    ""background"": ""hsl(200 12% 82%)"",
+    ""foreground"": ""hsl(200 30% 8%)"",
+    ""primary"": ""hsl(160 60% 25%)"",
+    ""primary-foreground"": ""hsl(0 0% 98%)""
+  },
+  ""dark"": {
+    ""background"": ""hsl(200 18% 9%)"",
+    ""foreground"": ""hsl(200 10% 94%)"",
+    ""primary"": ""hsl(160 50% 60%)"",
+    ""primary-foreground"": ""hsl(200 30% 8%)""
+  }
+}";
+
+    private string ThemeContrastCode => @"✓ Applied Harbor to wwwroot/css/vibe-base.css
+Warning: 1 token pair(s) in Harbor are under WCAG 2 AA contrast. The theme is applied anyway.
+  light: --vibe-sidebar-foreground on --vibe-sidebar-background is 3.85:1, needs 4.5:1";
 
     private string AddUsageCode => @"vibe add <component> [options]
 

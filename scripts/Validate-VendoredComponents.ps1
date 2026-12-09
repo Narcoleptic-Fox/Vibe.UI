@@ -402,8 +402,20 @@ if ($componentHashes.Count -lt 3) {
     throw "Expected the update app to have components before the refresh, found $($componentHashes.Count)."
 }
 
+# A team theme, applied with the packaged tool: an invented theme made from a built-in one.
+# The refresh must leave it, the colors between the markers included, exactly as it was.
+$updTheme = Get-Content -LiteralPath (Join-Path $PSScriptRoot "../themes/ink.json") -Raw | ConvertFrom-Json
+$updTheme.name = "Harbor"
+$updTheme.PSObject.Properties.Remove("default")
+$updTheme.light.primary = "hsl(160 60% 25%)"
+$updThemePath = Join-Path $WorkRoot "harbor-theme.json"
+$updTheme | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $updThemePath -Encoding utf8NoBOM
+$exitCode = Invoke-Logged $ToolExecutable @("theme", "apply", $updThemePath, "--path", $updTemplatePath) $setupLog
+Assert-Step $exitCode "vibe theme apply" $setupLog
 $updBaseCss = Join-Path $updTemplatePath "wwwroot/css/vibe-base.css"
-Add-Content -LiteralPath $updBaseCss -Value "/* Color scheme: kept by the vendoring gate */"
+if (-not (Get-Content -LiteralPath $updBaseCss -Raw).Contains("--vibe-primary: hsl(160 60% 25%);")) {
+    throw "vibe theme apply exited 0 but $updBaseCss does not have the theme's primary color."
+}
 $updBaseCssHash = (Get-FileHash -LiteralPath $updBaseCss -Algorithm SHA256).Hash
 
 $updVibe = Join-Path $updTemplatePath "Vibe"
@@ -423,7 +435,7 @@ Assert-SameTree -Expected (Join-Path $templatePath "Vibe") -Actual $updVibe -Wha
 foreach ($relative in $componentHashes.Keys) {
     Assert-Unchanged -Path (Join-Path $updComponents $relative) -Hash $componentHashes[$relative] -What "a component"
 }
-Assert-Unchanged -Path $updBaseCss -Hash $updBaseCssHash -What "the colour in vibe-base.css"
+Assert-Unchanged -Path $updBaseCss -Hash $updBaseCssHash -What "the applied theme in vibe-base.css"
 $updConfigAfter = Get-Content -LiteralPath $updConfigPath -Raw | ConvertFrom-Json
 $recordedVersion = $updConfigAfter.PSObject.Properties["infrastructureVersion"]
 if (-not $recordedVersion -or -not $recordedVersion.Value -or $updConfigAfter.componentsDirectory -ne "Components/vibe") {

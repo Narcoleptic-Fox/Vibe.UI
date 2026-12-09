@@ -1,4 +1,14 @@
-/* Test fixture: stands in for the packaged vibe-base.css so init can append a color scheme. */
+/* Test fixture: stands in for the packaged vibe-base.css. It has the same color markers, so a
+   theme is written between them, and a line outside them that a theme must leave alone. */
 :root {
+  --vibe-radius: fixture-outside-the-markers;
+  /* vibe:colors:light:start */
   --vibe-primary: fixture-default;
+  /* vibe:colors:light:end */
+}
+
+.dark {
+  /* vibe:colors:dark:start */
+  --vibe-primary: fixture-default-dark;
+  /* vibe:colors:dark:end */
 }
