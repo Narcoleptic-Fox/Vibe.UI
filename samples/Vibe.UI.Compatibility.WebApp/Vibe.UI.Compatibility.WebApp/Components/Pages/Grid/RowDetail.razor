@@ -1,0 +1,10 @@
+@page "/grid/rows/{Id:int}"
+
+<PageTitle>Row @Id</PageTitle>
+
+<p data-testid="row-detail">Row @Id</p>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+}
