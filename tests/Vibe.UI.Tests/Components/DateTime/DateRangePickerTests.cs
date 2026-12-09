@@ -601,6 +601,8 @@ public class DateRangePickerTests : TestBase
         public System.DateTime? End { get; set; } = new System.DateTime(2024, 6, 20);
         public bool Listen { get; set; } = true;
         public bool Accept { get; set; } = true;
+        [Microsoft.AspNetCore.Components.Parameter]
+        public bool Clearable { get; set; }
         public List<string> Calls { get; } = new();
 
         public Task RerenderAsync() => InvokeAsync(StateHasChanged);
@@ -610,6 +612,7 @@ public class DateRangePickerTests : TestBase
             builder.OpenComponent<DateRangePicker>(0);
             builder.AddAttribute(1, nameof(DateRangePicker.StartDate), Start);
             builder.AddAttribute(2, nameof(DateRangePicker.EndDate), End);
+            builder.AddAttribute(3, nameof(DateRangePicker.Clearable), Clearable);
             if (Listen)
             {
                 builder.AddAttribute(4, nameof(DateRangePicker.StartDateChanged),
@@ -724,5 +727,132 @@ public class DateRangePickerTests : TestBase
             "end:2024-06-15",
             "range:2024-06-10..2024-06-15",
         });
+    }
+
+    [Fact]
+    public void DateRangePicker_ClearButton_IsOffByDefault()
+    {
+        // Act - no Clearable given at all, so this is the parameter's own default
+        var cut = Render<DateRangePicker>(parameters => parameters
+            .Add(p => p.StartDate, new System.DateTime(2024, 6, 1))
+            .Add(p => p.EndDate, new System.DateTime(2024, 6, 20)));
+
+        // Assert
+        StartText(cut).ShouldNotBeEmpty();
+        cut.FindAll(".daterange-clear").ShouldBeEmpty();
+        cut.FindAll(".daterange-clear-space").ShouldBeEmpty();
+        cut.Find(".vibe-daterange-picker").ClassList.ShouldNotContain("vibe-daterange-picker-clearable");
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    public void DateRangePicker_Clearable_ShowsTheButtonOnlyWhileADateIsSet(bool hasStart, bool hasEnd, bool expected)
+    {
+        // Act
+        var cut = Render<DateRangePicker>(parameters => parameters
+            .Add(p => p.Clearable, true)
+            .Add(p => p.StartDate, hasStart ? new System.DateTime(2024, 6, 1) : null)
+            .Add(p => p.EndDate, hasEnd ? new System.DateTime(2024, 6, 20) : null));
+
+        // Assert
+        cut.FindAll(".daterange-clear").Count.ShouldBe(expected ? 1 : 0);
+        if (expected)
+        {
+            cut.Find(".daterange-clear").GetAttribute("aria-label").ShouldBe("Clear date range");
+            cut.Find(".daterange-clear").GetAttribute("type").ShouldBe("button");
+        }
+    }
+
+    [Fact]
+    public void DateRangePicker_Clear_SetsTheRangeToNullAndRaisesEachCallbackOnce()
+    {
+        // Arrange
+        JSInterop.SetupModule("./_content/Vibe.UI/js/vibe-dom.js");
+        var cut = Render<RangeHost>(parameters => parameters.Add(p => p.Clearable, true));
+        var startInputId = cut.Find(".daterange-inputs input").Id;
+
+        // Act
+        cut.Find(".daterange-clear").Click();
+
+        // Assert - start, then end, then the pair, the same order as Apply
+        cut.Instance.Calls.ShouldBe(new[]
+        {
+            "start:null (end was 2024-06-20)",
+            "end:null",
+            "range:null..null",
+        });
+        cut.Instance.Start.ShouldBeNull();
+        cut.Instance.End.ShouldBeNull();
+        StartText(cut).ShouldBeEmpty();
+        EndText(cut).ShouldBeEmpty();
+        cut.FindAll(".daterange-clear").ShouldBeEmpty();
+
+        // The button is gone, so focus is sent to the start box.
+        JSInterop.Invocations.Last().Identifier.ShouldBe("focusElement");
+        JSInterop.Invocations.Last().Arguments[0].ShouldBe(startInputId);
+    }
+
+    [Fact]
+    public void DateRangePicker_Clear_IsNotUndoneOrReportedAgainWhenTheParentRendersAgain()
+    {
+        // Arrange
+        var cut = Render<RangeHost>(parameters => parameters.Add(p => p.Clearable, true));
+        cut.Find(".daterange-clear").Click();
+        cut.Instance.Calls.Count.ShouldBe(3);
+
+        // Act - the parent renders again with the empty range it now holds
+        cut.InvokeAsync(cut.Instance.RerenderAsync);
+        cut.InvokeAsync(cut.Instance.RerenderAsync);
+
+        // Assert
+        cut.Instance.Calls.Count.ShouldBe(3);
+        StartText(cut).ShouldBeEmpty();
+        EndText(cut).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void DateRangePicker_Clear_ClosesAnOpenPopupAndDropsThePendingPick()
+    {
+        // Arrange
+        var cut = Render<RangeHost>(parameters => parameters.Add(p => p.Clearable, true));
+        cut.Find(".daterange-icon").Click();
+        cut.Find($"[aria-label='Start date {new System.DateTime(2024, 6, 5).ToString("D", System.Globalization.CultureInfo.CurrentCulture)}']").Click();
+
+        // Act
+        cut.Find(".daterange-clear").Click();
+
+        // Assert
+        cut.FindAll(".daterange-popup").ShouldBeEmpty();
+        cut.Instance.Calls.Last().ShouldBe("range:null..null");
+
+        // Act - reopening starts from the empty range, not from the abandoned pick
+        cut.Find(".daterange-icon").Click();
+
+        // Assert
+        cut.FindAll(".daterange-day.selected").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void DateRangePicker_Clear_DoesNothingWhenDisabled()
+    {
+        // Arrange
+        var changes = 0;
+        var cut = Render<DateRangePicker>(parameters => parameters
+            .Add(p => p.Clearable, true)
+            .Add(p => p.Disabled, true)
+            .Add(p => p.StartDate, new System.DateTime(2024, 6, 1))
+            .Add(p => p.OnChange, _ => changes++));
+
+        // Act
+        var button = cut.Find(".daterange-clear");
+        button.HasAttribute("disabled").ShouldBeTrue();
+        button.Click();
+
+        // Assert
+        changes.ShouldBe(0);
+        StartText(cut).ShouldBe(Shown(new System.DateTime(2024, 6, 1)));
     }
 }
