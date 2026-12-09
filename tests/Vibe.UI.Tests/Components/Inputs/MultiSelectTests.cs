@@ -844,4 +844,54 @@ public class MultiSelectTests : TestBase
         root.ClassList.ShouldContain("vibe-multiselect-medium");
         root.ClassList.ShouldNotContain("vibe-multiselect-999");
     }
+
+    [Fact]
+    public void MultiSelect_TabOutOfTheInput_ClosesTheList()
+    {
+        // Arrange
+        var cut = RenderClearable(new List<int>());
+        cut.Find(".multiselect-input").Focus();
+        cut.FindAll(".multiselect-dropdown").Count.ShouldBe(1);
+
+        // Act
+        cut.Find(".multiselect-input").KeyDown("Tab");
+
+        // Assert
+        cut.FindAll(".multiselect-dropdown").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MultiSelect_RemovingATag_ReturnsFocusToTheInputWithoutOpeningTheList()
+    {
+        // Arrange
+        var cut = RenderClearable(new List<int> { 10, 30 });
+
+        // Act
+        cut.FindAll(".multiselect-tag-remove")[0].Click();
+
+        // Assert - the tag's button is gone, so focus is sent to the input
+        JSInterop.VerifyFocusAsyncInvoke();
+        cut.FindAll(".multiselect-tag").Count.ShouldBe(1);
+
+        // Act - the focus event that move produces in a browser
+        cut.Find(".multiselect-input").Focus();
+
+        // Assert
+        cut.FindAll(".multiselect-dropdown").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MultiSelect_ClearingTheSearch_ReturnsFocusToTheInput()
+    {
+        // Arrange
+        var cut = RenderClearable(new List<int> { 10 });
+        cut.Find(".multiselect-input").Input("gam");
+
+        // Act
+        cut.Find(".multiselect-clear").Click();
+
+        // Assert
+        JSInterop.VerifyFocusAsyncInvoke();
+        cut.Find(".multiselect-input").GetAttribute("value").ShouldBeNullOrEmpty();
+    }
 }

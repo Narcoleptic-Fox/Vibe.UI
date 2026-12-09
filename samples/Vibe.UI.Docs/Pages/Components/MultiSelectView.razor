@@ -1,0 +1,273 @@
+@page "/components/multiselect"
+@using Vibe.UI.Components
+
+<PageTitle>MultiSelect - Vibe.UI</PageTitle>
+
+<div class="vibe-max-w-4xl vibe-mx-auto">
+    <header class="vibe-mb-8">
+        <div class="vibe-flex vibe-items-center vibe-gap-2 vibe-text-sm vibe-text-muted-foreground vibe-mb-2">
+            <a href="./">Docs</a><span>/</span><a href="components">Components</a><span>/</span>
+            <span class="vibe-text-foreground">MultiSelect</span>
+        </div>
+        <h1 class="vibe-text-3xl vibe-font-bold vibe-text-foreground vibe-mb-3">MultiSelect</h1>
+        <p class="vibe-text-lg vibe-text-muted-foreground">
+            A text box that picks several options from a list. Type to narrow the list; each pick
+            shows as a tag that can be removed.
+        </p>
+    </header>
+
+    <section class="vibe-mb-12">
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Preview</h2>
+        <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border">
+            <div class="vibe-max-w-md vibe-space-y-2">
+                <MultiSelect Id="multiselect-frameworks" Label="Frameworks" Items="frameworks"
+                             Placeholder="Choose frameworks" HelperText="Type to filter the list"
+                             @bind-SelectedItems="selectedFrameworks" />
+                <output id="multiselect-frameworks-value" class="vibe-block vibe-text-sm vibe-text-muted-foreground">
+                    Value: @Show(selectedFrameworks)
+                </output>
+            </div>
+        </div>
+    </section>
+
+    <section class="vibe-mb-12">
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-6">Examples</h2>
+
+        <div class="vibe-mb-10">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Text options</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-3">
+                <code>Items</code> is the list to choose from and <code>SelectedItems</code> is a
+                <code>List&lt;TItem&gt;</code> of the picks. The preview above binds a list of
+                <code>string</code>. Each change reports a new list; the list you passed in is never
+                changed in place.
+            </p>
+            <CodeBlock Code="@StringCode" Language="razor" />
+        </div>
+
+        <div class="vibe-mb-10">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Ids with a label function</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-3">
+                The items can be ids, enum values or any other type. <code>ItemTemplate</code> is a
+                function from an item to the text shown for it, in the list and on the tag. Typing
+                filters on that text, not on the id, and the selection reported is the ids.
+            </p>
+            <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4">
+                <div class="vibe-max-w-md vibe-space-y-2">
+                    <MultiSelect Id="multiselect-owners" Label="Owners" Items="ownerIds" ItemTemplate="OwnerName"
+                                 Placeholder="Anyone" @bind-SelectedItems="selectedOwnerIds" />
+                    <output id="multiselect-owners-value" class="vibe-block vibe-text-sm vibe-text-muted-foreground">
+                        Value: @Show(selectedOwnerIds)
+                    </output>
+                </div>
+            </div>
+            <CodeBlock Code="@IdCode" Language="razor" />
+        </div>
+
+        <div class="vibe-mb-10">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Clearing the selection</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-3">
+                <code>Clearable</code> adds a button that empties the selection in one click and
+                reports an empty list. It shows only while something is selected. Focus returns to
+                the text box, and the list stays closed.
+            </p>
+            <p class="vibe-text-muted-foreground vibe-mb-3">
+                <code>AllowClear</code> is a different button: it clears the text typed into the
+                search box, and is on by default. The two share one place. While there is search
+                text the button clears that text; once it is gone, the button clears the selection.
+            </p>
+            <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4">
+                <div class="vibe-max-w-md vibe-space-y-2">
+                    <MultiSelect Id="multiselect-tags" Label="Tags" Items="tags" Clearable="true"
+                                 Placeholder="Any tag" @bind-SelectedItems="selectedTags" />
+                    <output id="multiselect-tags-value" class="vibe-block vibe-text-sm vibe-text-muted-foreground">
+                        Value: @Show(selectedTags)
+                    </output>
+                </div>
+            </div>
+            <CodeBlock Code="@ClearableCode" Language="razor" />
+        </div>
+
+        <div class="vibe-mb-10">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Sizes</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-3">
+                <code>Size</code> takes the same <code>ComponentSize</code> as <code>Input</code> and
+                <code>Button</code>. <code>Small</code> is the compact size for dense layouts such as
+                a row of filters; <code>Medium</code> is the default.
+            </p>
+            <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4">
+                <div class="vibe-grid vibe-gap-6 md:vibe-grid-cols-3">
+                    <MultiSelect Id="multiselect-size-small" Label="Small" Items="tags" Size="ComponentSize.Small"
+                                 Placeholder="Any tag" @bind-SelectedItems="smallTags" />
+                    <MultiSelect Id="multiselect-size-medium" Label="Medium" Items="tags"
+                                 Placeholder="Any tag" @bind-SelectedItems="mediumTags" />
+                    <MultiSelect Id="multiselect-size-large" Label="Large" Items="tags" Size="ComponentSize.Large"
+                                 Placeholder="Any tag" @bind-SelectedItems="largeTags" />
+                </div>
+            </div>
+            <CodeBlock Code="@SizeCode" Language="razor" />
+        </div>
+
+        <div>
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Disabled</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-3">
+                A disabled select shows its selection and does not open, remove tags or clear.
+            </p>
+            <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4">
+                <div class="vibe-max-w-md">
+                    <MultiSelect Id="multiselect-disabled" Label="Tags" Items="tags" Disabled="true"
+                                 SelectedItems="disabledTags" />
+                </div>
+            </div>
+            <CodeBlock Code="@DisabledCode" Language="razor" />
+        </div>
+    </section>
+
+    <section class="vibe-mb-12">
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-6">API Reference</h2>
+        <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">MultiSelect&lt;TItem&gt;</h3>
+        <p class="vibe-text-muted-foreground vibe-mb-3">
+            <code>TItem</code> is inferred from <code>Items</code> or from
+            <code>@@bind-SelectedItems</code>.
+        </p>
+        <div class="vibe-overflow-x-auto" tabindex="0">
+            <table class="vibe-w-full vibe-text-sm">
+                <thead><tr class="vibe-border-b vibe-border-border">
+                    <th class="vibe-text-left vibe-py-3 vibe-px-4 vibe-font-medium">Name</th>
+                    <th class="vibe-text-left vibe-py-3 vibe-px-4 vibe-font-medium">Type</th>
+                    <th class="vibe-text-left vibe-py-3 vibe-px-4 vibe-font-medium">Default</th>
+                    <th class="vibe-text-left vibe-py-3 vibe-px-4 vibe-font-medium">Description</th>
+                </tr></thead>
+                <tbody class="vibe-divide-y vibe-divide-border">
+                    @foreach (var property in Properties)
+                    {
+                        <tr>
+                            <td class="vibe-py-3 vibe-px-4 vibe-font-mono">@property.Name</td>
+                            <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="@property.Type" /></td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">@property.Default</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">@property.Description</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="vibe-mb-12">
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Installation</h2>
+        <CodeBlock Code="vibe add multiselect" Language="bash" />
+    </section>
+
+    <section class="vibe-mb-12">
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Accessibility</h2>
+        <ul class="vibe-space-y-2 vibe-text-muted-foreground">
+            @foreach (var item in AccessibilityItems)
+            {
+                <li class="vibe-flex vibe-items-start vibe-gap-2">
+                    <Icon Name="check-circle" Size="20" CssClass="vibe-text-green-500 vibe-mt-0.5 vibe-shrink-0" />
+                    @item
+                </li>
+            }
+        </ul>
+    </section>
+</div>
+
+@code {
+    private List<string> selectedFrameworks = ["Blazor"];
+    private List<int> selectedOwnerIds = [];
+    private List<string> selectedTags = ["Bug", "Urgent"];
+    private List<string> smallTags = ["Bug"];
+    private List<string> mediumTags = ["Bug"];
+    private List<string> largeTags = ["Bug"];
+    private readonly List<string> disabledTags = ["Bug", "Docs"];
+
+    private readonly List<string> frameworks = ["Blazor", "React", "Vue", "Svelte", "Angular"];
+    private readonly List<string> tags = ["Bug", "Docs", "Feature", "Question", "Urgent"];
+
+    private static readonly Dictionary<int, string> Owners = new()
+    {
+        [101] = "Ana Silva",
+        [102] = "Kenji Mori",
+        [103] = "Priya Nair",
+        [104] = "Tomas Lind",
+    };
+
+    private readonly List<int> ownerIds = Owners.Keys.ToList();
+
+    private static string OwnerName(int id) => Owners[id];
+
+    private static string Show<T>(List<T> values) => values.Count == 0 ? "none" : string.Join(", ", values);
+
+    private static readonly (string Name, string Type, string Default, string Description)[] Properties =
+    [
+        ("TItem", "type parameter", "inferred", "Type of one item; inferred from Items or @bind-SelectedItems"),
+        ("Items", "IEnumerable<TItem>", "empty", "The choices"),
+        ("SelectedItems", "List<TItem>", "empty", "The picked items; supports @bind-SelectedItems. An empty list shows the placeholder"),
+        ("SelectedItemsChanged", "EventCallback<List<TItem>>", "none", "Called with a new list each time the selection changes"),
+        ("ItemTemplate", "Func<TItem, string>?", "null", "Text shown for an item in the list and on its tag, and matched against what is typed. Without it, ToString()"),
+        ("Clearable", "bool", "false", "Show a button that empties the selection while something is selected"),
+        ("AllowClear", "bool", "true", "Show a button that clears the typed search text while there is some"),
+        ("Size", "ComponentSize", "Medium", "Small, Medium or Large"),
+        ("MaxSelectedItems", "int?", "null", "Most items that can be picked; further picks are ignored"),
+        ("EnableFiltering", "bool", "true", "Narrow the list as the user types"),
+        ("FilterFunc", "Func<TItem, string, bool>?", "null", "Custom match of an item against the typed text; replaces the match on the shown text"),
+        ("CompareItems", "Func<TItem, TItem, bool>?", "null", "Decides whether two items are the same; for items without value equality"),
+        ("Label", "string?", "null", "Visible label, linked to the text box"),
+        ("Placeholder", "string", "\"Select items...\"", "Text shown in the box while nothing is selected"),
+        ("HelperText", "string?", "null", "Help shown under the box, linked with aria-describedby"),
+        ("Disabled", "bool", "false", "Disable the select"),
+        ("Id", "string", "generated", "ID of the text box"),
+    ];
+
+    private static readonly string[] AccessibilityItems =
+    [
+        "The text box has the combobox role and controls a listbox that allows several selections",
+        "Arrow keys move through the options, Enter picks or unpicks one, and Escape closes the list",
+        "The highlighted option is announced through aria-activedescendant, and picked options through aria-selected",
+        "Each tag's remove button is named after its item, and the clear button says what it clears",
+        "After a tag is removed or the selection is cleared, focus returns to the text box",
+        "Label is a real label for the text box; without it, point a label element at Id",
+    ];
+
+    private const string StringCode = """
+        <MultiSelect Label="Frameworks" Items="frameworks" Placeholder="Choose frameworks"
+                     @bind-SelectedItems="selected" />
+
+        @code {
+            private List<string> selected = ["Blazor"];
+
+            private readonly List<string> frameworks = ["Blazor", "React", "Vue", "Svelte", "Angular"];
+        }
+        """;
+
+    private const string IdCode = """
+        <MultiSelect Label="Owners" Items="ownerIds" ItemTemplate="OwnerName" Placeholder="Anyone"
+                     @bind-SelectedItems="selectedOwnerIds" />
+
+        @code {
+            private List<int> selectedOwnerIds = [];   // empty shows the placeholder
+
+            private List<int> ownerIds = users.Select(user => user.Id).ToList();
+
+            private string OwnerName(int id) => usersById[id].Name;   // typing "ken" finds Kenji Mori
+        }
+        """;
+
+    private const string ClearableCode = """
+        <MultiSelect Label="Tags" Items="tags" Clearable="true" Placeholder="Any tag"
+                     @bind-SelectedItems="selectedTags" />
+
+        @code {
+            private List<string> selectedTags = ["Bug", "Urgent"];   // the button sets this to an empty list
+        }
+        """;
+
+    private const string SizeCode = """
+        <MultiSelect Label="Small" Items="tags" Size="ComponentSize.Small" @bind-SelectedItems="selected" />
+        <MultiSelect Label="Medium" Items="tags" @bind-SelectedItems="selected" />
+        <MultiSelect Label="Large" Items="tags" Size="ComponentSize.Large" @bind-SelectedItems="selected" />
+        """;
+
+    private const string DisabledCode = """
+        <MultiSelect Label="Tags" Items="tags" Disabled="true" SelectedItems="selected" />
+        """;
+}
