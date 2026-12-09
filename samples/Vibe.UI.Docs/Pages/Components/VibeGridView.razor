@@ -101,13 +101,37 @@
         </p>
         <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4" data-testid="grid-links">
             <VibeGrid TGridItem="Shipment" ItemsProvider="ProvideShipments" ShowPagination="false">
+                <TemplateColumn Title="Pick">
+                    <Checkbox AriaLabel="@($"Pick {context.OrderNumber}")"
+                              Checked="@picked.Contains(context.OrderNumber)"
+                              CheckedChanged="@(on => Pick(context.OrderNumber, on))" />
+                </TemplateColumn>
                 <VibeColumn Property="shipment => shipment.OrderNumber"
                             Href="@(shipment => $"components/vibegrid?opened={shipment.OrderNumber}")" />
                 <VibeColumn Property="shipment => shipment.ShippedOn" />
                 <VibeColumn Property="shipment => shipment.Weight" Align="Align.End" />
+                <TemplateColumn Title="Actions" Align="Align.End">
+                    <DropdownMenu Position="bottom" Align="end" ContentStyle="min-width: 160px;"
+                                  TriggerAriaLabel="@($"Actions for {context.OrderNumber}")">
+                        <TriggerContent><Icon Name="more-horizontal" Size="16" /></TriggerContent>
+                        <Content>
+                            <button type="button" class="dropdown-item" role="menuitem"
+                                    @onclick="@(() => lastAction = $"Held {context.OrderNumber}")">
+                                <span>Hold</span>
+                            </button>
+                            <button type="button" class="dropdown-item" role="menuitem"
+                                    @onclick="@(() => lastAction = $"Cancelled {context.OrderNumber}")">
+                                <span>Cancel</span>
+                            </button>
+                        </Content>
+                    </DropdownMenu>
+                </TemplateColumn>
             </VibeGrid>
             <p class="vibe-text-sm vibe-text-muted-foreground vibe-mt-4" data-testid="grid-opened">
                 Opened: @(string.IsNullOrEmpty(Opened) ? "nothing yet" : Opened)
+            </p>
+            <p class="vibe-text-sm vibe-text-muted-foreground" data-testid="grid-row-state">
+                Picked: @picked.Count. Last action: @(lastAction ?? "none").
             </p>
         </div>
         <CodeBlock Code="@RowLinkCode" Language="razor" />
@@ -119,7 +143,13 @@
             </li>
             <li>
                 Buttons, links and inputs elsewhere in the row sit above the row's link and
-                keep their own clicks.
+                keep their own clicks, as the checkbox and the menu above do. Something that
+                is none of those, a <code>div</code> with a role for instance, needs
+                <code>position: relative</code> of its own if its cell comes before the link's.
+            </li>
+            <li>
+                The stretching is the grid's: the same column in a bare <code>QuickGrid</code>
+                writes a link no wider than its text.
             </li>
             <li>
                 The cost: text in a linked row cannot be selected with the mouse, because the
@@ -398,6 +428,21 @@
 
     private static ValueTask<VibeGridPage<Shipment>> ProvideShipments(VibeGridRequest request) =>
         ValueTask.FromResult(new VibeGridPage<Shipment>(Shipments, Shipments.Count));
+
+    private readonly HashSet<string> picked = [];
+    private string? lastAction;
+
+    private void Pick(string orderNumber, bool on)
+    {
+        if (on)
+        {
+            picked.Add(orderNumber);
+        }
+        else
+        {
+            picked.Remove(orderNumber);
+        }
+    }
 
     /// <summary>The row last opened from the "Rows that go somewhere" grid, read from the address.</summary>
     [SupplyParameterFromQuery(Name = "opened")]
