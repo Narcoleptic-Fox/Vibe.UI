@@ -22,6 +22,7 @@ public class AccessibilityTests : E2ETestBase
         "/components/sidebar",
         "/components/alertdialog",
         "/components/combobox",
+        "/components/multiselect",
         "/why-vibe-ui",
         "/theme-editor",
     ];
@@ -38,6 +39,7 @@ public class AccessibilityTests : E2ETestBase
         "/components/input",
         "/components/select",
         "/components/combobox",
+        "/components/multiselect",
         "/components/radiogroup",
         "/components/propertyinput",
         "/components/vibegrid",
