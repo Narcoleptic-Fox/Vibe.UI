@@ -846,6 +846,22 @@ public class MultiSelectTests : TestBase
     }
 
     [Fact]
+    public void MultiSelect_ClickingTheFocusedInput_OpensAClosedList()
+    {
+        // Arrange - focused, then closed with Escape: no focus event will come to reopen it
+        var cut = RenderClearable(new List<int>());
+        cut.Find(".multiselect-input").Focus();
+        cut.Find(".multiselect-input").KeyDown("Escape");
+        cut.FindAll(".multiselect-dropdown").ShouldBeEmpty();
+
+        // Act
+        cut.Find(".multiselect-input").Click();
+
+        // Assert
+        cut.FindAll(".multiselect-dropdown").Count.ShouldBe(1);
+    }
+
+    [Fact]
     public void MultiSelect_TabOutOfTheInput_ClosesTheList()
     {
         // Arrange

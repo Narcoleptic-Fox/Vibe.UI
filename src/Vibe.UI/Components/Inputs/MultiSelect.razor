@@ -24,7 +24,7 @@
                 }
             }
             <input @ref="_inputReference" id="@EffectiveId" type="text" class="multiselect-input" @bind-value="SearchText" @bind-value:event="oninput"
-                @onfocus="OnInputFocus" @onblur="OnInputBlur" @onclick:stopPropagation="true" @onkeydown="OnKeyDown"
+                @onfocus="OnInputFocus" @onblur="OnInputBlur" @onclick="OnInputClick" @onclick:stopPropagation="true" @onkeydown="OnKeyDown"
                 placeholder="@(CurrentSelectedItems.Any() ? "" : Placeholder)" disabled="@Disabled"
                 role="combobox" aria-expanded="@AriaBool(IsOpen)" aria-haspopup="listbox" aria-controls="@DropdownId"
                 aria-autocomplete="list" aria-activedescendant="@ActiveDescendantId" aria-describedby="@InputDescribedBy"
@@ -348,6 +348,16 @@
             return;
         }
 
+        if (!Disabled)
+        {
+            IsOpen = true;
+        }
+    }
+
+    // The text box can hold focus with the list closed (after Escape, the chevron or a clear), and
+    // a click on it then brings no focus event to open the list.
+    private void OnInputClick()
+    {
         if (!Disabled)
         {
             IsOpen = true;
