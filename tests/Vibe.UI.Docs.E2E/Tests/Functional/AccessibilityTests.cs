@@ -23,6 +23,7 @@ public class AccessibilityTests : E2ETestBase
         "/components/alertdialog",
         "/components/combobox",
         "/why-vibe-ui",
+        "/theme-editor",
     ];
 
     // The pages looked at for each built-in theme.
@@ -31,6 +32,7 @@ public class AccessibilityTests : E2ETestBase
         "/",
         "/why-vibe-ui",
         "/colors",
+        "/theme-editor",
         "/components",
         "/components/button",
         "/components/input",
@@ -355,6 +357,61 @@ public class AccessibilityTests : E2ETestBase
                 + Environment.NewLine
                 + string.Join(Environment.NewLine, failures)
         );
+    }
+
+    [Theory]
+    [InlineData(375, 812)]
+    [InlineData(768, 1024)]
+    [InlineData(1280, 900)]
+    public async Task TheThemeEditorFitsAndPassesAxeAtEachWidthInLightAndDark(int width, int height)
+    {
+        // The editor puts its token list, preview and contrast table side by side only when there
+        // is room, so it is looked at on a phone, a tablet and a desktop, in both modes.
+        await Page.SetViewportSizeAsync(width, height);
+        await Page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
+        var failures = new List<string>();
+
+        foreach (var theme in new[] { "light", "dark" })
+        {
+            await NavigateAndWaitForBlazorAsync("/theme-editor");
+            await ApplyThemeAsync(theme);
+
+            if (
+                !await Page.EvaluateAsync<bool>(
+                    "() => document.documentElement.scrollWidth <= window.innerWidth"
+                )
+            )
+            {
+                failures.Add(
+                    $"/theme-editor ({theme}, {width}px): the page is wider than the viewport."
+                );
+            }
+
+            var controls = Page.Locator(
+                "[data-testid=te-tokens] input, #te-base, #te-name, #te-mode-light, #te-mode-dark"
+            );
+            foreach (var control in await controls.AllAsync())
+            {
+                var box = await control.BoundingBoxAsync();
+                if (box is null || box.Width < 23.5 || box.Height < 23.5)
+                {
+                    failures.Add(
+                        $"/theme-editor ({theme}, {width}px): {await control.GetAttributeAsync("id")} is "
+                            + (box is null ? "not laid out" : $"{box.Width:F1}x{box.Height:F1}px")
+                            + ", under the 24x24px target size."
+                    );
+                }
+            }
+
+            failures.AddRange(
+                SeriousOrCritical(await Page.RunAxe())
+                    .Select(violation =>
+                        FormatViolation("/theme-editor", $"{theme}, {width}px", violation)
+                    )
+            );
+        }
+
+        failures.ShouldBeEmpty(string.Join(Environment.NewLine, failures));
     }
 
     [Fact]
