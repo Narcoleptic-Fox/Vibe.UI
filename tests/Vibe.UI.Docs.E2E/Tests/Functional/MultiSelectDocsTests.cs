@@ -92,6 +92,44 @@ public class MultiSelectDocsTests : E2ETestBase
         await Assertions.Expect(mediumInput).ToHaveValueAsync(string.Empty);
         await Assertions.Expect(mediumInput).ToBeFocusedAsync();
         await Assertions.Expect(medium.Locator(".multiselect-tag")).ToHaveCountAsync(1);
+
+        // Focus leaving the control closes its list. With Medium's list open from the search
+        // above, one click on Large's text box opens Large and leaves one list on the page.
+        var allLists = Page.GetByRole(AriaRole.Listbox);
+        await Assertions.Expect(medium.GetByRole(AriaRole.Listbox)).ToHaveCountAsync(1);
+        var large = Select("multiselect-size-large");
+        await Page.Locator("#multiselect-size-large").ClickAsync();
+        await Assertions.Expect(large.GetByRole(AriaRole.Listbox)).ToHaveCountAsync(1);
+        await Assertions.Expect(allLists).ToHaveCountAsync(1);
+        await Assertions.Expect(Page.Locator("#multiselect-size-large")).ToBeFocusedAsync();
+
+        // The same when the click lands on the box and not the text box: here the chevron.
+        var small = Select("multiselect-size-small");
+        await small.Locator(".multiselect-chevron").ClickAsync();
+        await Assertions.Expect(small.GetByRole(AriaRole.Listbox)).ToHaveCountAsync(1);
+        await Assertions.Expect(allLists).ToHaveCountAsync(1);
+        await Assertions.Expect(Page.Locator("#multiselect-size-small")).ToBeFocusedAsync();
+
+        // Clicks inside the control land without the list closing first. The list is marked, so
+        // one that closed and reopened would be a new element without the mark.
+        var smallList = small.GetByRole(AriaRole.Listbox);
+        await smallList.EvaluateAsync("list => list.setAttribute('data-kept', 'yes')");
+        await small.GetByRole(AriaRole.Option, new() { Name = "Docs", Exact = true }).ClickAsync();
+        await Assertions.Expect(small.Locator(".multiselect-tag")).ToHaveCountAsync(2);
+        await small
+            .GetByRole(AriaRole.Button, new() { Name = "Remove Bug", Exact = true })
+            .ClickAsync();
+        await Assertions.Expect(small.Locator(".multiselect-tag")).ToHaveCountAsync(1);
+        await Assertions.Expect(smallList).ToHaveAttributeAsync("data-kept", "yes");
+        await Assertions.Expect(Page.Locator("#multiselect-size-small")).ToBeFocusedAsync();
+
+        // The chevron closes the open list, and a click on the page outside closes one too.
+        await small.Locator(".multiselect-chevron").ClickAsync();
+        await Assertions.Expect(allLists).ToHaveCountAsync(0);
+        await Page.Locator("#multiselect-size-small").ClickAsync();
+        await Assertions.Expect(allLists).ToHaveCountAsync(1);
+        await Page.Locator("h1").ClickAsync();
+        await Assertions.Expect(allLists).ToHaveCountAsync(0);
     }
 
     private ILocator Select(string inputId) =>
