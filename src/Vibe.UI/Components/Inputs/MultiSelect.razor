@@ -8,7 +8,10 @@
         <label id="@LabelId" class="multiselect-label" for="@EffectiveId">@Label</label>
     }
 
-    <div class="multiselect-container" @onclick="ToggleDropdown">
+    @* A press anywhere in the box except the text box itself must not take focus away from the
+       text box: the list closes when the text box loses focus, and a press that blurred it would
+       close the list before the click it belongs to arrived. *@
+    <div class="multiselect-container" @onclick="ToggleDropdown" @onmousedown:preventDefault="true">
         <div class="multiselect-values">
             @if (CurrentSelectedItems.Any())
             {
@@ -24,7 +27,8 @@
                 }
             }
             <input @ref="_inputReference" id="@EffectiveId" type="text" class="multiselect-input" @bind-value="SearchText" @bind-value:event="oninput"
-                @onfocus="OnInputFocus" @onblur="OnInputBlur" @onclick:stopPropagation="true" @onkeydown="OnKeyDown"
+                @onfocus="OnInputFocus" @onblur="OnInputBlur" @onclick="OnInputClick" @onclick:stopPropagation="true" @onkeydown="OnKeyDown"
+                @onmousedown:stopPropagation="true"
                 placeholder="@(CurrentSelectedItems.Any() ? "" : Placeholder)" disabled="@Disabled"
                 role="combobox" aria-expanded="@AriaBool(IsOpen)" aria-haspopup="listbox" aria-controls="@DropdownId"
                 aria-autocomplete="list" aria-activedescendant="@ActiveDescendantId" aria-describedby="@InputDescribedBy"
@@ -61,7 +65,7 @@
     {
         var filteredItems = FilteredItems;
         <div id="@DropdownId" class="multiselect-dropdown" role="listbox" aria-multiselectable="true"
-            aria-labelledby="@LabelId">
+            aria-labelledby="@LabelId" @onmousedown:preventDefault="true">
             @if (filteredItems.Any())
             {
                 <div class="multiselect-options">
@@ -93,8 +97,6 @@
                 <div class="multiselect-no-options">No options available</div>
             }
         </div>
-
-        <div class="multiselect-backdrop" @onclick="CloseDropdown"></div>
     }
 
     @if (!string.IsNullOrEmpty(HelperText))
@@ -354,9 +356,26 @@
         }
     }
 
-    // If the input already had focus when the component focused it, no focus event arrives to
-    // consume the flag. Dropping it on blur keeps it from swallowing a later, real focus.
-    private void OnInputBlur() => _suppressOpenOnFocus = false;
+    // The text box can hold focus with the list closed (after Escape, the chevron or a clear), and
+    // a click on it then brings no focus event to open the list.
+    private void OnInputClick()
+    {
+        if (!Disabled)
+        {
+            IsOpen = true;
+        }
+    }
+
+    // Focus has left the text box, by Tab or by a press somewhere else on the page (a press inside
+    // this control does not move focus: see the markup). The list must not stay open behind it.
+    private void OnInputBlur()
+    {
+        IsOpen = false;
+
+        // If the input already had focus when the component focused it, no focus event arrived to
+        // consume the flag. Dropping it here keeps it from swallowing a later, real focus.
+        _suppressOpenOnFocus = false;
+    }
 
     /// <inheritdoc/>
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -379,7 +398,13 @@
 
         IsOpen = !IsOpen;
         if (IsOpen)
+        {
             HighlightedIndex = -1;
+
+            // The press did not move focus, so put it in the text box: typing should filter, and
+            // the list closes when the text box loses focus.
+            _focusInputAfterRender = true;
+        }
     }
 
     /// <summary>
@@ -510,12 +535,6 @@
         switch (e.Key)
         {
             case "Escape":
-                CloseDropdown();
-                break;
-
-            // Focus is leaving the text box. A list left open here stays open over whatever is
-            // below it, and a row of selects ends up with several open at once.
-            case "Tab":
                 CloseDropdown();
                 break;
 
