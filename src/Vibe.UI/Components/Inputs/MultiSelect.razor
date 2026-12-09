@@ -399,6 +399,9 @@
             return;
 
         SearchText = string.Empty;
+
+        // The button leaves the page with the text, which would drop focus to the body.
+        _focusInputAfterRender = true;
     }
 
     /// <summary>
@@ -489,6 +492,9 @@
         }
 
         _selectedItems = updatedItems;
+
+        // The tag's button leaves the page with the tag, which would drop focus to the body.
+        _focusInputAfterRender = true;
         await SelectedItemsChanged.InvokeAsync(updatedItems);
     }
 
