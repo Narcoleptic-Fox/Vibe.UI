@@ -1,0 +1,33 @@
+@page "/grid/rows"
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Vibe.UI.Components
+
+@* A list whose rows go to a page each. No render mode: a row link is a real link, so it needs
+   no script. A button comes before the link's column and another link and button after it, and
+   each must go on answering for itself. The one before matters most: the row's link is laid
+   over the row from a later cell, so it would cover an earlier one that was not lifted. *@
+<PageTitle>Rows that are links</PageTitle>
+
+<section data-testid="grid-rows">
+    <VibeGrid TGridItem="Row" ItemsProvider="Provide" PageSize="10">
+        <TemplateColumn Title="Pick">
+            <button type="button" data-testid="@($"before-{context.Id}")">Pick</button>
+        </TemplateColumn>
+        <VibeColumn Property="row => row.Name" Href="@(row => row.Id == 7 ? null : $"/grid/rows/{row.Id}")" />
+        <VibeColumn Property="row => row.Stock" Align="Align.End" />
+        <TemplateColumn Title="Other">
+            <a href="@($"/grid/rows/other/{context.Id}")" data-testid="@($"other-{context.Id}")">History</a>
+            <button type="button" data-testid="@($"button-{context.Id}")">Mark</button>
+        </TemplateColumn>
+    </VibeGrid>
+</section>
+
+@code {
+    public sealed record Row(int Id, string Name, int Stock);
+
+    private static ValueTask<VibeGridPage<Row>> Provide(VibeGridRequest request) =>
+        ValueTask.FromResult(
+            new VibeGridPage<Row>(
+                Enumerable.Range(1, 10).Select(i => new Row(i, $"Row {i:00}", i * 3)).ToList(),
+                10));
+}

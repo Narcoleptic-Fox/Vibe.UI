@@ -262,6 +262,170 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
         AssertNoBrowserErrors();
     }
 
+    // ---- Rows that are links (B3.4) ----
+
+    private ILocator RowOf(int id) =>
+        Page.Locator("[data-testid='grid-rows'] tbody tr[aria-rowindex]").Nth(id - 1);
+
+    private string RowsUrl(string rest = "") => $"{BaseUrl.TrimEnd('/')}/grid/rows{rest}";
+
+    // A click where a person would click: at a point, on whatever is there. Asked to click the
+    // cell itself, Playwright refuses, because the row's link is over it and would get the
+    // click. That is the feature.
+    private async Task ClickTheMiddleOfAsync(ILocator cell, MouseButton button = MouseButton.Left)
+    {
+        var box = (await cell.BoundingBoxAsync()).ShouldNotBeNull();
+        await Page.Mouse.ClickAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2), new() { Button = button });
+    }
+
+    private ILocator StockCellOf(int id) => RowOf(id).Locator("td").Nth(2);
+
+    private bool IsWebKit => Page.Context.Browser!.BrowserType.Name == "webkit";
+
+    [Fact]
+    public async Task ARowLinkCoversItsOwnRowAndNoOther()
+    {
+        await NavigateToSmokePageAsync("/grid/rows", "grid-rows");
+
+        // The link's hit area, measured: as wide and as tall as its row. Laid out against the
+        // table instead, every row's link would cover every row, and a click would follow the
+        // last one whichever row it landed on.
+        for (var id = 1; id <= 10; id += 4)
+        {
+            var sizes = await RowOf(id).EvaluateAsync<double[]>(
+                @"row => {
+                    const link = row.querySelector('a.vibe-grid-row-link');
+                    const area = getComputedStyle(link, '::after');
+                    const box = row.getBoundingClientRect();
+                    return [parseFloat(area.width), parseFloat(area.height), box.width, box.height];
+                }");
+            sizes[0].ShouldBe(sizes[2], 1.5, $"row {id}: the link's width against the row's");
+            sizes[1].ShouldBe(sizes[3], 1.5, $"row {id}: the link's height against the row's");
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(5)]
+    [InlineData(10)]
+    public async Task AClickAnywhereOnARowFollowsThatRowsLink(int id)
+    {
+        await NavigateToSmokePageAsync("/grid/rows", "grid-rows");
+
+        // On the stock cell, which holds no link of its own.
+        await ClickTheMiddleOfAsync(StockCellOf(id));
+
+        await Page.WaitForURLAsync(RowsUrl($"/{id}"));
+        await Assertions.Expect(Page.GetByTestId("row-detail")).ToHaveTextAsync($"Row {id}");
+    }
+
+    [Fact]
+    public async Task ARowLinkIsReachedAndFollowedFromTheKeyboardAndShowsItsFocusOnTheRow()
+    {
+        await NavigateToSmokePageAsync("/grid/rows", "grid-rows");
+
+        // Two Tabs from the top of the page: the first row's button, then its link. Not in WebKit: Safari leaves links out of the Tab
+        // order unless the user has asked for them, and neither Tab nor Option+Tab reached one
+        // in Playwright's build. There the link is given focus by script, which shows that it
+        // takes focus and what it looks like focused, and not that Tab gets to it.
+        var first = RowOf(1).Locator("a.vibe-grid-row-link");
+        if (IsWebKit)
+        {
+            await Page.Keyboard.PressAsync("Tab");
+            await first.FocusAsync();
+        }
+        else
+        {
+            await Page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(Page.GetByTestId("before-1")).ToBeFocusedAsync();
+            await Page.Keyboard.PressAsync("Tab");
+        }
+
+        await Assertions.Expect(first).ToBeFocusedAsync();
+
+        var ring = await first.EvaluateAsync<string[]>(
+            @"link => {
+                const area = getComputedStyle(link, '::after');
+                return [getComputedStyle(link).outlineStyle, area.outlineStyle, area.outlineWidth];
+            }");
+        ring[0].ShouldBe("none");
+        ring[1].ShouldBe("solid");
+        ring[2].ShouldBe("2px");
+
+        await Page.Keyboard.PressAsync("Enter");
+
+        await Page.WaitForURLAsync(RowsUrl("/1"));
+    }
+
+    [Fact]
+    public async Task AnotherLinkAndAButtonInARowAnswerForThemselves()
+    {
+        await NavigateToSmokePageAsync("/grid/rows", "grid-rows");
+
+        // By position, as a person clicks: asked for the button itself, Playwright would wait
+        // for whatever covered it to move away, and never report that the click went elsewhere.
+        await ClickTheMiddleOfAsync(Page.GetByTestId("before-4"));
+        await ClickTheMiddleOfAsync(Page.GetByTestId("button-4"));
+        await Page.WaitForTimeoutAsync(300);
+        Page.Url.ShouldBe(RowsUrl());
+
+        await ClickTheMiddleOfAsync(Page.GetByTestId("other-4"));
+        await Page.WaitForURLAsync(RowsUrl("/other/4"));
+        await Assertions.Expect(Page.GetByTestId("row-other")).ToHaveTextAsync("History of row 4");
+    }
+
+    [Fact]
+    public async Task ARowWithNowhereToGoIsPlainTextAndAClickOnItDoesNothing()
+    {
+        await NavigateToSmokePageAsync("/grid/rows", "grid-rows");
+
+        await Assertions.Expect(RowOf(7).Locator("a.vibe-grid-row-link")).ToHaveCountAsync(0);
+        await Assertions.Expect(RowOf(7).Locator("td").Nth(1)).ToHaveTextAsync("Row 07");
+
+        await ClickTheMiddleOfAsync(StockCellOf(7));
+        Page.Url.ShouldBe(RowsUrl());
+    }
+
+    [Fact]
+    public async Task AModifierClickOnARowOpensItsPageInANewTabAndLeavesThisOne()
+    {
+        await NavigateToSmokePageAsync("/grid/rows", "grid-rows");
+
+        var opened = await Page.Context.RunAndWaitForPageAsync(async () =>
+        {
+            await Page.Keyboard.DownAsync("ControlOrMeta");
+            await ClickTheMiddleOfAsync(StockCellOf(3));
+            await Page.Keyboard.UpAsync("ControlOrMeta");
+        });
+        await opened.WaitForURLAsync(RowsUrl("/3"));
+
+        Page.Url.ShouldBe(RowsUrl());
+        await opened.CloseAsync();
+    }
+
+    [Fact]
+    public async Task AMiddleClickOnARowOpensItsPageInANewTabAndLeavesThisOne()
+    {
+        await NavigateToSmokePageAsync("/grid/rows", "grid-rows");
+
+        if (IsWebKit)
+        {
+            // Playwright's WebKit opens no tab for a middle click on any link, so there is
+            // nothing to measure there. What makes a middle click work is that the row's hit
+            // area is a real link with an address, and that much is checked.
+            (await RowOf(6).Locator("a.vibe-grid-row-link").GetAttributeAsync("href")).ShouldBe("/grid/rows/6");
+            return;
+        }
+
+        var opened = await Page.Context.RunAndWaitForPageAsync(
+            () => ClickTheMiddleOfAsync(StockCellOf(6), MouseButton.Middle),
+            new() { Timeout = 8000 });
+        await opened.WaitForURLAsync(RowsUrl("/6"));
+
+        Page.Url.ShouldBe(RowsUrl());
+        await opened.CloseAsync();
+    }
+
     // Interactive once a click is counted. Each attempt is a new click, so it can be repeated.
     private static async Task PokeUntilInteractiveAsync(ILocator poke)
     {

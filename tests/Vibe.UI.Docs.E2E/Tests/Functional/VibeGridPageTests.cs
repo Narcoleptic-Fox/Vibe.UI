@@ -187,4 +187,62 @@ public class VibeGridPageTests : E2ETestBase
         // A missing weight shows nothing, not " g".
         await Assertions.Expect(rows.Nth(2).Locator("td")).ToHaveTextAsync(new[] { "A-1043", "2026-03-12", "" });
     }
+
+    [Fact]
+    public async Task AClickAnywhereOnALinkedRowOpensThatRow()
+    {
+        await OpenAsync();
+
+        var grid = Page.Locator("[data-testid='grid-links'] .vibe-grid");
+        var second = grid.Locator("tbody tr[aria-rowindex]").Nth(1);
+        await Assertions.Expect(second.Locator("a.vibe-grid-row-link")).ToHaveTextAsync("A-1042");
+
+        // On the date cell, by position: the link is over it, which is the feature.
+        await second.ScrollIntoViewIfNeededAsync();
+        var box = (await second.Locator("td").Nth(2).BoundingBoxAsync()).ShouldNotBeNull();
+        await Page.Mouse.ClickAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
+
+        await Assertions.Expect(Page.GetByTestId("grid-opened")).ToHaveTextAsync("Opened: A-1042");
+        Page.Url.ShouldEndWith("components/vibegrid?opened=A-1042");
+    }
+
+    [Fact]
+    public async Task ACheckboxAndAMenuInALinkedRowKeepTheirPlacesAndTheirClicks()
+    {
+        await OpenAsync();
+
+        var grid = Page.Locator("[data-testid='grid-links'] .vibe-grid");
+        var second = grid.Locator("tbody tr[aria-rowindex]").Nth(1);
+        var state = Page.GetByTestId("grid-row-state");
+        var opened = Page.GetByTestId("grid-opened");
+        await second.ScrollIntoViewIfNeededAsync();
+
+        // The grid lifts controls in a linked row above the link. It must not move the ones a
+        // component has placed on purpose: a checkbox's hidden input is absolute, and so is a
+        // menu's panel. Lifted with a rule that outweighed theirs, both would be put back in
+        // the flow.
+        var input = second.Locator("input[type='checkbox']");
+        (await input.EvaluateAsync<string>("e => getComputedStyle(e).position")).ShouldBe("absolute");
+
+        // Clicked at a point, as a person does: on the box the checkbox draws.
+        var checkbox = (await second.Locator(".vibe-checkbox-control").BoundingBoxAsync()).ShouldNotBeNull();
+        await Page.Mouse.ClickAsync(checkbox.X + (checkbox.Width / 2), checkbox.Y + (checkbox.Height / 2));
+        await Assertions.Expect(state).ToHaveTextAsync("Picked: 1. Last action: none.");
+        await Assertions.Expect(opened).ToHaveTextAsync("Opened: nothing yet");
+
+        var trigger = (await second.Locator("button.dropdown-trigger").BoundingBoxAsync()).ShouldNotBeNull();
+        await Page.Mouse.ClickAsync(trigger.X + (trigger.Width / 2), trigger.Y + (trigger.Height / 2));
+        var panel = second.Locator(".dropdown-content");
+        await Assertions.Expect(panel).ToBeVisibleAsync();
+        var placed = await panel.EvaluateAsync<string[]>(
+            "e => [getComputedStyle(e).position, getComputedStyle(e).zIndex]");
+        placed[0].ShouldBe("absolute");
+        placed[1].ShouldBe("50");
+
+        // The panel hangs over the row below. Its item must get the click, not that row's link.
+        var item = (await panel.GetByText("Hold").BoundingBoxAsync()).ShouldNotBeNull();
+        await Page.Mouse.ClickAsync(item.X + (item.Width / 2), item.Y + (item.Height / 2));
+        await Assertions.Expect(state).ToHaveTextAsync("Picked: 1. Last action: Held A-1042.");
+        await Assertions.Expect(opened).ToHaveTextAsync("Opened: nothing yet");
+    }
 }

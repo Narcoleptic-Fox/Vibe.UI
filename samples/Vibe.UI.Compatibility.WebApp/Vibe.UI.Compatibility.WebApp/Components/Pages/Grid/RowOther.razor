@@ -1,0 +1,10 @@
+@page "/grid/rows/other/{Id:int}"
+
+<PageTitle>History of row @Id</PageTitle>
+
+<p data-testid="row-other">History of row @Id</p>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+}
