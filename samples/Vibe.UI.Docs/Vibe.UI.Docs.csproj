@@ -36,6 +36,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The theme editor page reads, measures and writes themes with the CLI's own code, compiled
+         in from there as Vibe.UI.Tests does, so the format, the contrast formula and the pair list
+         exist once. The built-in palettes come from the same generated table the CLI compiles in.
+         ThemeInstaller.cs is left out: it writes files and prints with Spectre.Console. -->
+    <Compile Include="..\..\src\Vibe.UI.CLI\Theming\HslColor.cs" Link="ThemeEditor\Shared\HslColor.cs" />
+    <Compile Include="..\..\src\Vibe.UI.CLI\Theming\ThemeDefinition.cs" Link="ThemeEditor\Shared\ThemeDefinition.cs" />
+    <Compile Include="..\..\src\Vibe.UI.CLI\Theming\ThemeStylesheet.cs" Link="ThemeEditor\Shared\ThemeStylesheet.cs" />
+    <Compile Include="..\..\src\Vibe.UI.CLI\Theming\WcagContrast.cs" Link="ThemeEditor\Shared\WcagContrast.cs" />
+    <Compile Include="..\..\src\Vibe.UI\Services\Theme\ThemePaletteData.g.cs" Link="ThemeEditor\Shared\ThemePaletteData.g.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Remove="ts-src/**" />
     <None Remove="ts-src/**" />
   </ItemGroup>
