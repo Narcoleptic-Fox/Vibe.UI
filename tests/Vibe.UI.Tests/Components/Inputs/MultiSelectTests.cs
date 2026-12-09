@@ -797,4 +797,51 @@ public class MultiSelectTests : TestBase
         // Assert
         cut.FindAll(".multiselect-dropdown").Count.ShouldBe(1);
     }
+
+    [Fact]
+    public void MultiSelect_Size_DefaultsToMedium()
+    {
+        // Act
+        var cut = Render<MultiSelect<int>>(parameters => parameters
+            .Add(p => p.Items, LabelsById.Keys.ToList()));
+
+        // Assert
+        var root = cut.Find(".vibe-multiselect");
+        root.ClassList.ShouldContain("vibe-multiselect-medium");
+        root.ClassList.ShouldNotContain("vibe-multiselect-small");
+        root.ClassList.ShouldNotContain("vibe-multiselect-large");
+    }
+
+    [Theory]
+    [InlineData(ComponentSize.Small, "vibe-multiselect-small")]
+    [InlineData(ComponentSize.Medium, "vibe-multiselect-medium")]
+    [InlineData(ComponentSize.Large, "vibe-multiselect-large")]
+    public void MultiSelect_Size_AddsItsClassToTheRoot(ComponentSize size, string expectedClass)
+    {
+        // Act
+        var cut = Render<MultiSelect<int>>(parameters => parameters
+            .Add(p => p.Items, LabelsById.Keys.ToList())
+            .Add(p => p.Class, "filter")
+            .Add(p => p.Size, size));
+
+        // Assert
+        var root = cut.Find(".vibe-multiselect");
+        root.ClassList.ShouldContain(expectedClass);
+        root.ClassList.ShouldContain("filter");
+        root.ClassList.Count(name => name.StartsWith("vibe-multiselect-")).ShouldBe(1);
+    }
+
+    [Fact]
+    public void MultiSelect_Size_UndefinedValueFallsBackToMedium()
+    {
+        // Act
+        var cut = Render<MultiSelect<int>>(parameters => parameters
+            .Add(p => p.Items, LabelsById.Keys.ToList())
+            .Add(p => p.Size, (ComponentSize)999));
+
+        // Assert
+        var root = cut.Find(".vibe-multiselect");
+        root.ClassList.ShouldContain("vibe-multiselect-medium");
+        root.ClassList.ShouldNotContain("vibe-multiselect-999");
+    }
 }
