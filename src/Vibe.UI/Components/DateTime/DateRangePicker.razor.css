@@ -44,6 +44,43 @@
   cursor: pointer;
 }
 
+/* The clear button's lane, to the right of the boxes. A 24px target around a 12px icon. */
+.daterange-clear,
+.daterange-clear-space {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: 0.25rem;
+}
+
+/* The calendar button sits inside the end box, so it moves left by the width of the lane. */
+.vibe-daterange-picker-clearable .daterange-icon {
+  right: 2.5rem;
+}
+
+.daterange-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vibe-muted-foreground);
+  border: 0;
+  border-radius: var(--vibe-radius-sm);
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.daterange-clear:hover {
+  color: var(--vibe-foreground);
+  background: var(--vibe-accent);
+}
+
+.daterange-clear:focus-visible {
+  outline: 2px solid var(--vibe-ring);
+  outline-offset: 2px;
+}
+
+.daterange-clear:disabled,
 .daterange-icon:disabled {
   cursor: not-allowed;
   opacity: 0.5;
