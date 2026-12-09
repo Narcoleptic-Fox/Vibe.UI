@@ -99,6 +99,7 @@
     private readonly string _labelId = $"multiselect-label-{Guid.NewGuid():N}";
     private readonly string _helperTextId = $"multiselect-helper-{Guid.NewGuid():N}";
     private List<TItem> _selectedItems = new();
+    private string _searchText = string.Empty;
 
     /// <summary>
     /// Gets the relationships cascaded by an ancestor <see cref="FormField{TValue}"/>, if any.
@@ -198,7 +199,19 @@
     /// <summary>
     /// Gets or sets the search text for filtering.
     /// </summary>
-    private string SearchText { get; set; } = string.Empty;
+    private string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            _searchText = value ?? string.Empty;
+
+            // Typing into a closed list (after Escape, or after a clear moved focus here) has to
+            // show what it is filtering.
+            if (_searchText.Length > 0 && !Disabled)
+                IsOpen = true;
+        }
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether the dropdown is open.

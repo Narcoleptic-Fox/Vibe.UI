@@ -620,4 +620,22 @@ public class MultiSelectTests : TestBase
         removeButtons[0].GetAttribute("aria-label").ShouldBe("Remove Alpha");
         removeButtons[1].GetAttribute("aria-label").ShouldBe("Remove item");
     }
+
+    [Fact]
+    public void MultiSelect_TypingIntoAClosedList_OpensIt()
+    {
+        // Arrange
+        var cut = Render<MultiSelect<int>>(parameters => parameters
+            .Add(p => p.Items, LabelsById.Keys.ToList())
+            .Add(p => p.ItemTemplate, LabelFor));
+        cut.FindAll(".multiselect-dropdown").ShouldBeEmpty();
+
+        // Act
+        cut.Find(".multiselect-input").Input("be");
+
+        // Assert
+        var options = cut.FindAll(".multiselect-option");
+        options.Count.ShouldBe(1);
+        options[0].TextContent.Trim().ShouldBe("Beta");
+    }
 }
