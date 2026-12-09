@@ -5,13 +5,14 @@ using Spectre.Console.Cli;
 using Vibe.UI.CLI.Infrastructure;
 using Vibe.UI.CLI.Models;
 using Vibe.UI.CLI.Services;
+using Vibe.UI.CLI.Theming;
 
 namespace Vibe.UI.CLI.Commands;
 
 public class InitCommand : AsyncCommand<InitCommand.Settings>
 {
-    // The stylesheet's own colors are what a project gets without a color scheme, and choosing
-    // this name leaves them in place. Every other choice appends that palette's tokens.
+    // The theme a project gets when none is chosen. The stylesheet ships its colors, so applying
+    // it changes nothing; every choice, this one included, is written by ThemeInstaller.
     private const string DefaultBaseColor = Vibe.UI.Services.Theme.ThemePaletteData.Default;
 
     // The default first, then the rest of the built-in palettes from themes/*.json.
@@ -22,6 +23,7 @@ public class InitCommand : AsyncCommand<InitCommand.Settings>
     ];
 
     public const string WithFluentValidationOption = "--with-fluentvalidation";
+    public const string ThemeOption = "--theme";
 
     public class Settings : CommandSettings
     {
@@ -56,6 +58,12 @@ public class InitCommand : AsyncCommand<InitCommand.Settings>
         [CommandOption(WithFluentValidationOption)]
         [DefaultValue(false)]
         public bool WithFluentValidation { get; init; }
+
+        [Description(
+            "Apply a theme file (the themes/*.json format: a name, then light and dark token maps) instead of a built-in base color"
+        )]
+        [CommandOption(ThemeOption + " <FILE>")]
+        public string? ThemePath { get; init; }
 
         [Description("Add Vibe.UI.CSS package reference for build-time CSS generation")]
         [CommandOption("--with-css")]
@@ -114,15 +122,41 @@ public class InitCommand : AsyncCommand<InitCommand.Settings>
         }
         ValidateProjectRelativePath(target.ProjectPath, componentDir, "components directory");
 
-        // Select base color (shadcn-style)
-        var baseColor = DefaultBaseColor;
-        if (!settings.SkipPrompts)
+        // The theme: a team's own file, or a built-in base color (shadcn-style). A file is read
+        // and validated, and the stylesheet's markers checked, before anything is written, so a
+        // refused theme leaves the project as it was.
+        ThemeDefinition theme;
+        try
         {
-            baseColor = AnsiConsole.Prompt(
-                new SelectionPrompt<string>()
-                    .Title("Which [green]base color[/] would you like to use?")
-                    .AddChoices(BaseColorChoices)
+            if (settings.ThemePath is not null)
+            {
+                theme = ThemeInstaller.LoadFile(Path.GetFullPath(settings.ThemePath));
+            }
+            else
+            {
+                var baseColor = DefaultBaseColor;
+                if (!settings.SkipPrompts)
+                {
+                    baseColor = AnsiConsole.Prompt(
+                        new SelectionPrompt<string>()
+                            .Title("Which [green]base color[/] would you like to use?")
+                            .AddChoices(BaseColorChoices)
+                    );
+                }
+
+                theme = ThemeInstaller.BuiltIn(baseColor);
+            }
+
+            ThemeInstaller.Render(
+                Path.Combine(InfrastructureInstaller.FindTemplatePath(), ThemeInstaller.StylesheetRelativePath),
+                theme
             );
+        }
+        catch (ThemeException exception)
+        {
+            AnsiConsole.MarkupLine($"[red]Error:[/] {Markup.Escape(exception.Message)}");
+            AnsiConsole.MarkupLine("[grey]Nothing was written.[/]");
+            return 1;
         }
 
         // Create configuration
@@ -186,10 +220,11 @@ public class InitCommand : AsyncCommand<InitCommand.Settings>
                     // Create components directory
                     Directory.CreateDirectory(Path.Combine(target.ProjectPath, componentDir));
 
-                    ctx.Status("Applying color scheme to CSS...");
-
-                    // Update vibe-base.css with selected color scheme
-                    await ApplyColorSchemeAsync(target.ProjectPath, baseColor);
+                    ctx.Status("Writing the theme into the base stylesheet...");
+                    await ThemeInstaller.ApplyAsync(
+                        Path.Combine(target.ProjectPath, ThemeInstaller.StylesheetRelativePath),
+                        theme
+                    );
 
                     // Add Vibe.UI.CSS package reference (only if --with-css is specified)
                     // This is opt-in because the Vibe.UI.CSS package may not be published to NuGet yet
@@ -224,7 +259,12 @@ public class InitCommand : AsyncCommand<InitCommand.Settings>
         AnsiConsole.WriteLine(
             $"CSS foundation files copied to {Path.Combine(target.ProjectPath, "wwwroot", "css")}"
         );
-        AnsiConsole.WriteLine($"Color scheme: {baseColor}");
+        AnsiConsole.WriteLine(
+            settings.ThemePath is null
+                ? $"Color scheme: {theme.Name}"
+                : $"Color scheme: {theme.Name} (from {Path.GetFullPath(settings.ThemePath)})"
+        );
+        ThemeInstaller.ReportContrast(theme, AnsiConsole.Console);
 
         if (fluentValidation is not null)
         {
@@ -285,72 +325,6 @@ public class InitCommand : AsyncCommand<InitCommand.Settings>
                 )
             )
         );
-
-    /// <summary>
-    /// Applies the selected color scheme by appending color-specific CSS variables
-    /// to the end of vibe-base.css. This allows the color scheme to override defaults.
-    /// </summary>
-    private async Task ApplyColorSchemeAsync(string projectPath, string baseColor)
-    {
-        var vibeBaseCssPath = Path.Combine(projectPath, "wwwroot", "css", "vibe-base.css");
-
-        if (!File.Exists(vibeBaseCssPath))
-        {
-            // If vibe-base.css doesn't exist, nothing to modify
-            return;
-        }
-
-        // The default keeps the stylesheet's own colors: nothing to append.
-        if (baseColor == DefaultBaseColor)
-        {
-            return;
-        }
-
-        var colorOverrides = GetColorSchemeOverrides(baseColor);
-
-        // Append color scheme overrides to vibe-base.css
-        var existingContent = await File.ReadAllTextAsync(vibeBaseCssPath);
-
-        // Check if overrides are already present
-        if (existingContent.Contains($"/* Color scheme: {baseColor} */"))
-        {
-            return;
-        }
-
-        await File.AppendAllTextAsync(vibeBaseCssPath, $"\n\n{colorOverrides}");
-    }
-
-    /// <summary>
-    /// Builds the CSS that switches vibe-base.css to a built-in palette. The colors come from
-    /// the same generated table the theme service uses (themes/*.json), so the CLI and the
-    /// library cannot disagree about what a base color looks like.
-    /// </summary>
-    private static string GetColorSchemeOverrides(string baseColor)
-    {
-        var light = Vibe.UI.Services.Theme.ThemePaletteData.Find(baseColor, dark: false);
-        var dark = Vibe.UI.Services.Theme.ThemePaletteData.Find(baseColor, dark: true);
-        if (light is null || dark is null)
-        {
-            throw new ArgumentException(
-                $"Unknown base color: {baseColor}. Use one of "
-                    + string.Join(", ", Vibe.UI.Services.Theme.ThemePaletteData.Names) + "."
-            );
-        }
-
-        static string Block(KeyValuePair<string, string>[] tokens) =>
-            string.Concat(tokens.Select(token => $"  --vibe-{token.Key}: {token.Value};\n"));
-
-        return "/* ============================================\n"
-            + $"   Color scheme: {baseColor}\n"
-            + "   Generated by Vibe.UI CLI\n"
-            + "   ============================================ */\n\n"
-            + ":root {\n"
-            + Block(light)
-            + "}\n\n"
-            + ".dark {\n"
-            + Block(dark)
-            + "}";
-    }
 
     private static void ValidateProjectRelativePath(
         string projectPath,
