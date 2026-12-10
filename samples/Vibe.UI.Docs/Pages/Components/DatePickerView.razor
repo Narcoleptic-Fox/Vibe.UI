@@ -53,6 +53,28 @@
             <CodeBlock Code="@BasicCode" Language="razor" />
         </div>
 
+        <!-- Sizes -->
+        <div class="vibe-mb-8">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Sizes</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-4">
+                Small, medium and large boxes are 32, 40 and 48 pixels high, the same as an <code>Input</code> or a <code>Button</code> of that size.
+            </p>
+            <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4">
+                <div class="vibe-max-w-md vibe-space-y-4">
+                    <div data-testid="datepicker-size-small">
+                        <DatePicker Size="ComponentSize.Small" Placeholder="Small date" @bind-Date="@sizedDate" />
+                    </div>
+                    <div data-testid="datepicker-size-medium">
+                        <DatePicker Size="ComponentSize.Medium" Placeholder="Medium date" @bind-Date="@sizedDate" />
+                    </div>
+                    <div data-testid="datepicker-size-large">
+                        <DatePicker Size="ComponentSize.Large" Placeholder="Large date" @bind-Date="@sizedDate" />
+                    </div>
+                </div>
+            </div>
+            <CodeBlock Code="@SizesCode" Language="razor" />
+        </div>
+
         <!-- With Validation -->
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">With Validation</h3>
@@ -137,6 +159,12 @@
                             <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="DateTime?" /></td>
                             <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">null</td>
                             <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Maximum selectable date</td>
+                        </tr>
+                        <tr>
+                            <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Size</td>
+                            <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="ComponentSize" /></td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Medium</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Small, Medium or Large: 32, 40 or 48 pixels high</td>
                         </tr>
                         <tr>
                             <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Disabled</td>
@@ -250,6 +278,12 @@
 
 @code {
     private DateTime? selectedDate;
+
+    private DateTime? sizedDate;
+
+    private string SizesCode => @"<DatePicker Size=""ComponentSize.Small"" @bind-Date=""@selectedDate"" />
+<DatePicker Size=""ComponentSize.Medium"" @bind-Date=""@selectedDate"" />
+<DatePicker Size=""ComponentSize.Large"" @bind-Date=""@selectedDate"" />";
 
     private string BasicCode => @"<DatePicker @bind-Date=""@selectedDate"" />
 

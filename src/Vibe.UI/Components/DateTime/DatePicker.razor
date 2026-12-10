@@ -16,6 +16,7 @@
             ReadOnly="true"
             Placeholder="@Placeholder"
             Disabled="@Disabled"
+            Size="@Size"
             aria-label="@Placeholder"
             aria-haspopup="dialog"
             aria-expanded="@AriaBool(IsOpen)"
@@ -198,6 +199,13 @@
 
     [Parameter]
     public bool Disabled { get; set; }
+
+    /// <summary>
+    /// Gets or sets the size of the date box. Defaults to <see cref="ComponentSize.Medium"/>;
+    /// <see cref="ComponentSize.Small"/> is the compact size for dense layouts such as filter rows.
+    /// </summary>
+    [Parameter]
+    public ComponentSize Size { get; set; } = ComponentSize.Medium;
 
     [Parameter]
     public DateTime? MinDate { get; set; }
