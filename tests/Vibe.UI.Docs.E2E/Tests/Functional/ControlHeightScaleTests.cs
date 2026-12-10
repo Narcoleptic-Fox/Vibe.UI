@@ -37,21 +37,12 @@ public class ControlHeightScaleTests : E2ETestBase
         var buttonSizes = Page.Locator("main")
             .GetByRole(AriaRole.Heading, new() { Name = "Sizes", Exact = true })
             .Locator("xpath=..");
-        foreach (var (size, expected) in Scale)
-        {
-            var button = buttonSizes.Locator($".vibe-button-{size}");
-            (await HeightOfAsync(button)).ShouldBe(expected, 0.5, $"{size} Button");
-        }
+        await ShouldMatchTheScaleAsync(size => buttonSizes.Locator($".vibe-button-{size}"), "Button");
 
         await NavigateAndWaitForBlazorAsync("/components/input");
-        foreach (var (size, expected) in Scale)
+        foreach (var (size, _) in Scale)
         {
             var input = Page.GetByTestId($"input-size-{size}");
-            (await HeightOfAsync(input.Locator(".vibe-input-wrapper"))).ShouldBe(
-                expected,
-                0.5,
-                $"{size} Input"
-            );
 
             // 16px on a phone, so iOS does not zoom the page when the input takes focus.
             var textSize = await input.Locator("input").EvaluateAsync<double>(
@@ -76,6 +67,11 @@ public class ControlHeightScaleTests : E2ETestBase
         {
             (await HeightOfAsync(box)).ShouldBe(40, 0.5, "Input with an icon or an error");
         }
+
+        await ShouldMatchTheScaleAsync(
+            size => Page.GetByTestId($"input-size-{size}").Locator(".vibe-input-wrapper"),
+            "Input"
+        );
     }
 
     [Fact]
@@ -105,6 +101,40 @@ public class ControlHeightScaleTests : E2ETestBase
         // The label points at the input wherever it is drawn.
         await field.Locator("label").ClickAsync();
         await Assertions.Expect(input).ToBeFocusedAsync();
+    }
+
+    // Measured as the page is, then again without the height tokens. A project that copied its
+    // components in before the tokens existed has a vibe-base.css without them, and updating a
+    // component does not refresh that file. The second half leaves the page without its tokens.
+    private async Task ShouldMatchTheScaleAsync(Func<string, ILocator> control, string name)
+    {
+        foreach (var (size, expected) in Scale)
+        {
+            (await HeightOfAsync(control(size))).ShouldBe(expected, 0.5, $"{size} {name}");
+        }
+
+        // "initial" makes a custom property behave as if it was never set.
+        var left = await Page.EvaluateAsync<string>(
+            """
+            () => ['sm', 'md', 'lg'].map(size => {
+                const token = `--vibe-control-height-${size}`;
+                const before = getComputedStyle(document.documentElement).getPropertyValue(token);
+                document.documentElement.style.setProperty(token, 'initial');
+                return (before ? 'set' : 'missing') + '>'
+                    + getComputedStyle(document.documentElement).getPropertyValue(token);
+            }).join(' ')
+            """
+        );
+        left.ShouldBe("set> set> set>", "each height token is there first and gone after");
+
+        foreach (var (size, expected) in Scale)
+        {
+            (await HeightOfAsync(control(size))).ShouldBe(
+                expected,
+                0.5,
+                $"{size} {name} without the height tokens"
+            );
+        }
     }
 
     private static async Task ShouldSitAboveAsync(ILocator field, string state)
