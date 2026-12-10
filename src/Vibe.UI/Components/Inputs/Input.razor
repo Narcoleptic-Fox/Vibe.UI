@@ -7,19 +7,19 @@
 @implements IDisposable
 
 <div class="@CombinedClass">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="vibe-input-label" for="@EffectiveId">@Label</label>
+    }
     <div class="@GetInputWrapperClass()">
         @if (!string.IsNullOrEmpty(LeadingIcon))
         {
             <span class="vibe-input-icon vibe-input-icon-leading">@((MarkupString)LeadingIcon)</span>
         }
-        <input type="@EffectiveType" class="@GetInputClass()" id="@EffectiveId" placeholder="@GetPlaceholder()"
+        <input type="@EffectiveType" class="@GetInputClass()" id="@EffectiveId" placeholder="@(Placeholder ?? string.Empty)"
             @bind:get="currentValue" @bind:set="OnTextInput" @bind:event="oninput"
             @onchange="OnValueChanged" @onfocus="OnFocus" @onblur="OnBlur" disabled="@Disabled"
             readonly="@ReadOnly" @attributes="GetInputAttributes()" />
-        @if (!string.IsNullOrEmpty(Label))
-        {
-            <label class="@GetLabelClass()" for="@EffectiveId">@Label</label>
-        }
         @if (!string.IsNullOrEmpty(TrailingIcon))
         {
             <span class="vibe-input-icon vibe-input-icon-trailing">@((MarkupString)TrailingIcon)</span>
@@ -48,6 +48,7 @@
     private EditContext? EditContext { get; set; }
 
     [Parameter] public string? Id { get; set; }
+    /// <summary>Gets or sets the label shown above the box.</summary>
     [Parameter] public string? Label { get; set; } = string.Empty;
 
     /// <summary>
@@ -87,7 +88,6 @@
     [Parameter] public string? ErrorMessage { get; set; } = string.Empty;
     [Parameter] public string? HelperText { get; set; } = string.Empty;
     [Parameter] public ComponentSize Size { get; set; } = ComponentSize.Medium;
-    [Parameter] public InputVariant Variant { get; set; } = InputVariant.Outlined;
 
     private static readonly System.Type ValueType = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
 
@@ -115,7 +115,6 @@
     private bool hasParsingError;
     private bool hasRendered;
     private TValue? lastValue;
-    private bool hasValue => !string.IsNullOrEmpty(currentValue);
     private string ParsingMessage => ParsingErrorMessage ?? DefaultParsingErrorMessage;
 
     // Inside a FormField that shows this field's messages, the form's own message area says it:
@@ -141,7 +140,6 @@
     private string HelperId => $"{EffectiveId}-helper";
     private string? DescribedBy => BuildDescribedBy();
     private ComponentSize EffectiveSize => Enum.IsDefined(typeof(ComponentSize), Size) ? Size : ComponentSize.Medium;
-    private InputVariant EffectiveVariant => Enum.IsDefined(typeof(InputVariant), Variant) ? Variant : InputVariant.Outlined;
 
     protected override void OnParametersSet()
     {
@@ -288,37 +286,19 @@
 
     private string GetInputWrapperClass() => new ClassBuilder()
         .Add("vibe-input-wrapper")
-        .AddVariant("vibe-input-wrapper", EffectiveVariant)
         .AddVariant("vibe-input-wrapper", EffectiveSize)
         .AddIf("vibe-input-disabled", Disabled)
         .AddIf("vibe-input-focused", isFocused)
-        .AddIf("vibe-input-has-value", hasValue)
         .AddIf("vibe-input-has-error", EffectiveHasError)
-        .Build();
-
-    private string GetLabelClass() => new ClassBuilder()
-        .Add("vibe-input-label")
-        .AddVariant("vibe-input-label", EffectiveVariant)
-        .AddIf("vibe-input-label-floating", isFocused || hasValue)
         .Build();
 
     private string GetInputClass() => new ClassBuilder()
         .Add("vibe-input")
         .AddVariant("vibe-input", EffectiveSize)
-        .AddVariant("vibe-input", EffectiveVariant)
         .AddIf("vibe-input-with-leading-icon", !string.IsNullOrEmpty(LeadingIcon))
         .AddIf("vibe-input-with-trailing-icon", !string.IsNullOrEmpty(TrailingIcon))
         .AddIf("vibe-input-error-state", EffectiveHasError)
         .Build();
-
-    private string GetPlaceholder()
-    {
-        // Only show placeholder when focused or if no label
-        if (string.IsNullOrEmpty(Label) || isFocused)
-            return Placeholder ?? string.Empty;
-
-        return string.Empty;
-    }
 
     /// <summary>
     /// Gets the attributes to forward to the input element, filtering out container-level attributes.

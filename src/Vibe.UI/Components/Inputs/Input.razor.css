@@ -1,5 +1,5 @@
 /* ========================================
-   INPUT COMPONENT - Material Design Variants
+   INPUT COMPONENT
    ======================================== */
 
 /* ==================== Container ==================== */
@@ -8,260 +8,141 @@
     font-family: var(--vibe-font);
 }
 
-/* ==================== Input Wrapper - Common Positioning ==================== */
+/* ==================== Label ==================== */
+/* Above the box, with the numbers FormField's own label uses. */
+.vibe-input-label {
+    display: block;
+    width: fit-content;
+    margin-bottom: 0.375rem;
+    color: var(--vibe-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+}
+
+/* ==================== Box ==================== */
+/* The height is set here, on the box, so it does not depend on the text inside it. A date or
+   time input is taller than a text input at the same padding. Each size repeats its height as a
+   fallback for a project whose vibe-base.css is older than the tokens. */
 .vibe-input-wrapper {
+    --vibe-input-height: var(--vibe-control-height-md, 2.5rem);
+    --vibe-input-padding: 0.75rem;
+
     position: relative;
     display: flex;
     align-items: center;
+    box-sizing: border-box;
     width: 100%;
+    height: var(--vibe-input-height);
+    border: 1px solid var(--vibe-input);
+    border-radius: var(--vibe-radius-sm);
+    background-color: var(--vibe-card);
 }
 
-/* ==================== Base Input Styles ==================== */
-::deep .vibe-input {
+.vibe-input-wrapper-small {
+    --vibe-input-height: var(--vibe-control-height-sm, 2rem);
+    --vibe-input-padding: 0.5rem;
+}
+
+.vibe-input-wrapper-large {
+    --vibe-input-height: var(--vibe-control-height-lg, 3rem);
+    --vibe-input-padding: 1rem;
+}
+
+.vibe-input-wrapper:hover:not(.vibe-input-disabled) {
+    border-color: color-mix(in srgb, var(--vibe-input) 70%, var(--vibe-foreground));
+}
+
+.vibe-input-wrapper.vibe-input-focused {
+    border-color: var(--vibe-ring);
+    box-shadow: 0 0 0 2px var(--vibe-background), 0 0 0 4px var(--vibe-ring);
+}
+
+.vibe-input-wrapper.vibe-input-has-error,
+.vibe-input-wrapper:has(.vibe-input[aria-invalid="true"]) {
+    border-color: var(--vibe-destructive);
+}
+
+.vibe-input-wrapper.vibe-input-has-error.vibe-input-focused,
+.vibe-input-wrapper.vibe-input-focused:has(.vibe-input[aria-invalid="true"]) {
+    border-color: var(--vibe-destructive);
+    box-shadow: 0 0 0 2px var(--vibe-background), 0 0 0 4px var(--vibe-destructive);
+}
+
+/* ==================== Input ==================== */
+/* 16px text on a phone, because iOS zooms the page when a smaller input takes focus. */
+.vibe-input {
+    box-sizing: border-box;
     width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0 var(--vibe-input-padding);
     border: none;
     background: none;
     color: var(--vibe-foreground);
     font-family: inherit;
     font-size: 1rem;
     outline: none;
-    transition: all 0.2s ease;
+}
+
+@media (min-width: 768px) {
+    .vibe-input-small,
+    .vibe-input-medium {
+        font-size: 0.875rem;
+    }
 }
 
 /* Only a disabled input is dimmed. Read-only text is content the user is meant to read, so it
    keeps full contrast; the read-only state is carried by the attribute, not by fading. */
-::deep .vibe-input:disabled {
+.vibe-input:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-::deep .vibe-input::placeholder {
+.vibe-input::placeholder {
     color: var(--vibe-muted-foreground);
-    opacity: 0;
-    transition: opacity 0.2s;
-}
-
-.vibe-input-wrapper.vibe-input-focused ::deep .vibe-input::placeholder {
     opacity: 1;
 }
 
-/* ==================== Floating Label ==================== */
-::deep .vibe-input-label {
+/* ==================== Icons ==================== */
+/* An icon sits in a square at the end of the box, over padding the input leaves for it. */
+.vibe-input-icon {
     position: absolute;
-    left: 0;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--vibe-input-height);
     color: var(--vibe-muted-foreground);
-    font-size: 1rem;
     pointer-events: none;
-    transition: all 0.2s ease;
-    transform-origin: left top;
 }
 
-::deep .vibe-input-label.vibe-input-label-floating {
-    transform: translateY(-1.5rem) scale(0.75);
-    color: var(--vibe-primary);
-}
-
-/* ==================== TEXT VARIANT (Standard / Underline Only) ==================== */
-.vibe-input-wrapper.vibe-input-wrapper-text {
-    border-bottom: 1px solid var(--vibe-input);
-    padding-bottom: 0.25rem;
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-text.vibe-input-focused {
-    border-bottom: 2px solid var(--vibe-ring);
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-text.vibe-input-has-error,
-.vibe-input-wrapper.vibe-input-wrapper-text:has(::deep .vibe-input[aria-invalid="true"]) {
-    border-bottom-color: var(--vibe-destructive);
-}
-
-::deep .vibe-input.vibe-input-text {
-    padding: 0.5rem 0;
-}
-
-::deep .vibe-input-label.vibe-input-label-text {
+.vibe-input-icon-leading {
     left: 0;
-    top: 0.5rem;
 }
 
-/* ==================== FILLED VARIANT (Muted Background) ==================== */
-.vibe-input-wrapper.vibe-input-wrapper-filled {
-    background-color: var(--vibe-muted);
-    border-radius: var(--vibe-radius-sm) var(--vibe-radius-sm) 0 0;
-    border-bottom: 1px solid var(--vibe-input);
+.vibe-input-icon-trailing {
+    right: 0;
 }
 
-.vibe-input-wrapper.vibe-input-wrapper-filled:hover:not(.vibe-input-disabled) {
-    background-color: color-mix(in srgb, var(--vibe-muted) 90%, var(--vibe-foreground));
+.vibe-input-with-leading-icon {
+    padding-left: var(--vibe-input-height);
 }
 
-.vibe-input-wrapper.vibe-input-wrapper-filled.vibe-input-focused {
-    background-color: var(--vibe-muted);
-    border-bottom: 2px solid var(--vibe-ring);
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-filled.vibe-input-has-error,
-.vibe-input-wrapper.vibe-input-wrapper-filled:has(::deep .vibe-input[aria-invalid="true"]) {
-    border-bottom-color: var(--vibe-destructive);
-}
-
-::deep .vibe-input.vibe-input-filled {
-    padding: 1.5rem 0.75rem 0.5rem 0.75rem;
-}
-
-::deep .vibe-input-label.vibe-input-label-filled {
-    left: 0.75rem;
-    top: 1rem;
-}
-
-::deep .vibe-input-label.vibe-input-label-filled.vibe-input-label-floating {
-    transform: translateY(-0.5rem) scale(0.75);
-}
-
-/* ==================== OUTLINED VARIANT (Full Border) ==================== */
-.vibe-input-wrapper.vibe-input-wrapper-outlined {
-    border: 1px solid var(--vibe-input);
-    border-radius: var(--vibe-radius-sm);
-    background-color: var(--vibe-card);
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-outlined:hover:not(.vibe-input-disabled) {
-    border-color: color-mix(in srgb, var(--vibe-input) 70%, var(--vibe-foreground));
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-outlined.vibe-input-focused {
-    border-color: var(--vibe-ring);
-    box-shadow: 0 0 0 2px var(--vibe-background), 0 0 0 4px var(--vibe-ring);
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-outlined.vibe-input-has-error,
-.vibe-input-wrapper.vibe-input-wrapper-outlined:has(::deep .vibe-input[aria-invalid="true"]) {
-    border-color: var(--vibe-destructive);
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-outlined.vibe-input-has-error.vibe-input-focused,
-.vibe-input-wrapper.vibe-input-wrapper-outlined.vibe-input-focused:has(::deep .vibe-input[aria-invalid="true"]) {
-    border-color: var(--vibe-destructive);
-    box-shadow: 0 0 0 2px var(--vibe-background), 0 0 0 4px var(--vibe-destructive);
-}
-
-::deep .vibe-input.vibe-input-outlined {
-    padding: 0.75rem;
-}
-
-::deep .vibe-input-label.vibe-input-label-outlined {
-    left: 0.75rem;
-    top: 0.75rem;
-    background-color: var(--vibe-card);
-    padding: 0 0.25rem;
-}
-
-::deep .vibe-input-label.vibe-input-label-outlined.vibe-input-label-floating {
-    transform: translateY(-1.75rem) scale(0.75);
-}
-
-/* ==================== SIZE VARIANTS ==================== */
-
-/* Small Size */
-.vibe-input-wrapper.vibe-input-wrapper-small ::deep .vibe-input.vibe-input-text {
-    padding: 0.375rem 0;
-    font-size: 0.875rem;
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-small ::deep .vibe-input.vibe-input-filled {
-    padding: 1.25rem 0.625rem 0.375rem 0.625rem;
-    font-size: 0.875rem;
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-small ::deep .vibe-input.vibe-input-outlined {
-    padding: 0.625rem;
-    font-size: 0.875rem;
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-small ::deep .vibe-input-label {
-    font-size: 0.875rem;
-}
-
-/* Medium Size (Default) */
-.vibe-input-wrapper.vibe-input-wrapper-medium ::deep .vibe-input.vibe-input-text {
-    padding: 0.5rem 0;
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-medium ::deep .vibe-input.vibe-input-filled {
-    padding: 1.5rem 0.75rem 0.5rem 0.75rem;
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-medium ::deep .vibe-input.vibe-input-outlined {
-    padding: 0.75rem;
-}
-
-/* Large Size */
-.vibe-input-wrapper.vibe-input-wrapper-large ::deep .vibe-input.vibe-input-text {
-    padding: 0.625rem 0;
-    font-size: 1.125rem;
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-large ::deep .vibe-input.vibe-input-filled {
-    padding: 1.75rem 1rem 0.625rem 1rem;
-    font-size: 1.125rem;
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-large ::deep .vibe-input.vibe-input-outlined {
-    padding: 1rem;
-    font-size: 1.125rem;
-}
-
-.vibe-input-wrapper.vibe-input-wrapper-large ::deep .vibe-input-label {
-    font-size: 1.125rem;
+.vibe-input-with-trailing-icon {
+    padding-right: var(--vibe-input-height);
 }
 
 /* ==================== Error and Helper Text ==================== */
-::deep .vibe-input-error {
+.vibe-input-error {
     margin-top: 0.25rem;
     font-size: 0.875rem;
     color: var(--vibe-destructive-text);
 }
 
-::deep .vibe-input-helper {
+.vibe-input-helper {
     margin-top: 0.25rem;
     font-size: 0.875rem;
     color: var(--vibe-muted-foreground);
-}
-
-/* ==================== Icons ==================== */
-::deep .vibe-input-icon {
-    display: flex;
-    align-items: center;
-    color: var(--vibe-muted-foreground);
-}
-
-::deep .vibe-input-icon-leading {
-    margin-right: 0.5rem;
-}
-
-::deep .vibe-input-icon-trailing {
-    margin-left: 0.5rem;
-}
-
-/* ==================== With Icons Adjustments ==================== */
-::deep .vibe-input.vibe-input-with-leading-icon {
-    padding-left: 2.5rem;
-}
-
-::deep .vibe-input.vibe-input-with-trailing-icon {
-    padding-right: 2.5rem;
-}
-
-/* Label adjustments for inputs with leading icons */
-.vibe-input-wrapper:has(.vibe-input-with-leading-icon) ::deep .vibe-input-label.vibe-input-label-text {
-    left: 2rem;
-}
-
-.vibe-input-wrapper:has(.vibe-input-with-leading-icon) ::deep .vibe-input-label.vibe-input-label-filled {
-    left: 2.25rem;
-}
-
-.vibe-input-wrapper:has(.vibe-input-with-leading-icon) ::deep .vibe-input-label.vibe-input-label-outlined {
-    left: 2.25rem;
 }

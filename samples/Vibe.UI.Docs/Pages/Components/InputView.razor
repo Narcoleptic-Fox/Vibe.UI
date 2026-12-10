@@ -14,7 +14,7 @@
         </div>
         <h1 class="vibe-text-3xl vibe-font-bold vibe-text-foreground vibe-mb-3">Input</h1>
         <p class="vibe-text-lg vibe-text-muted-foreground">
-            A text input field for user text entry with multiple variants and features.
+            A text input field with a label, icons, helper text and typed values.
         </p>
     </header>
 
@@ -23,9 +23,9 @@
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Preview</h2>
         <div class="vibe-p-6 vibe-rounded-xl vibe-border vibe-border-border vibe-bg-card vibe-space-y-6">
             <div class="vibe-space-y-3">
-                <Input TValue="string" Label="Username" Placeholder="Enter your username" Variant="InputVariant.Outlined" />
-                <Input TValue="string" Label="Email" Type="email" Placeholder="you@example.com" Variant="InputVariant.Outlined" HelperText="We'll never share your email" />
-                <Input TValue="string" Label="Search" Placeholder="Search..." LeadingIcon="🔍" Size="ComponentSize.Small" Variant="InputVariant.Outlined" />
+                <Input TValue="string" Label="Username" Placeholder="Enter your username" />
+                <Input TValue="string" Label="Email" Type="email" Placeholder="you@example.com" HelperText="We'll never share your email" />
+                <Input TValue="string" Label="Search" Placeholder="Search..." LeadingIcon="🔍" Size="ComponentSize.Small" />
             </div>
         </div>
     </section>
@@ -34,20 +34,6 @@
     <section class="vibe-mb-12">
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-6">Examples</h2>
 
-        <!-- Variants -->
-        <div class="vibe-mb-8">
-            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Variants</h3>
-            <p class="vibe-text-muted-foreground vibe-mb-4">
-                Choose from three visual styles: text (underline only), filled (muted background), or outlined (full border).
-            </p>
-            <div class="vibe-space-y-3 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
-                <Input TValue="string" Label="Text Variant" Placeholder="Underline only" Variant="InputVariant.Text" />
-                <Input TValue="string" Label="Filled Variant" Placeholder="Muted background" Variant="InputVariant.Filled" />
-                <Input TValue="string" Label="Outlined Variant" Placeholder="Full vibe-border" Variant="InputVariant.Outlined" />
-            </div>
-            <CodeBlock Code="@VariantsCode" Language="razor" />
-        </div>
-
         <!-- Input Types -->
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Input Types</h3>
@@ -55,10 +41,10 @@
                 Support for all standard HTML input types for different data formats.
             </p>
             <div class="vibe-space-y-3 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
-                <Input TValue="string" Label="Text" Type="text" Placeholder="Text input" Variant="InputVariant.Outlined" />
-                <Input TValue="string" Label="Email" Type="email" Placeholder="Email input" Variant="InputVariant.Outlined" />
-                <Input TValue="string" Label="Password" Type="password" Placeholder="Password" Variant="InputVariant.Outlined" />
-                <Input TValue="string" Label="Number" Type="number" Placeholder="Number input" Variant="InputVariant.Outlined" />
+                <Input TValue="string" Label="Text" Type="text" Placeholder="Text input" />
+                <Input TValue="string" Label="Email" Type="email" Placeholder="Email input" />
+                <Input TValue="string" Label="Password" Type="password" Placeholder="Password" />
+                <Input TValue="string" Label="Number" Type="number" Placeholder="Number input" />
             </div>
             <CodeBlock Code="@TypesCode" Language="razor" />
         </div>
@@ -67,12 +53,18 @@
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Sizes</h3>
             <p class="vibe-text-muted-foreground vibe-mb-4">
-                Available in three sizes to fit different layouts and use cases.
+                Small, medium and large boxes are 32, 40 and 48 pixels high, the same as a <code>Button</code> of that size.
             </p>
             <div class="vibe-space-y-3 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
-                <Input TValue="string" Label="Small" Size="ComponentSize.Small" Placeholder="Small input" Variant="InputVariant.Outlined" />
-                <Input TValue="string" Label="Medium" Size="ComponentSize.Medium" Placeholder="Medium input" Variant="InputVariant.Outlined" />
-                <Input TValue="string" Label="Large" Size="ComponentSize.Large" Placeholder="Large input" Variant="InputVariant.Outlined" />
+                <div data-testid="input-size-small">
+                    <Input TValue="string" Label="Small" Size="ComponentSize.Small" Placeholder="Small input" />
+                </div>
+                <div data-testid="input-size-medium">
+                    <Input TValue="string" Label="Medium" Size="ComponentSize.Medium" Placeholder="Medium input" />
+                </div>
+                <div data-testid="input-size-large">
+                    <Input TValue="string" Label="Large" Size="ComponentSize.Large" Placeholder="Large input" />
+                </div>
             </div>
             <CodeBlock Code="@SizesCode" Language="razor" />
         </div>
@@ -84,9 +76,9 @@
                 Add leading or trailing icons to provide visual context for the input field.
             </p>
             <div class="vibe-space-y-3 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
-                <Input TValue="string" Label="Search" Placeholder="Search..." LeadingIcon="🔍" Variant="InputVariant.Outlined" />
-                <Input TValue="string" Label="Password" Type="password" Placeholder="Password" LeadingIcon="🔒" Variant="InputVariant.Filled" />
-                <Input TValue="string" Label="Email" Placeholder="you@example.com" TrailingIcon="✉️" Variant="InputVariant.Text" />
+                <Input TValue="string" Label="Search" Placeholder="Search..." LeadingIcon="🔍" />
+                <Input TValue="string" Label="Password" Type="password" Placeholder="Password" LeadingIcon="🔒" />
+                <Input TValue="string" Label="Email" Placeholder="you@example.com" TrailingIcon="✉️" />
             </div>
             <CodeBlock Code="@IconsCode" Language="razor" />
         </div>
@@ -98,8 +90,8 @@
                 Display helper text or error messages to guide user input.
             </p>
             <div class="vibe-space-y-3 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
-                <Input TValue="string" Label="Email" Type="email" Variant="InputVariant.Outlined" HelperText="Enter a valid email address" />
-                <Input TValue="string" Label="Username" ErrorMessage="Username is required" Variant="InputVariant.Outlined" />
+                <Input TValue="string" Label="Email" Type="email" HelperText="Enter a valid email address" />
+                <Input TValue="string" Label="Username" ErrorMessage="Username is required" />
             </div>
             <CodeBlock Code="@ValidationCode" Language="razor" />
         </div>
@@ -111,8 +103,8 @@
                 Prevent user interaction with disabled state or allow reading with readonly state.
             </p>
             <div class="vibe-space-y-3 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
-                <Input TValue="string" Label="Disabled" Placeholder="Disabled input" Disabled="true" Variant="InputVariant.Outlined" />
-                <Input Label="Read-only" Value="@("Read-only value")" ReadOnly="true" Variant="InputVariant.Filled" />
+                <Input TValue="string" Label="Disabled" Placeholder="Disabled input" Disabled="true" />
+                <Input Label="Read-only" Value="@("Read-only value")" ReadOnly="true" />
             </div>
             <CodeBlock Code="@DisabledCode" Language="razor" />
         </div>
@@ -196,19 +188,13 @@
                             <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Label</td>
                             <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="string" /></td>
                             <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">null</td>
-                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Label text</td>
-                        </tr>
-                        <tr>
-                            <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Variant</td>
-                            <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="InputVariant" /></td>
-                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Outlined</td>
-                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Visual style variant</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Label shown above the box</td>
                         </tr>
                         <tr>
                             <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Size</td>
                             <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="ComponentSize" /></td>
                             <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Medium</td>
-                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Size of the input</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Small, Medium or Large: 32, 40 or 48 pixels high</td>
                         </tr>
                         <tr>
                             <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Disabled</td>
@@ -357,24 +343,22 @@
 </div>
 
 @code {
-    private string VariantsCode => @"<!-- Text variant: Bottom vibe-border only --> <Input TValue=""string"" Label=""Username"" Placeholder=""Enter your username"" Variant=""InputVariant.Text""/> <!-- Filled variant: Muted background with vibe-rounded top corners --> <Input TValue=""string"" Label=""Email"" Placeholder=""you@example.com"" Variant=""InputVariant.Filled""/> <!-- Outlined variant: Full vibe-border (default) --> <Input TValue=""string"" Label=""Password"" Placeholder=""Enter password"" Variant=""InputVariant.Outlined"" />";
+    private string TypesCode => @"<Input TValue=""string"" Label=""Text"" Type=""text"" Placeholder=""Text input"" />
+<Input TValue=""string"" Label=""Email"" Type=""email"" Placeholder=""Email input"" />
+<Input TValue=""string"" Label=""Password"" Type=""password"" Placeholder=""Password"" />
+<Input TValue=""string"" Label=""Number"" Type=""number"" Placeholder=""Number input"" />
+<Input TValue=""string"" Label=""Search"" Type=""search"" Placeholder=""Search..."" />";
 
-    private string TypesCode => @"<Input TValue=""string"" Label=""Text"" Type=""text"" Placeholder=""Text input"" Variant=""InputVariant.Outlined"" />
-<Input TValue=""string"" Label=""Email"" Type=""email"" Placeholder=""Email input"" Variant=""InputVariant.Outlined"" />
-<Input TValue=""string"" Label=""Password"" Type=""password"" Placeholder=""Password"" Variant=""InputVariant.Outlined"" />
-<Input TValue=""string"" Label=""Number"" Type=""number"" Placeholder=""Number input"" Variant=""InputVariant.Outlined"" />
-<Input TValue=""string"" Label=""Search"" Type=""search"" Placeholder=""Search..."" Variant=""InputVariant.Outlined"" />";
+    private string SizesCode => @"<Input TValue=""string"" Label=""Small"" Size=""ComponentSize.Small"" Placeholder=""Small input"" />
+<Input TValue=""string"" Label=""Medium"" Size=""ComponentSize.Medium"" Placeholder=""Medium input"" />
+<Input TValue=""string"" Label=""Large"" Size=""ComponentSize.Large"" Placeholder=""Large input"" />";
 
-    private string SizesCode => @"<Input TValue=""string"" Label=""Small"" Size=""ComponentSize.Small"" Placeholder=""Small input"" Variant=""InputVariant.Outlined"" />
-<Input TValue=""string"" Label=""Medium"" Size=""ComponentSize.Medium"" Placeholder=""Medium input"" Variant=""InputVariant.Outlined"" />
-<Input TValue=""string"" Label=""Large"" Size=""ComponentSize.Large"" Placeholder=""Large input"" Variant=""InputVariant.Outlined"" />";
+    private string IconsCode => @"<Input TValue=""string"" Label=""Search"" Placeholder=""Search..."" LeadingIcon=""🔍"" />
+<Input TValue=""string"" Label=""Password"" Type=""password"" Placeholder=""Password"" LeadingIcon=""🔒"" />
+<Input TValue=""string"" Label=""Email"" Placeholder=""you@example.com"" TrailingIcon=""✉️"" />";
 
-    private string IconsCode => @"<Input TValue=""string"" Label=""Search"" Placeholder=""Search..."" LeadingIcon=""🔍"" Variant=""InputVariant.Outlined"" />
-<Input TValue=""string"" Label=""Password"" Type=""password"" Placeholder=""Password"" LeadingIcon=""🔒"" Variant=""InputVariant.Filled"" />
-<Input TValue=""string"" Label=""Email"" Placeholder=""you@example.com"" TrailingIcon=""✉️"" Variant=""InputVariant.Text"" />";
-
-    private string ValidationCode => @"<Input TValue=""string"" Label=""Email"" Type=""email"" Variant=""InputVariant.Outlined"" HelperText=""Enter a valid email address"" />
-<Input TValue=""string"" Label=""Username"" ErrorMessage=""Username is required"" Variant=""InputVariant.Outlined"" />";
+    private string ValidationCode => @"<Input TValue=""string"" Label=""Email"" Type=""email"" HelperText=""Enter a valid email address"" />
+<Input TValue=""string"" Label=""Username"" ErrorMessage=""Username is required"" />";
 
     private int quantity = 3;
     private decimal price = 19.5m;
@@ -399,8 +383,8 @@
     private DateOnly? shipped;      // cleared box = null
 }";
 
-    private string DisabledCode => @"<Input TValue=""string"" Label=""Disabled"" Placeholder=""Disabled input"" Disabled=""true"" Variant=""InputVariant.Outlined"" />
-<Input Label=""Read-only"" Value=""@(""Read-only value"")"" ReadOnly=""true"" Variant=""InputVariant.Filled"" />";
+    private string DisabledCode => @"<Input TValue=""string"" Label=""Disabled"" Placeholder=""Disabled input"" Disabled=""true"" />
+<Input Label=""Read-only"" Value=""@(""Read-only value"")"" ReadOnly=""true"" />";
 }
 
 

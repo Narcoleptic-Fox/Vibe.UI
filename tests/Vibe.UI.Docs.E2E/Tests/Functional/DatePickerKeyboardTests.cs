@@ -97,7 +97,7 @@ public class DatePickerKeyboardTests : E2ETestBase
 
         // Sizes: the date boxes take Input's own heights, and the clear button is a 24px target
         // in a lane beside the end box, not on top of its text.
-        foreach (var (size, height) in new[] { ("small", 43), ("medium", 50), ("large", 61) })
+        foreach (var (size, height) in new[] { ("small", 32), ("medium", 40), ("large", 48) })
         {
             var sized = Page.GetByTestId($"daterange-size-{size}");
             var box = await sized.Locator(".vibe-input-wrapper").First.BoundingBoxAsync();
