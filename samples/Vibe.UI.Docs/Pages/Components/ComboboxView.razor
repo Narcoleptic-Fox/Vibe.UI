@@ -82,6 +82,27 @@
             <CodeBlock Code="@EnumCode" Language="razor" />
         </div>
 
+        <div class="vibe-mb-10">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Sizes</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-4">
+                Small, medium and large boxes are 32, 40 and 48 pixels high, the same as an <code>Input</code> or a <code>Button</code> of that size.
+            </p>
+            <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4">
+                <div class="vibe-max-w-md vibe-space-y-4">
+                    <div data-testid="combobox-size-small">
+                        <Combobox Options="frameworks" Size="ComponentSize.Small" AriaLabel="Small framework" Placeholder="Small combobox" @bind-Value="sizedFramework" />
+                    </div>
+                    <div data-testid="combobox-size-medium">
+                        <Combobox Options="frameworks" Size="ComponentSize.Medium" AriaLabel="Medium framework" Placeholder="Medium combobox" @bind-Value="sizedFramework" />
+                    </div>
+                    <div data-testid="combobox-size-large">
+                        <Combobox Options="frameworks" Size="ComponentSize.Large" AriaLabel="Large framework" Placeholder="Large combobox" @bind-Value="sizedFramework" />
+                    </div>
+                </div>
+            </div>
+            <CodeBlock Code="@SizesCode" Language="razor" />
+        </div>
+
         <div>
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Free text and clearing</h3>
             <p class="vibe-text-muted-foreground vibe-mb-3">
@@ -204,6 +225,7 @@
     }
 
     private string? framework;
+    private string? sizedFramework;
     private Guid? ownerId;
     private TaskState? state;
     private int pageSize = 25;
@@ -254,6 +276,7 @@
         ("HelperText", "string?", "null", "Help shown under the box when there is no error, linked with aria-describedby"),
         ("ErrorMessage", "string?", "null", "Error shown under the box; marks it invalid"),
         ("EmptyText", "string", "\"No results found.\"", "Shown in the list when nothing matches"),
+        ("Size", "ComponentSize", "Medium", "Small, Medium or Large: 32, 40 or 48 pixels high"),
         ("Disabled", "bool", "false", "Disable the combobox"),
         ("ReadOnly", "bool", "false", "Show the value without allowing changes"),
         ("Required", "bool", "false", "Mark the value as required"),
@@ -306,6 +329,10 @@
                 .ToList();
         }
         """;
+
+    private string SizesCode => @"<Combobox Size=""ComponentSize.Small"" Options=""frameworks"" @bind-Value=""framework"" />
+<Combobox Size=""ComponentSize.Medium"" Options=""frameworks"" @bind-Value=""framework"" />
+<Combobox Size=""ComponentSize.Large"" Options=""frameworks"" @bind-Value=""framework"" />";
 
     private const string EnumCode = """
         <label for="state">State</label>
