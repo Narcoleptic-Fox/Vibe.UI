@@ -94,6 +94,55 @@ public class DatePickerKeyboardTests : E2ETestBase
             "elementId => document.activeElement?.id === elementId",
             endInputId);
         await Assertions.Expect(endInput).ToBeFocusedAsync();
+
+        // Sizes: the date boxes take Input's own heights, and the clear button is a 24px target
+        // in a lane beside the end box, not on top of its text.
+        foreach (var (size, height) in new[] { ("small", 43), ("medium", 50), ("large", 61) })
+        {
+            var sized = Page.GetByTestId($"daterange-size-{size}");
+            var box = await sized.Locator(".vibe-input-wrapper").First.BoundingBoxAsync();
+            box.ShouldNotBeNull();
+            ((double)box.Height).ShouldBe(height, 0.5, $"{size} date box height");
+
+            var endBox = await sized.Locator(".vibe-input-wrapper").Nth(1).BoundingBoxAsync();
+            var clearBox = await sized
+                .GetByRole(AriaRole.Button, new() { Name = "Clear date range", Exact = true })
+                .BoundingBoxAsync();
+            endBox.ShouldNotBeNull();
+            clearBox.ShouldNotBeNull();
+            clearBox.Width.ShouldBeGreaterThanOrEqualTo(23.5f, $"{size} clear button width");
+            clearBox.Height.ShouldBeGreaterThanOrEqualTo(23.5f, $"{size} clear button height");
+            clearBox.X.ShouldBeGreaterThanOrEqualTo(endBox.X + endBox.Width, $"{size} clear button left edge");
+        }
+
+        // A range the page sets is shown and is not reported back.
+        var clearable = Page.GetByTestId("daterange-clearable");
+        var readout = Page.Locator("#daterange-clearable-value");
+        await Assertions
+            .Expect(readout)
+            .ToHaveTextAsync("Range: 2024-06-03 to 2024-06-14. Reported 0 time(s).");
+        await clearable
+            .GetByRole(AriaRole.Button, new() { Name = "Set from the page", Exact = true })
+            .ClickAsync();
+        await Assertions
+            .Expect(readout)
+            .ToHaveTextAsync("Range: 2024-07-01 to 2024-07-31. Reported 0 time(s).");
+        var clearableStart = clearable.Locator(".daterange-inputs input").Nth(0);
+        (await clearableStart.InputValueAsync()).ShouldContain("07");
+
+        // Clear: both dates go to nothing, reported once, and focus lands on the start box.
+        await clearable
+            .GetByRole(AriaRole.Button, new() { Name = "Clear date range", Exact = true })
+            .ClickAsync();
+        await Assertions
+            .Expect(readout)
+            .ToHaveTextAsync("Range: none to none. Reported 1 time(s).");
+        await Assertions.Expect(clearableStart).ToHaveValueAsync(string.Empty);
+        await Assertions.Expect(clearableStart).ToBeFocusedAsync();
+        await Assertions
+            .Expect(clearable.GetByRole(AriaRole.Button, new() { Name = "Clear date range", Exact = true }))
+            .ToHaveCountAsync(0);
+        await Assertions.Expect(clearable.Locator(".daterange-popup")).ToHaveCountAsync(0);
     }
 
     [Theory]
