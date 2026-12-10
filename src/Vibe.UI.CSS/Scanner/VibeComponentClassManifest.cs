@@ -30,7 +30,6 @@ internal static class VibeComponentClassManifest
             "vibe-image-cropper-empty",
             "vibe-image-cropper-with-image",
             "vibe-input-error-state",
-            "vibe-input-has-value",
             "vibe-kanban-disabled",
             "vibe-kanban-readonly",
             "vibe-menu-open",

@@ -123,18 +123,6 @@ public class InputTests : TestBase
     }
 
     [Fact]
-    public void Input_Applies_Variant_Class()
-    {
-        // Act
-        IRenderedComponent<Input<string>> cut = Render<Input<string>>(parameters => parameters
-            .Add(p => p.Variant, InputVariant.Filled));
-
-        // Assert
-        AngleSharp.Dom.IElement input = cut.Find("input");
-        input.ClassList.ShouldContain("vibe-input-filled");
-    }
-
-    [Fact]
     public void Input_InvokesValueChanged_OnChange()
     {
         // Arrange
@@ -411,6 +399,30 @@ public class InputTests : TestBase
         cut.FindAll(".vibe-input-label").ShouldBeEmpty();
     }
 
+    [Fact]
+    public void Input_WithLabel_RendersItBeforeTheBox()
+    {
+        // Act
+        IRenderedComponent<Input<string>> cut = Render<Input<string>>(parameters => parameters
+            .Add(p => p.Label, "Username"));
+
+        // Assert
+        cut.Find(".vibe-input-label").NextElementSibling!.ClassList.ShouldContain("vibe-input-wrapper");
+        cut.FindAll(".vibe-input-wrapper label").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Input_WithLabelAndPlaceholder_RendersThePlaceholderWithoutFocus()
+    {
+        // Act
+        IRenderedComponent<Input<string>> cut = Render<Input<string>>(parameters => parameters
+            .Add(p => p.Label, "Username")
+            .Add(p => p.Placeholder, "Enter username"));
+
+        // Assert
+        cut.Find("input").GetAttribute("placeholder").ShouldBe("Enter username");
+    }
+
     // === Size Variants ===
 
     [Theory]
@@ -422,22 +434,6 @@ public class InputTests : TestBase
         // Act
         IRenderedComponent<Input<string>> cut = Render<Input<string>>(parameters => parameters
             .Add(p => p.Size, size));
-
-        // Assert
-        cut.Find("input").ClassList.ShouldContain($"vibe-input-{expectedClass}");
-    }
-
-    // === Variant Styles ===
-
-    [Theory]
-    [InlineData(InputVariant.Outlined, "outlined")]
-    [InlineData(InputVariant.Filled, "filled")]
-    [InlineData(InputVariant.Text, "text")]
-    public void Input_WithVariant_AppliesCorrectClass(InputVariant variant, string expectedClass)
-    {
-        // Act
-        IRenderedComponent<Input<string>> cut = Render<Input<string>>(parameters => parameters
-            .Add(p => p.Variant, variant));
 
         // Assert
         cut.Find("input").ClassList.ShouldContain($"vibe-input-{expectedClass}");
@@ -663,16 +659,14 @@ public class InputTests : TestBase
     }
 
     [Fact]
-    public void Input_WithInvalidVariantAndSize_FallsBackToDefaults()
+    public void Input_WithInvalidSize_FallsBackToMedium()
     {
         // Act
         IRenderedComponent<Input<string>> cut = Render<Input<string>>(parameters => parameters
-            .Add(p => p.Variant, (InputVariant)999)
             .Add(p => p.Size, (ComponentSize)999));
 
         // Assert
         AngleSharp.Dom.IElement input = cut.Find("input");
-        input.ClassList.ShouldContain("vibe-input-outlined");
         input.ClassList.ShouldContain("vibe-input-medium");
         input.ClassList.ShouldNotContain("vibe-input-999");
         cut.Find(".vibe-input-wrapper").ClassList.ShouldContain("vibe-input-wrapper-medium");
