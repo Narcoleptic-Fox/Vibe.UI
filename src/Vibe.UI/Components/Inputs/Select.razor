@@ -7,9 +7,14 @@
 @inherits Vibe.UI.Base.VibeComponent
 
 <div class="@CombinedClass">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="vibe-select-label" for="@ElementId">@Label</label>
+    }
+
     <div class="vibe-select-wrapper">
         <select id="@ElementId" class="vibe-select-input" value="@currentValue" disabled="@Disabled" @attributes="GetSelectAttributes()"
-            @onchange="OnChangeHandler" @onfocus="OnFocus" @onblur="OnBlur" @onclick:stopPropagation>
+            @onchange="OnChangeHandler" @onclick:stopPropagation>
             @if (IsClearable)
             {
                 @* The empty option is how a nullable value returns to "nothing selected". *@
@@ -32,11 +37,6 @@
                 }
             }
         </select>
-
-        @if (!string.IsNullOrEmpty(Label))
-        {
-            <label class="@GetLabelClass()" for="@ElementId">@Label</label>
-        }
 
         <Icon Name="chevron-down" Size="16" CssClass="vibe-select-icon" />
     </div>
@@ -64,7 +64,6 @@
     public void Dispose() => formField.Dispose();
 
     private readonly string _id = Guid.NewGuid().ToString();
-    private bool isFocused = false;
     private string currentValue = string.Empty;
 
     [CascadingParameter]
@@ -77,7 +76,7 @@
     public string? Id { get; set; }
 
     /// <summary>
-    /// Gets or sets the label text
+    /// Gets or sets the label shown above the box
     /// </summary>
     [Parameter]
     public string? Label { get; set; }
@@ -93,6 +92,13 @@
     /// </summary>
     [Parameter]
     public string? HelperText { get; set; }
+
+    /// <summary>
+    /// Gets or sets the size of the select. Defaults to <see cref="ComponentSize.Medium"/>;
+    /// <see cref="ComponentSize.Small"/> is the compact size for dense layouts such as filter rows.
+    /// </summary>
+    [Parameter]
+    public ComponentSize Size { get; set; } = ComponentSize.Medium;
 
     /// <summary>
     /// Gets or sets whether the select is disabled
@@ -165,43 +171,17 @@
 
         // The same converter InputSelect uses, in the invariant culture so "1.5" round-trips.
         currentValue = BindConverter.FormatValue(Value, CultureInfo.InvariantCulture)?.ToString() ?? string.Empty;
-
-        if (Disabled)
-        {
-            isFocused = false;
-        }
     }
+
+    private ComponentSize EffectiveSize => Enum.IsDefined(typeof(ComponentSize), Size) ? Size : ComponentSize.Medium;
 
     private string GetContainerClass()
         => new ClassBuilder()
             .Add("vibe-select")
+            .AddVariant("vibe-select", EffectiveSize)
             .AddIf("vibe-select-disabled", Disabled)
             .AddIf("vibe-select-error", FieldContext?.IsInvalid == true)
             .Build();
-
-    private string GetLabelClass()
-    {
-        var classes = new List<string> { "vibe-select-label" };
-
-        // Label should float when focused or when there's a selected value (not placeholder)
-        if (isFocused)
-            classes.Add("vibe-select-label-floating");
-
-        return string.Join(" ", classes);
-    }
-
-    private void OnFocus(FocusEventArgs e)
-    {
-        if (!Disabled)
-        {
-            isFocused = true;
-        }
-    }
-
-    private void OnBlur(FocusEventArgs e)
-    {
-        isFocused = false;
-    }
 
     private async Task OnChangeHandler(ChangeEventArgs args)
     {

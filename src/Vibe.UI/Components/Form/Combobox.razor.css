@@ -6,10 +6,25 @@
    BASE CONTAINER
    ---------------------------------------- */
 
+/* Each size repeats its height as a fallback for a project whose vibe-base.css is older than the
+   height tokens. */
 .vibe-combobox {
+    --vibe-combobox-height: var(--vibe-control-height-md, 2.5rem);
+    --vibe-combobox-padding: 0.75rem;
+
     position: relative;
     width: 100%;
     font-family: var(--vibe-font);
+}
+
+.vibe-combobox-small {
+    --vibe-combobox-height: var(--vibe-control-height-sm, 2rem);
+    --vibe-combobox-padding: 0.5rem;
+}
+
+.vibe-combobox-large {
+    --vibe-combobox-height: var(--vibe-control-height-lg, 3rem);
+    --vibe-combobox-padding: 1rem;
 }
 
 /* ----------------------------------------
@@ -20,7 +35,9 @@
     position: relative;
     display: flex;
     align-items: center;
+    box-sizing: border-box;
     width: 100%;
+    height: var(--vibe-combobox-height);
     border: 1px solid var(--vibe-input);
     border-radius: var(--vibe-radius-sm);
     background-color: var(--vibe-card);
@@ -42,11 +59,13 @@
    SEARCH INPUT
    ---------------------------------------- */
 
+/* 16px text on a phone, because iOS zooms the page when a smaller control takes focus. */
 .combobox-input {
     flex: 1;
+    box-sizing: border-box;
     width: 100%;
-    padding: 0.75rem;
-    padding-right: 2.5rem;
+    height: 100%;
+    padding: 0 2.5rem 0 var(--vibe-combobox-padding);
     border: none;
     background: transparent;
     color: var(--vibe-foreground);
@@ -56,6 +75,13 @@
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
+}
+
+@media (min-width: 768px) {
+    .vibe-combobox-small .combobox-input,
+    .vibe-combobox-medium .combobox-input {
+        font-size: 0.875rem;
+    }
 }
 
 .combobox-input::placeholder {

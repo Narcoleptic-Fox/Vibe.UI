@@ -342,4 +342,28 @@ public class ComboboxTests : TestBase
         new() { Label = "Hidden", Value = "hidden", Disabled = true },
         new() { Label = "Gamma", Value = "gamma" }
     ];
+
+    // === Size ===
+
+    [Fact]
+    public void Combobox_WithNoSize_IsMedium()
+    {
+        var cut = Render<Combobox<string>>();
+
+        cut.Find(".vibe-combobox").ClassList.ShouldContain("vibe-combobox-medium");
+    }
+
+    [Theory]
+    [InlineData(ComponentSize.Small, "small")]
+    [InlineData(ComponentSize.Medium, "medium")]
+    [InlineData(ComponentSize.Large, "large")]
+    [InlineData((ComponentSize)999, "medium")]
+    public void Combobox_WithSize_AppliesItsClass(ComponentSize size, string expectedClass)
+    {
+        var cut = Render<Combobox<string>>(parameters => parameters
+            .Add(p => p.Size, size));
+
+        cut.Find(".vibe-combobox").ClassList.Where(name => name.StartsWith("vibe-combobox-"))
+            .ShouldBe([$"vibe-combobox-{expectedClass}"]);
+    }
 }
