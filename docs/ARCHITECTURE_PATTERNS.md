@@ -500,27 +500,6 @@ public enum AlertVariant
 <Alert Variant="AlertVariant.Warning">This action cannot be undone</Alert>
 ```
 
-#### InputVariant
-
-Defines visual style variants for input components.
-
-```csharp
-namespace Vibe.UI.Enums;
-
-public enum InputVariant
-{
-    Text,     // Minimal with bottom border
-    Filled,   // Filled background
-    Outlined  // Visible border
-}
-```
-
-**Usage:**
-```csharp
-<Input TValue="string" Variant="InputVariant.Outlined" />
-<Input TValue="string" Variant="InputVariant.Filled" />
-```
-
 #### CardVariant
 
 Defines visual style variants for card components.
