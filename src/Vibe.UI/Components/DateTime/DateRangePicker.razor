@@ -256,6 +256,9 @@
     private DateTime? _focusedDate;
     private DateTime? _previousStartDate;
     private DateTime? _previousEndDate;
+    private DateTime? _appliedStartDate;
+    private DateTime? _appliedEndDate;
+    private bool _hasAppliedRange;
     private string? _pendingFocusElementId;
     private string? _restoreFocusElementId;
 
@@ -346,7 +349,17 @@
 
     private ComponentSize EffectiveSize => Enum.IsDefined(typeof(ComponentSize), Size) ? Size : ComponentSize.Medium;
 
-    private bool ShowClear => Clearable && (StartDate.HasValue || EndDate.HasValue);
+    // The range shown. A date with a binding callback attached belongs to the parent: it is shown
+    // as the parent last passed it, so a parent that refuses or adjusts a change is believed. A
+    // date nobody is bound to has no one to pass it back, so the range applied here is shown
+    // until the parent sets one.
+    private DateTime? CurrentStartDate =>
+        _hasAppliedRange && !StartDateChanged.HasDelegate ? _appliedStartDate : StartDate;
+
+    private DateTime? CurrentEndDate =>
+        _hasAppliedRange && !EndDateChanged.HasDelegate ? _appliedEndDate : EndDate;
+
+    private bool ShowClear => Clearable && (CurrentStartDate.HasValue || CurrentEndDate.HasValue);
 
     private bool IsOpen { get; set; }
     private int CurrentStartMonth { get; set; }
@@ -367,8 +380,8 @@
 
     private bool IsPreviousMonthDisabled => !CanShiftPairedCalendars(-1);
     private bool IsNextMonthDisabled => !CanShiftPairedCalendars(1);
-    private string FormattedStartDate => StartDate.HasValue ? StartDate.Value.ToString(Format, CultureInfo.CurrentCulture) : string.Empty;
-    private string FormattedEndDate => EndDate.HasValue ? EndDate.Value.ToString(Format, CultureInfo.CurrentCulture) : string.Empty;
+    private string FormattedStartDate => CurrentStartDate?.ToString(Format, CultureInfo.CurrentCulture) ?? string.Empty;
+    private string FormattedEndDate => CurrentEndDate?.ToString(Format, CultureInfo.CurrentCulture) ?? string.Empty;
     private string[] DayNames => GetDayNames();
     private List<List<CalendarDay>> StartCalendarDays => GenerateCalendar(CurrentStartYear, CurrentStartMonth);
     private List<List<CalendarDay>> EndCalendarDays => GenerateCalendar(CurrentEndYear, CurrentEndMonth);
@@ -378,8 +391,8 @@
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        TempStartDate = StartDate;
-        TempEndDate = EndDate;
+        TempStartDate = CurrentStartDate;
+        TempEndDate = CurrentEndDate;
         InitializeCalendars();
         _previousStartDate = StartDate;
         _previousEndDate = EndDate;
@@ -390,10 +403,16 @@
         base.OnParametersSet();
 
         var parametersChanged = StartDate != _previousStartDate || EndDate != _previousEndDate;
+        if (parametersChanged)
+        {
+            // The parent has set a range of its own, which replaces one applied here unheard.
+            _hasAppliedRange = false;
+        }
+
         if (!IsOpen || parametersChanged)
         {
-            TempStartDate = StartDate;
-            TempEndDate = EndDate;
+            TempStartDate = CurrentStartDate;
+            TempEndDate = CurrentEndDate;
         }
 
         if (!IsOpen && parametersChanged)
@@ -408,8 +427,8 @@
     private void InitializeCalendars()
     {
         var today = DateTime.Today;
-        var startView = StartDate ?? today;
-        var endView = EndDate ?? startView.AddMonths(1);
+        var startView = CurrentStartDate ?? today;
+        var endView = CurrentEndDate ?? startView.AddMonths(1);
 
         SetCalendarMonth(startView, true);
         SetCalendarMonth(endView, false);
@@ -434,8 +453,8 @@
     private void OpenCalendar(bool focusStartDate, string restoreFocusElementId)
     {
         _restoreFocusElementId = restoreFocusElementId;
-        TempStartDate = StartDate;
-        TempEndDate = EndDate;
+        TempStartDate = CurrentStartDate;
+        TempEndDate = CurrentEndDate;
         InitializeCalendars();
         StartDateFocused = focusStartDate;
         _focusedDate = GetInitialFocusDate(focusStartDate);
@@ -666,8 +685,10 @@
     // only callback that sees the range whole.
     private async Task CommitRange(DateTime? startDate, DateTime? endDate)
     {
-        StartDate = startDate;
-        EndDate = endDate;
+        // Kept here, not written to the StartDate and EndDate parameters: those are the parent's.
+        _appliedStartDate = startDate;
+        _appliedEndDate = endDate;
+        _hasAppliedRange = true;
 
         await StartDateChanged.InvokeAsync(startDate);
         await EndDateChanged.InvokeAsync(endDate);
@@ -811,8 +832,8 @@
     private DateTime GetInitialFocusDate(bool isStartCalendar)
     {
         var candidate = isStartCalendar
-            ? TempStartDate ?? StartDate ?? DateTime.Today
-            : TempEndDate ?? EndDate ?? TempStartDate ?? StartDate ?? DateTime.Today;
+            ? TempStartDate ?? CurrentStartDate ?? DateTime.Today
+            : TempEndDate ?? CurrentEndDate ?? TempStartDate ?? CurrentStartDate ?? DateTime.Today;
         var minDate = GetEffectiveMinDate();
         var maxDate = GetEffectiveMaxDate();
 

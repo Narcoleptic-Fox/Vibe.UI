@@ -599,6 +599,7 @@ public class DateRangePickerTests : TestBase
     {
         public System.DateTime? Start { get; set; } = new System.DateTime(2024, 6, 1);
         public System.DateTime? End { get; set; } = new System.DateTime(2024, 6, 20);
+        [Microsoft.AspNetCore.Components.Parameter]
         public bool Listen { get; set; } = true;
         public bool Accept { get; set; } = true;
         [Microsoft.AspNetCore.Components.Parameter]
@@ -894,5 +895,166 @@ public class DateRangePickerTests : TestBase
         // Assert
         cut.Find(".vibe-daterange-picker").ClassList.ShouldContain("vibe-daterange-picker-medium");
         cut.FindAll(".vibe-input-wrapper-medium").Count.ShouldBe(2);
+    }
+
+    private static readonly System.DateTime ParentStart = new(2024, 6, 1);
+    private static readonly System.DateTime ParentEnd = new(2024, 6, 20);
+    private static readonly System.DateTime PickedStart = new(2024, 6, 10);
+    private static readonly System.DateTime PickedEnd = new(2024, 6, 15);
+
+    private static string RangeText<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent =>
+        $"{StartText(cut)} to {EndText(cut)}";
+
+    private static string RangeOf(System.DateTime start, System.DateTime end) => $"{Shown(start)} to {Shown(end)}";
+
+    [Fact]
+    public void DateRangePicker_ParentThatAcceptsTheChange_ShowsTheNewRange()
+    {
+        // Arrange
+        var cut = Render<RangeHost>();
+
+        // Act
+        PickAndApply(cut, PickedStart, PickedEnd);
+
+        // Assert
+        cut.Instance.Start.ShouldBe(PickedStart);
+        RangeText(cut).ShouldBe(RangeOf(PickedStart, PickedEnd));
+
+        // Act
+        cut.InvokeAsync(cut.Instance.RerenderAsync);
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(PickedStart, PickedEnd));
+    }
+
+    [Fact]
+    public void DateRangePicker_ParentThatRefusesTheChange_KeepsShowingTheParentsRange()
+    {
+        // Arrange - the parent hears every callback and keeps its own range
+        var cut = Render<RangeHost>();
+        cut.Instance.Accept = false;
+
+        // Act
+        PickAndApply(cut, PickedStart, PickedEnd);
+
+        // Assert - told once, and what is shown is what the parent holds
+        cut.Instance.Calls.Count.ShouldBe(3);
+        cut.Instance.Start.ShouldBe(ParentStart);
+        RangeText(cut).ShouldBe(RangeOf(ParentStart, ParentEnd));
+
+        // The parameters are the parent's: the picker has not written them.
+        var picker = cut.FindComponent<DateRangePicker>().Instance;
+        picker.StartDate.ShouldBe(ParentStart);
+        picker.EndDate.ShouldBe(ParentEnd);
+
+        // Act
+        cut.InvokeAsync(cut.Instance.RerenderAsync);
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(ParentStart, ParentEnd));
+
+        // Act - the calendar reopens on the parent's range, not on the refused pick
+        cut.Find(".daterange-icon").Click();
+
+        // Assert
+        cut.Find(".daterange-calendar .daterange-day.range-start").GetAttribute("aria-label")
+            .ShouldBe($"Start date {ParentStart.ToString("D", System.Globalization.CultureInfo.CurrentCulture)}");
+    }
+
+    [Fact]
+    public void DateRangePicker_ParentThatRefusesAClear_KeepsItsRangeAndTheClearButton()
+    {
+        // Arrange
+        var cut = Render<RangeHost>(parameters => parameters.Add(p => p.Clearable, true));
+        cut.Instance.Accept = false;
+
+        // Act
+        cut.Find(".daterange-clear").Click();
+
+        // Assert
+        cut.Instance.Calls.Last().ShouldBe("range:null..null");
+        RangeText(cut).ShouldBe(RangeOf(ParentStart, ParentEnd));
+        cut.FindAll(".daterange-clear").Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void DateRangePicker_ParentThatDoesNotListen_ShowsTheAppliedRangeUntilItSetsOne()
+    {
+        // Arrange - dates passed in, no callback attached: nobody can pass the pick back
+        // from the first render. (Dropping them on a later render would not do: a parameter a
+        // render leaves out keeps the value it had.)
+        var cut = Render<RangeHost>(parameters => parameters.Add(p => p.Listen, false));
+
+        // Act
+        PickAndApply(cut, PickedStart, PickedEnd);
+
+        // Assert - the pick shows, and the parent's parameters are left as they were
+        cut.Instance.Calls.ShouldBeEmpty();
+        cut.Instance.Start.ShouldBe(ParentStart);
+        RangeText(cut).ShouldBe(RangeOf(PickedStart, PickedEnd));
+        var picker = cut.FindComponent<DateRangePicker>().Instance;
+        picker.StartDate.ShouldBe(ParentStart);
+        picker.EndDate.ShouldBe(ParentEnd);
+
+        // Act - a render that passes the same dates again changes nothing
+        cut.InvokeAsync(cut.Instance.RerenderAsync);
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(PickedStart, PickedEnd));
+
+        // Act - the calendar reopens on the range that is showing
+        cut.Find(".daterange-icon").Click();
+
+        // Assert
+        cut.Find(".daterange-calendar .daterange-day.range-start").GetAttribute("aria-label")
+            .ShouldBe($"Start date {PickedStart.ToString("D", System.Globalization.CultureInfo.CurrentCulture)}");
+        cut.Find(".daterange-icon").Click();
+
+        // Act - the parent sets a range of its own
+        cut.Instance.Start = new System.DateTime(2024, 7, 3);
+        cut.Instance.End = new System.DateTime(2024, 7, 9);
+        cut.InvokeAsync(cut.Instance.RerenderAsync);
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(new System.DateTime(2024, 7, 3), new System.DateTime(2024, 7, 9)));
+    }
+
+    [Fact]
+    public void DateRangePicker_WithOnlyTheStartBound_TreatsEachDateOnItsOwn()
+    {
+        // Arrange - the start is bound and its change is refused; nobody is bound to the end
+        var cut = Render<DateRangePicker>(parameters => parameters
+            .Add(p => p.StartDate, ParentStart)
+            .Add(p => p.EndDate, ParentEnd)
+            .Add(p => p.StartDateChanged, _ => { }));
+
+        // Act
+        PickAndApply(cut, PickedStart, PickedEnd);
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(ParentStart, PickedEnd));
+    }
+
+    [Fact]
+    public void DateRangePicker_WithNoDatesAndNoCallbacks_ShowsWhatWasApplied()
+    {
+        // Arrange - the plainest use: nothing passed in at all
+        var cut = Render<DateRangePicker>(parameters => parameters.Add(p => p.Clearable, true));
+        var today = System.DateTime.Today;
+
+        // Act
+        cut.Find(".daterange-icon").Click();
+        cut.FindAll(".daterange-preset-btn")[0].Click();
+        cut.Find(".daterange-apply-btn").Click();
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(today, today));
+
+        // Act
+        cut.Find(".daterange-clear").Click();
+
+        // Assert
+        RangeText(cut).ShouldBe(" to ");
+        cut.FindAll(".daterange-clear").ShouldBeEmpty();
     }
 }
