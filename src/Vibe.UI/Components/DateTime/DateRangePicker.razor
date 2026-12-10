@@ -20,6 +20,7 @@
                     ReadOnly="true"
                     Placeholder="@StartDatePlaceholder"
                     Disabled="@Disabled"
+                    Size="@EffectiveSize"
                     aria-label="@StartDatePlaceholder"
                     aria-haspopup="dialog"
                     aria-expanded="@AriaBool(IsOpen)"
@@ -43,6 +44,7 @@
                     ReadOnly="true"
                     Placeholder="@EndDatePlaceholder"
                     Disabled="@Disabled"
+                    Size="@EffectiveSize"
                     aria-label="@EndDatePlaceholder"
                     aria-haspopup="dialog"
                     aria-expanded="@AriaBool(IsOpen)"
@@ -54,6 +56,23 @@
                     @onkeydown="e => HandleInputKeyDown(e, false, _endInputId)" />
             </div>
         </CascadingValue>
+
+        @* The clear button has a lane of its own beside the boxes, kept whether or not there is
+           anything to clear, so the boxes do not change width when a range appears. *@
+        @if (Clearable && !ShowClear)
+        {
+            <span class="daterange-clear-space" aria-hidden="true"></span>
+        }
+        else if (ShowClear)
+        {
+            <button type="button"
+                    class="daterange-clear"
+                    disabled="@Disabled"
+                    aria-label="Clear date range"
+                    @onclick="ClearRange">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+            </button>
+        }
 
         <button id="@_triggerId"
                 type="button"
@@ -285,6 +304,25 @@
     [Parameter]
     public bool Disabled { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether a button that clears the range is shown while a
+    /// start or end date is set. Defaults to false.
+    /// </summary>
+    /// <remarks>
+    /// Clearing sets both dates to null and raises <see cref="StartDateChanged"/>,
+    /// <see cref="EndDateChanged"/> and <see cref="OnChange"/> once each, in that order, the same
+    /// as applying a range does.
+    /// </remarks>
+    [Parameter]
+    public bool Clearable { get; set; }
+
+    /// <summary>
+    /// Gets or sets the size of the two date boxes. Defaults to <see cref="ComponentSize.Medium"/>;
+    /// <see cref="ComponentSize.Small"/> is the compact size for dense layouts such as filter rows.
+    /// </summary>
+    [Parameter]
+    public ComponentSize Size { get; set; } = ComponentSize.Medium;
+
     [Parameter]
     public DateTime? MinDate { get; set; }
 
@@ -300,7 +338,15 @@
     [Parameter]
     public int MaxYear { get; set; } = DateTime.Today.Year + 100;
 
-    protected override string ComponentClass => "vibe-daterange-picker";
+    protected override string ComponentClass => new ClassBuilder()
+        .Add("vibe-daterange-picker")
+        .AddVariant("vibe-daterange-picker", EffectiveSize)
+        .AddIf("vibe-daterange-picker-clearable", Clearable)
+        .Build();
+
+    private ComponentSize EffectiveSize => Enum.IsDefined(typeof(ComponentSize), Size) ? Size : ComponentSize.Medium;
+
+    private bool ShowClear => Clearable && (StartDate.HasValue || EndDate.HasValue);
 
     private bool IsOpen { get; set; }
     private int CurrentStartMonth { get; set; }
@@ -595,18 +641,37 @@
         _focusedDate = date.Date;
     }
 
-    private async Task ApplySelection()
+    private Task ApplySelection()
     {
-        var selectedStartDate = TempStartDate?.Date;
-        var selectedEndDate = TempEndDate?.Date;
-
-        StartDate = selectedStartDate;
-        EndDate = selectedEndDate;
         CloseCalendar();
+        return CommitRange(TempStartDate?.Date, TempEndDate?.Date);
+    }
 
-        await StartDateChanged.InvokeAsync(selectedStartDate);
-        await EndDateChanged.InvokeAsync(selectedEndDate);
-        await OnChange.InvokeAsync((selectedStartDate, selectedEndDate));
+    private async Task ClearRange()
+    {
+        if (Disabled || !ShowClear)
+        {
+            return;
+        }
+
+        IsOpen = false;
+
+        // The button leaves the page with the range, which would drop focus to the body.
+        QueueFocus(_startInputId);
+        await CommitRange(null, null);
+    }
+
+    // The one place a range is reported. Start, then end, then the pair: a parent bound to the
+    // first two holds the new start with the old end until the second arrives, and OnChange is the
+    // only callback that sees the range whole.
+    private async Task CommitRange(DateTime? startDate, DateTime? endDate)
+    {
+        StartDate = startDate;
+        EndDate = endDate;
+
+        await StartDateChanged.InvokeAsync(startDate);
+        await EndDateChanged.InvokeAsync(endDate);
+        await OnChange.InvokeAsync((startDate, endDate));
     }
 
     private void SelectToday() => SetPresetRange(DateTime.Today, DateTime.Today);
