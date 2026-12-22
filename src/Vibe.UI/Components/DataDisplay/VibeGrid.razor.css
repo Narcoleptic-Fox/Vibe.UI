@@ -12,6 +12,33 @@
 
 .vibe-grid {
   width: 100%;
+  /* As a flex or grid item it would otherwise grow to the table's width and never scroll. */
+  min-width: 0;
+}
+
+/* ----------------------------------------
+   SIDEWAYS SCROLL
+   Cells do not wrap, so on a narrow screen the table is wider than the grid. It scrolls in
+   here. The paginator is outside, and stays where it is while the table moves.
+
+   Only on a narrow screen. A box that scrolls one way cuts off the other way too, so a menu
+   that opens out of the last row is cut off at the table's edge, and on a wide screen, where
+   the table fits, that would be a loss for nothing. On a narrow one such a menu scrolls
+   inside the box. It stays so until this library's menus open above the page and not inside
+   their parent.
+   ---------------------------------------- */
+
+@media (max-width: 640px) {
+  .vibe-grid-scroll {
+    overflow-x: auto;
+  }
+}
+
+/* Drawn inside the edge: outside it, the box that scrolls would cut it off. */
+.vibe-grid-scroll:focus-visible {
+  outline: 2px solid var(--vibe-ring);
+  outline-offset: -2px;
+  border-radius: var(--vibe-radius-sm);
 }
 
 .vibe-grid ::deep .quickgrid[theme="vibe"] {
@@ -101,6 +128,9 @@
 .vibe-grid ::deep .quickgrid[theme="vibe"] .col-header-content {
   display: flex;
   align-items: center;
+  /* Every header, sortable or not, so that all are one height: the 24px a sortable title
+     needs to be a target a finger can hit (WCAG 2.5.8). */
+  min-height: 1.5rem;
 }
 
 .vibe-grid ::deep .quickgrid[theme="vibe"] .col-title {
@@ -113,6 +143,8 @@
 
 /* A sortable title is a button. Without these it looks like one in an app with no reset. */
 .vibe-grid ::deep .quickgrid[theme="vibe"] button.col-title {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
   padding: 0;
   border: 0;
   background: none;
@@ -163,7 +195,10 @@
   > tr
   > th
   .col-options-button {
-  width: 1.25rem;
+  /* 24px each way, the least a target may be (WCAG 2.5.8). QuickGrid stretches it to the
+     header's height; the height here holds where its stylesheet is not loaded. */
+  width: 1.5rem;
+  min-height: 1.5rem;
   margin-left: 0.25rem;
   cursor: pointer;
   background: currentColor;
