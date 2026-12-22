@@ -1,0 +1,24 @@
+@* Three route-aware links, as an app's navigation has them: two that are current on their own
+   address only, and one that is current on its address and everything under it. A static page
+   hosts this three times, with no render mode and with two interactive ones, and passes only
+   Mode, a string. *@
+<nav data-testid="nav-@Mode" aria-label="@Mode">
+    <Link Href="nav/one" Match="NavLinkMatch.All" data-testid="@($"nav-{Mode}-one")">One</Link>
+    <Link Href="nav/two" Match="NavLinkMatch.All" data-testid="@($"nav-{Mode}-two")">Two</Link>
+    <Link Href="nav/one" Match="NavLinkMatch.Prefix" data-testid="@($"nav-{Mode}-under-one")">One and under</Link>
+    <Link Href="nav/one/detail" data-testid="@($"nav-{Mode}-plain")">Detail, no match asked for</Link>
+
+    @* Each instance makes its own. The same text after a navigation means the same instance
+       lived through it. *@
+    <span data-testid="nav-@Mode-instance">@instance</span>
+    <button type="button" data-testid="nav-@Mode-poke" @onclick="() => pokes++">Poked @pokes</button>
+</nav>
+
+@code {
+    private readonly string instance = Guid.NewGuid().ToString("N")[..8];
+    private int pokes;
+
+    /// <summary>Names the hosting render mode in the test ids.</summary>
+    [Parameter, EditorRequired]
+    public string Mode { get; set; } = string.Empty;
+}

@@ -53,6 +53,17 @@
   padding: 0;
 }
 
+/* ----------------------------------------
+   THE CURRENT PAGE
+   A link given a Match carries aria-current="page" while its address is the one being shown.
+   The rules hang on that attribute, which is also what a screen reader is told.
+   ---------------------------------------- */
+
+.vibe-link[aria-current="page"] {
+  color: var(--vibe-foreground);
+  font-weight: 600;
+}
+
 .vibe-link:focus-visible {
   outline: 2px solid var(--vibe-ring);
   outline-offset: 2px;
