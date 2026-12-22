@@ -76,9 +76,9 @@ public class ComponentInfoTests
         // Arrange
         var component = new ComponentInfo
         {
-            Name = "DataTable",
+            Name = "ReportTable",
             Category = "DataDisplay",
-            Description = "A data table component",
+            Description = "A table built from other components",
             Dependencies = new List<string> { "Table", "Pagination", "Button" }
         };
 

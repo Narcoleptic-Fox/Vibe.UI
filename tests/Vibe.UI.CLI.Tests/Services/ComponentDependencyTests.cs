@@ -19,7 +19,6 @@ public class ComponentDependencyTests
     [Theory]
     // Rendered in markup.
     [InlineData("select", new[] { "Icon" })]
-    [InlineData("datatable", new[] { "Icon", "Pagination" })]
     [InlineData("datepicker", new[] { "Input" })]
     // A child that takes its parent as a cascading parameter.
     [InlineData("accordionitem", new[] { "Accordion" })]
