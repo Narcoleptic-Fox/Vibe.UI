@@ -30,9 +30,12 @@ namespace Vibe.UI
             services.AddSingleton(themeOptions);
             services.AddSingleton<IThemeService, ThemeService>();
 
-            // Register toast and dialog services as singletons for event broadcasting
-            services.AddSingleton<IToastService, ToastService>();
-            services.AddSingleton<IDialogService, DialogService>();
+            // One of each for each user. They hold what is on that user's screen, and tell that
+            // user's hosts to show it. In WebAssembly a scope is the whole app, which has one
+            // user. On the server a scope is one user's circuit, and a singleton there is shared
+            // by everyone: what one user opened was shown to all.
+            services.AddScoped<IToastService, ToastService>();
+            services.AddScoped<IDialogService, DialogService>();
 
             // Property metadata (labels, required, limits) resolved from expressions
             services.AddVibeMetadata();
