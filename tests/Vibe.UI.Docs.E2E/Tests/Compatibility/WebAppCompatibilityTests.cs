@@ -352,7 +352,9 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
     {
         await NavigateToSmokePageAsync("/grid/rows", "grid-rows");
 
-        // Two Tabs from the top of the page: the first row's button, then its link. Not in WebKit: Safari leaves links out of the Tab
+        // Three Tabs from the top of the page: the box that holds the table, which takes focus
+        // so that a keyboard can scroll it on a narrow screen, then the first row's button,
+        // then its link. Not in WebKit: Safari leaves links out of the Tab
         // order unless the user has asked for them, and neither Tab nor Option+Tab reached one
         // in Playwright's build. There the link is given focus by script, which shows that it
         // takes focus and what it looks like focused, and not that Tab gets to it.
@@ -364,6 +366,8 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
         }
         else
         {
+            await Page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(Page.Locator(".vibe-grid-scroll")).ToBeFocusedAsync();
             await Page.Keyboard.PressAsync("Tab");
             await Assertions.Expect(Page.GetByTestId("before-1")).ToBeFocusedAsync();
             await Page.Keyboard.PressAsync("Tab");
