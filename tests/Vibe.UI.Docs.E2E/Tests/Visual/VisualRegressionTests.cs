@@ -38,8 +38,8 @@ public class VisualRegressionTests : E2ETestBase
             page => page.Locator("main section").First.Locator(":scope > div").First
         ),
         new(
-            "data-table",
-            "/components/datatable",
+            "vibe-grid",
+            "/components/vibegrid",
             page => page.Locator("main section").First.Locator(":scope > div").First
         ),
         new(
