@@ -375,4 +375,28 @@ public class DatePickerTests : TestBase
         return cut.FindAll(".date-day")
             .Single(day => day.GetAttribute("aria-label") == label);
     }
+
+    // === Size ===
+
+    [Fact]
+    public void DatePicker_WithNoSize_IsMedium()
+    {
+        var cut = Render<DatePicker>();
+
+        cut.Find(".vibe-input-wrapper").ClassList.ShouldContain("vibe-input-wrapper-medium");
+    }
+
+    [Theory]
+    [InlineData(ComponentSize.Small, "small")]
+    [InlineData(ComponentSize.Medium, "medium")]
+    [InlineData(ComponentSize.Large, "large")]
+    [InlineData((ComponentSize)999, "medium")]
+    public void DatePicker_WithSize_AppliesItsClass(ComponentSize size, string expectedClass)
+    {
+        var cut = Render<DatePicker>(parameters => parameters
+            .Add(p => p.Size, size));
+
+        cut.Find(".vibe-input-wrapper").ClassList.Where(name => name.StartsWith("vibe-input-wrapper-"))
+            .ShouldBe([$"vibe-input-wrapper-{expectedClass}"]);
+    }
 }

@@ -3,9 +3,36 @@
    ======================================== */
 
 /* ==================== Container ==================== */
+/* Each size repeats its height as a fallback for a project whose vibe-base.css is older than the
+   height tokens. */
 .vibe-select {
+    --vibe-select-height: var(--vibe-control-height-md, 2.5rem);
+    --vibe-select-padding: 0.75rem;
+
     width: 100%;
     font-family: var(--vibe-font);
+}
+
+.vibe-select-small {
+    --vibe-select-height: var(--vibe-control-height-sm, 2rem);
+    --vibe-select-padding: 0.5rem;
+}
+
+.vibe-select-large {
+    --vibe-select-height: var(--vibe-control-height-lg, 3rem);
+    --vibe-select-padding: 1rem;
+}
+
+/* ==================== Label ==================== */
+/* Above the box, with the numbers FormField's own label uses. */
+.vibe-select-label {
+    display: block;
+    width: fit-content;
+    margin-bottom: 0.375rem;
+    color: var(--vibe-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
 }
 
 /* ==================== Select Wrapper ==================== */
@@ -13,7 +40,9 @@
     position: relative;
     display: flex;
     align-items: center;
+    box-sizing: border-box;
     width: 100%;
+    height: var(--vibe-select-height);
     border: 1px solid var(--vibe-input);
     border-radius: var(--vibe-radius-sm);
     background-color: var(--vibe-card);
@@ -25,10 +54,12 @@
 }
 
 /* ==================== Select Input ==================== */
+/* 16px text on a phone, because iOS zooms the page when a smaller control takes focus. */
 .vibe-select-input {
+    box-sizing: border-box;
     width: 100%;
-    padding: 0.75rem;
-    padding-right: 2.5rem;
+    height: 100%;
+    padding: 0 2.5rem 0 var(--vibe-select-padding);
     border: none;
     background: transparent;
     color: var(--vibe-foreground);
@@ -40,6 +71,13 @@
     -webkit-appearance: none;
     -moz-appearance: none;
     transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+@media (min-width: 768px) {
+    .vibe-select-small .vibe-select-input,
+    .vibe-select-medium .vibe-select-input {
+        font-size: 0.875rem;
+    }
 }
 
 .vibe-select-input:disabled {
@@ -58,34 +96,10 @@
     padding: 0.5rem;
 }
 
-/* ==================== Floating Label ==================== */
-.vibe-select-label {
-    position: absolute;
-    left: 0.75rem;
-    top: 0.75rem;
-    color: var(--vibe-muted-foreground);
-    font-size: 1rem;
-    pointer-events: none;
-    background-color: var(--vibe-card);
-    padding: 0 0.25rem;
-    transition: all 0.2s ease;
-    transform-origin: left top;
-    transform: translateY(-1.75rem) scale(0.75);
-}
-
-.vibe-select-label-floating {
-    color: var(--vibe-primary);
-}
-
 /* ==================== Focus State ==================== */
 .vibe-select-wrapper:focus-within {
     border-color: var(--vibe-ring);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--vibe-ring) 20%, transparent);
-}
-
-.vibe-select-wrapper:focus-within .vibe-select-label {
-    transform: translateY(-1.75rem) scale(0.75);
-    color: var(--vibe-primary);
 }
 
 /* ==================== Dropdown Icon ==================== */
@@ -118,10 +132,6 @@
     cursor: not-allowed;
 }
 
-.vibe-select-disabled .vibe-select-label {
-    cursor: not-allowed;
-}
-
 /* ==================== Error/Invalid State ==================== */
 .vibe-select-wrapper.vibe-select-error,
 .vibe-select-error .vibe-select-wrapper,
@@ -136,12 +146,6 @@
     box-shadow: 0 0 0 2px var(--vibe-background), 0 0 0 4px var(--vibe-destructive);
 }
 
-.vibe-select-wrapper.vibe-select-error .vibe-select-label,
-.vibe-select-error .vibe-select-label,
-.vibe-select-wrapper:has(.vibe-select-input[aria-invalid="true"]) .vibe-select-label {
-    color: var(--vibe-destructive-text);
-}
-
 /* ==================== Dark Mode Support ==================== */
 .dark .vibe-select-input {
     background-color: var(--vibe-card);
@@ -152,10 +156,6 @@
 .dark .vibe-select-input option {
     background-color: var(--vibe-popover);
     color: var(--vibe-foreground);
-}
-
-.dark .vibe-select-label {
-    background-color: var(--vibe-card);
 }
 
 .dark .vibe-select-wrapper {
