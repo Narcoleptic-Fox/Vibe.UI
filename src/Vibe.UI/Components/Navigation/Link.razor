@@ -1,4 +1,6 @@
 @namespace Vibe.UI.Components
+@using Microsoft.AspNetCore.Components.Rendering
+@using Microsoft.AspNetCore.Components.Routing
 @inherits Vibe.UI.Base.VibeComponent
 
 @if (Disabled)
@@ -15,11 +17,16 @@ else if (!string.IsNullOrEmpty(Href))
             @ChildContent
         </a>
     }
+    else if (Match is { } match)
+    {
+        @* Blazor's NavLink decides whether this address is the current one, and hears of every
+           navigation. It is asked to draw this anchor in place of its own, because an element
+           written here is styled by this component's stylesheet and one it wrote would not be. *@
+        @RouteAware(match)
+    }
     else
     {
-        <a href="@Href" class="@CombinedClass @VariantClass @UnderlineClass" @onclick="HandleClick" @attributes="AdditionalAttributes">
-            @ChildContent
-        </a>
+        @Anchor(false)
     }
 }
 else
@@ -61,6 +68,17 @@ else
     public LinkUnderline Underline { get; set; } = LinkUnderline.Hover;
 
     /// <summary>
+    /// Makes the link mark itself when its address is the page being shown, now and after
+    /// every navigation: <c>aria-current="page"</c> and the class <c>vibe-link-current</c>.
+    /// <see cref="NavLinkMatch.All"/> is the address itself, <see cref="NavLinkMatch.Prefix"/>
+    /// the address and everything under it. The matching is Blazor's own, that of its
+    /// <c>NavLink</c>. Unset, the link takes no notice of the address. A link to another site,
+    /// a disabled link and a link with no <see cref="Href"/> are never current.
+    /// </summary>
+    [Parameter]
+    public NavLinkMatch? Match { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the link is disabled
     /// </summary>
     [Parameter]
@@ -75,6 +93,25 @@ else
     /// <inheritdoc/>
     protected override string ComponentClass => "vibe-link";
 
+    // The anchor of a link inside this app. Written here, and not by NavLink, so that it
+    // carries this component's scope and its stylesheet applies.
+    private RenderFragment Anchor(bool current) =>
+        @<a href="@Href" class="@CombinedClass @VariantClass @UnderlineClass @(current ? "vibe-link-current" : null)"
+            aria-current="@(current ? "page" : null)" @onclick="HandleClick" @attributes="AdditionalAttributes">
+            @ChildContent
+        </a>;
+
+    // Written with the builder because the component is a class nested in this one, which
+    // markup cannot name.
+    private RenderFragment RouteAware(NavLinkMatch match) => builder =>
+    {
+        builder.OpenComponent<CurrentAddress>(0);
+        builder.AddAttribute(1, "href", Href);
+        builder.AddAttribute(2, nameof(CurrentAddress.Match), match);
+        builder.AddAttribute(3, nameof(CurrentAddress.Draw), (Func<bool, RenderFragment>)Anchor);
+        builder.CloseComponent();
+    };
+
     private bool IsExternal => !string.IsNullOrEmpty(Href) && (Href.StartsWith("http://") || Href.StartsWith("https://") || Href.StartsWith("//"));
 
     private string Rel => IsExternal && Target == "_blank" ? "noopener noreferrer" : string.Empty;
@@ -84,6 +121,7 @@ else
         LinkVariant.Primary => "vibe-link-primary",
         LinkVariant.Secondary => "vibe-link-secondary",
         LinkVariant.Muted => "vibe-link-muted",
+        LinkVariant.Nav => "vibe-link-nav",
         _ => ""
     };
 
@@ -108,7 +146,29 @@ else
         Default,
         Primary,
         Secondary,
-        Muted
+        Muted,
+
+        /// <summary>
+        /// An item of a navigation list: a block with its own padding, quiet until hovered,
+        /// and filled in when it is the current page. Meant to be used with <c>Match</c>.
+        /// </summary>
+        Nav
+    }
+
+    // NavLink with its drawing replaced. Everything else is NavLink's: it works out the
+    // absolute address, compares it with the current one by its own rules, listens for
+    // navigations and stops listening when it is disposed.
+    private sealed class CurrentAddress : NavLink
+    {
+        private bool current;
+
+        [Parameter, EditorRequired]
+        public Func<bool, RenderFragment> Draw { get; set; } = default!;
+
+        // Asked on first render and again on each navigation. The answer is NavLink's.
+        protected override bool ShouldMatch(string uriAbsolute) => current = base.ShouldMatch(uriAbsolute);
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddContent(0, Draw(current));
     }
 
     public enum LinkUnderline

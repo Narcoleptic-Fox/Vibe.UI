@@ -91,6 +91,43 @@
             </div>
         </div>
 
+        <!-- The current page -->
+        <div class="vibe-mb-8">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Marking the current page</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-4">
+                Give a link a <code>Match</code> and it marks itself while its address is the page
+                being shown: <code>aria-current="page"</code>, which a screen reader announces, and
+                the class <code>vibe-link-current</code>. It is right on the first render, so it
+                works on a page with no render mode, and it follows every navigation after that.
+                <code>NavLinkMatch.All</code> is the address itself. <code>NavLinkMatch.Prefix</code>
+                is the address and every page under it, which suits a section. The matching is
+                Blazor's own, the same as its <code>NavLink</code>: a query string, a fragment and
+                capitals make no difference.
+            </p>
+            <CodeBlock Code="@CurrentCode" Language="razor" />
+            <div class="vibe-mt-4 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border">
+                <nav aria-label="Example navigation" class="vibe-flex vibe-flex-col vibe-gap-1 vibe-max-w-xs" data-testid="link-current-example">
+                    <Link Href="components" Match="NavLinkMatch.Prefix" Variant="Link.LinkVariant.Nav" data-testid="link-current-section">
+                        Components (this page is under it)
+                    </Link>
+                    <Link Href="components/link" Match="NavLinkMatch.All" Variant="Link.LinkVariant.Nav" data-testid="link-current-this">
+                        Link (this page)
+                    </Link>
+                    <Link Href="components/button" Match="NavLinkMatch.All" Variant="Link.LinkVariant.Nav" data-testid="link-current-other">
+                        Button (another page)
+                    </Link>
+                </nav>
+            </div>
+            <p class="vibe-text-muted-foreground vibe-mt-4">
+                <code>Variant="Link.LinkVariant.Nav"</code> is the look of a navigation item. The
+                mark does not need it: any variant is marked, and your own styles can hang on
+                <code>[aria-current="page"]</code>. For the home page write <code>Href="./"</code>
+                with <code>NavLinkMatch.All</code>; with <code>Prefix</code> every page is under it.
+                A link to another site, a disabled link and a link with no <code>Href</code> are
+                never current.
+            </p>
+        </div>
+
         <!-- Underline Styles -->
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Underline Styles</h3>
@@ -216,7 +253,13 @@
                             <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Variant</td>
                             <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="LinkVariant" /></td>
                             <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Default</td>
-                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Visual style variant</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Visual style variant (Default, Primary, Secondary, Muted, Nav)</td>
+                        </tr>
+                        <tr>
+                            <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Match</td>
+                            <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="NavLinkMatch?" /></td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">null</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Marks the link when its address is the current page: All for the address itself, Prefix for it and everything under it. Unset, the link takes no notice of the address</td>
                         </tr>
                         <tr>
                             <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Underline</td>
@@ -355,6 +398,12 @@
 <Link Href=""https://github.com"" Target=""_blank"">
     GitHub (opens in new tab)
 </Link>";
+
+    private string CurrentCode => @"<nav aria-label=""Main"">
+    <Link Href=""./"" Match=""NavLinkMatch.All"" Variant=""Link.LinkVariant.Nav"">Dashboard</Link>
+    <Link Href=""items"" Match=""NavLinkMatch.Prefix"" Variant=""Link.LinkVariant.Nav"">Items</Link>
+    <Link Href=""users"" Match=""NavLinkMatch.Prefix"" Variant=""Link.LinkVariant.Nav"">Users</Link>
+</nav>";
 
     private string VariantsCode => @"<Link Variant=""Link.LinkVariant.Default"">Default Link</Link>
 <Link Variant=""Link.LinkVariant.Primary"">Primary Link</Link>
