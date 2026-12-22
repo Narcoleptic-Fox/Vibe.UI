@@ -3,7 +3,8 @@
    drives this. *@
 @using Microsoft.AspNetCore.Components.QuickGrid
 
-<VibeGrid TGridItem="Row" ItemsProvider="Provide" ShowPagination="ShowPagination" PaginationLabel="Result pages">
+<VibeGrid TGridItem="Row" ItemsProvider="Provide" ShowPagination="ShowPagination" PaginationLabel="Result pages"
+          AriaLabel="@TableLabel">
     <PropertyColumn Property="row => row.Name" />
 </VibeGrid>
 
@@ -12,6 +13,9 @@
 
     [Parameter]
     public bool ShowPagination { get; set; } = true;
+
+    [Parameter]
+    public string? TableLabel { get; set; } = "Results";
 
     /// <summary>How many times the provider was asked.</summary>
     public int Requests { get; private set; }

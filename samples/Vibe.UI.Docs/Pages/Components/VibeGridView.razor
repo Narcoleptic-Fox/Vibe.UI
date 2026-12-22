@@ -32,7 +32,7 @@
                 </p>
             </div>
 
-            <VibeGrid @ref="grid" TGridItem="Part" ItemsProvider="Provide" ItemKey="part => part.Id">
+            <VibeGrid @ref="grid" TGridItem="Part" ItemsProvider="Provide" ItemKey="part => part.Id" AriaLabel="Parts">
                 <PropertyColumn Property="part => part.Name" Sortable="true" />
                 <PropertyColumn Property="part => part.Stock" Sortable="true" Align="Align.End" />
                 <TemplateColumn Title="Status">
@@ -65,7 +65,7 @@
             either saying so.
         </p>
         <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4" data-testid="grid-metadata">
-            <VibeGrid TGridItem="Shipment" ItemsProvider="ProvideShipments" ShowPagination="false">
+            <VibeGrid TGridItem="Shipment" ItemsProvider="ProvideShipments" ShowPagination="false" AriaLabel="Shipments">
                 <VibeColumn Property="shipment => shipment.OrderNumber" />
                 <VibeColumn Property="shipment => shipment.ShippedOn" />
                 <VibeColumn Property="shipment => shipment.Weight" Align="Align.End" />
@@ -100,7 +100,7 @@
             needs no script: it works on a page with no render mode.
         </p>
         <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4" data-testid="grid-links">
-            <VibeGrid TGridItem="Shipment" ItemsProvider="ProvideShipments" ShowPagination="false">
+            <VibeGrid TGridItem="Shipment" ItemsProvider="ProvideShipments" ShowPagination="false" PageSize="@Shipments.Count" AriaLabel="Shipments to open">
                 <TemplateColumn Title="Pick">
                     <Checkbox AriaLabel="@($"Pick {context.OrderNumber}")"
                               Checked="@picked.Contains(context.OrderNumber)"
@@ -393,6 +393,7 @@
         ("RowClass", "Func<TGridItem, string?>?", "null", "A CSS class for a row, by its item"),
         ("ShowPagination", "bool", "true", "Whether the paginator is shown when there is more than one page"),
         ("PaginationLabel", "string", "\"Pages\"", "The accessible name of the paginator"),
+        ("AriaLabel", "string?", "\"Table\"", "What the table is, such as \"Parts\". Names the part that holds the table, which the keyboard reaches with Tab and which scrolls sideways on a narrow screen"),
         ("RefreshAsync(toFirstPage)", "Task", "", "Method. Asks the provider again; with toFirstPage, from the first page"),
         ("KeepPrerenderedPage", "bool", "true", "Whether the page fetched while prerendering is kept for the interactive render. Set false over rows JSON writes short"),
         ("StateKey", "string?", "null", "Tells this grid's prerendered page apart from that of another grid of the same row type on the page"),

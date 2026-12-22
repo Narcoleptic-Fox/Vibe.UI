@@ -245,4 +245,87 @@ public class VibeGridPageTests : E2ETestBase
         await Assertions.Expect(state).ToHaveTextAsync("Picked: 1. Last action: Held A-1042.");
         await Assertions.Expect(opened).ToHaveTextAsync("Opened: nothing yet");
     }
+
+    [Fact]
+    public async Task AMenuOnTheLastRowOfAFullTableOpensWholeAndTakesItsClicks()
+    {
+        await OpenAsync();
+
+        // This grid ends at its last row, with nothing under it for the menu to open over. A
+        // box around the table that scrolled at this width would cut the menu off at the
+        // table's edge, which is why the grid's box scrolls only on a narrow screen.
+        var grid = Page.Locator("[data-testid='grid-links'] .vibe-grid");
+        await Assertions.Expect(grid.Locator("tbody tr:not([aria-rowindex])")).ToHaveCountAsync(0);
+        var last = grid.Locator("tbody tr[aria-rowindex]").Last;
+        await last.ScrollIntoViewIfNeededAsync();
+
+        await last.Locator("button.dropdown-trigger").ClickAsync();
+        var item = last.Locator(".dropdown-content").GetByText("Cancel");
+        await Assertions.Expect(item).ToBeVisibleAsync();
+
+        // Below the table's own bottom edge, and still what a click there lands on.
+        var table = (await grid.Locator("table").BoundingBoxAsync()).ShouldNotBeNull();
+        var box = (await item.BoundingBoxAsync()).ShouldNotBeNull();
+        (box.Y + box.Height).ShouldBeGreaterThan(table.Y + table.Height);
+        (
+            await item.EvaluateAsync<bool>(
+                """
+                e => {
+                    const r = e.getBoundingClientRect();
+                    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                    return hit !== null && e.closest('[role=menuitem]').contains(hit);
+                }
+                """
+            )
+        ).ShouldBeTrue("the menu's last item is covered or cut off");
+
+        await Page.Mouse.ClickAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
+        await Assertions
+            .Expect(Page.GetByTestId("grid-row-state"))
+            .ToHaveTextAsync(new System.Text.RegularExpressions.Regex("Last action: Cancelled A-\\d+\\."));
+    }
+
+    [Fact]
+    public async Task OnAPhoneAWideTableScrollsInsideTheGridAndTheKeyboardScrollsIt()
+    {
+        await Page.SetViewportSizeAsync(390, 844);
+        await NavigateAndWaitForBlazorAsync(Route);
+        await Assertions.Expect(DataRows).ToHaveCountAsync(10);
+
+        (
+            await Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth")
+        ).ShouldBeLessThanOrEqualTo(390, "the page itself must not scroll sideways");
+
+        // Five columns do not fit in a phone's width. The table is wider than its box, and it is
+        // the box that scrolls. A page that fits only because the table was cut off would pass
+        // the check above and fail this one.
+        var box = Page.Locator("[data-testid='grid-links'] .vibe-grid-scroll");
+        await box.ScrollIntoViewIfNeededAsync();
+        var widths = await box.EvaluateAsync<int[]>("e => [e.scrollWidth, e.clientWidth]");
+        widths[0].ShouldBeGreaterThan(widths[1]);
+
+        // Reached with the keyboard, named, and scrolled with the keyboard.
+        await Assertions.Expect(box).ToHaveAttributeAsync("tabindex", "0");
+        await Assertions.Expect(box).ToHaveAttributeAsync("role", "group");
+        await Assertions.Expect(box).ToHaveAttributeAsync("aria-label", "Shipments to open");
+        await box.FocusAsync();
+        (await box.EvaluateAsync<bool>("e => document.activeElement === e")).ShouldBeTrue();
+        await Page.Keyboard.PressAsync("ArrowRight");
+        await Page.Keyboard.PressAsync("ArrowRight");
+        await Page.WaitForFunctionAsync(
+            "() => document.querySelector(\"[data-testid='grid-links'] .vibe-grid-scroll\").scrollLeft > 0"
+        );
+
+        // The paginator has more buttons than fit on one line. They wrap inside the grid and
+        // none runs off either side.
+        var grid = (await Page.Locator("[data-testid='grid-preview'] .vibe-grid").BoundingBoxAsync()).ShouldNotBeNull();
+        var buttons = Page.Locator("[data-testid='grid-preview'] .vibe-grid-pager .pagination-item");
+        (await buttons.CountAsync()).ShouldBeGreaterThan(5);
+        foreach (var button in await buttons.AllAsync())
+        {
+            var place = (await button.BoundingBoxAsync()).ShouldNotBeNull();
+            place.X.ShouldBeGreaterThanOrEqualTo(grid.X - 0.5f);
+            (place.X + place.Width).ShouldBeLessThanOrEqualTo(grid.X + grid.Width + 0.5f);
+        }
+    }
 }
