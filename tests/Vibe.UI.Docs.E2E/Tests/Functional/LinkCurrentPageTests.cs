@@ -30,8 +30,11 @@ public class LinkCurrentPageTests : E2ETestBase
 
         // The mark is also drawn. The anchor is the link's own and carries its styles: one that
         // Blazor's NavLink had written would be marked and look like nothing.
-        (await This.EvaluateAsync<string>("e => getComputedStyle(e).fontWeight")).ShouldBe("600");
-        (await Other.EvaluateAsync<string>("e => getComputedStyle(e).fontWeight")).ShouldBe("500");
+        const string none = "rgba(0, 0, 0, 0)";
+        (await BackgroundOfAsync(This)).ShouldNotBe(none);
+        (await BackgroundOfAsync(Section)).ShouldNotBe(none);
+        (await BackgroundOfAsync(Other)).ShouldBe(none);
+        (await This.EvaluateAsync<string>("e => getComputedStyle(e).display")).ShouldBe("flex");
     }
 
     [Fact]

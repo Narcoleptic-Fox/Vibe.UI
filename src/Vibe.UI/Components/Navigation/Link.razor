@@ -121,6 +121,7 @@ else
         LinkVariant.Primary => "vibe-link-primary",
         LinkVariant.Secondary => "vibe-link-secondary",
         LinkVariant.Muted => "vibe-link-muted",
+        LinkVariant.Nav => "vibe-link-nav",
         _ => ""
     };
 
@@ -145,7 +146,13 @@ else
         Default,
         Primary,
         Secondary,
-        Muted
+        Muted,
+
+        /// <summary>
+        /// An item of a navigation list: a block with its own padding, quiet until hovered,
+        /// and filled in when it is the current page. Meant to be used with <c>Match</c>.
+        /// </summary>
+        Nav
     }
 
     // NavLink with its drawing replaced. Everything else is NavLink's: it works out the
