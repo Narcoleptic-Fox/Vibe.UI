@@ -300,7 +300,6 @@ Each modernized page includes:
 | -------------------------------------- | ---------------------------------------------- | ------- |
 | Enum references (Button.ButtonVariant) | Added `@using Vibe.UI.Enums` and fixed syntax  | ✅ Fixed |
 | Duplicate Kbd component conflict       | Deleted docs Kbd.razor, using library version  | ✅ Fixed |
-| InputView string enum values           | Changed to `InputVariant.Text`, etc.           | ✅ Fixed |
 | @bind-IsOpen syntax                    | Changed to explicit parameters                 | ✅ Fixed |
 | CopyButton missing Text parameter      | Added Text as alias to Code parameter          | ✅ Fixed |
 | Shiki razor language not supported     | Mapped razor/cshtml/blazor to html             | ✅ Fixed |

@@ -495,4 +495,38 @@ public class SelectTests : TestBase
         cut.Find("option[disabled][selected]").ShouldNotBeNull();
         cut.Find(".vibe-select-helper-text").ShouldNotBeNull();
     }
+
+    // === Size ===
+
+    [Fact]
+    public void Select_WithNoSize_IsMedium()
+    {
+        var cut = Render<Select<string>>();
+
+        cut.Find(".vibe-select").ClassList.ShouldContain("vibe-select-medium");
+    }
+
+    [Theory]
+    [InlineData(ComponentSize.Small, "small")]
+    [InlineData(ComponentSize.Medium, "medium")]
+    [InlineData(ComponentSize.Large, "large")]
+    [InlineData((ComponentSize)999, "medium")]
+    public void Select_WithSize_AppliesItsClass(ComponentSize size, string expectedClass)
+    {
+        var cut = Render<Select<string>>(parameters => parameters
+            .Add(p => p.Size, size));
+
+        cut.Find(".vibe-select").ClassList.Where(name => name.StartsWith("vibe-select-"))
+            .ShouldBe([$"vibe-select-{expectedClass}"]);
+    }
+
+    [Fact]
+    public void Select_WithLabel_RendersItBeforeTheBox()
+    {
+        var cut = Render<Select<string>>(parameters => parameters
+            .Add(p => p.Label, "Country"));
+
+        cut.Find(".vibe-select-label").NextElementSibling!.ClassList.ShouldContain("vibe-select-wrapper");
+        cut.FindAll(".vibe-select-wrapper label").ShouldBeEmpty();
+    }
 }

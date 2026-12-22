@@ -11,7 +11,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.5rem;
+    box-sizing: border-box;
+    /* One row of tags is as tall as a medium Input; more rows grow the box. */
+    min-height: var(--vibe-control-height-md, 2.5rem);
+    padding: 0.25rem 0.5rem;
     background-color: var(--vibe-card);
     border: 1px solid var(--vibe-input);
     border-radius: var(--vibe-radius);

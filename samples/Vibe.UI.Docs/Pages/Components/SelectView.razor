@@ -46,6 +46,35 @@
             <CodeBlock Code="@FormFieldCode" Language="razor" />
         </div>
         <div class="vibe-mb-8">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Sizes</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-4">
+                Small, medium and large boxes are 32, 40 and 48 pixels high, the same as an <code>Input</code> or a <code>Button</code> of that size.
+            </p>
+            <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4">
+                <div class="vibe-max-w-md vibe-space-y-4">
+                    <div data-testid="select-size-small">
+                        <Select Label="Small" Size="ComponentSize.Small" Placeholder="Small select" @bind-Value="sizedCountry">
+                            <option value="us">United States</option>
+                            <option value="ca">Canada</option>
+                        </Select>
+                    </div>
+                    <div data-testid="select-size-medium">
+                        <Select Label="Medium" Size="ComponentSize.Medium" Placeholder="Medium select" @bind-Value="sizedCountry">
+                            <option value="us">United States</option>
+                            <option value="ca">Canada</option>
+                        </Select>
+                    </div>
+                    <div data-testid="select-size-large">
+                        <Select Label="Large" Size="ComponentSize.Large" Placeholder="Large select" @bind-Value="sizedCountry">
+                            <option value="us">United States</option>
+                            <option value="ca">Canada</option>
+                        </Select>
+                    </div>
+                </div>
+            </div>
+            <CodeBlock Code="@SizesCode" Language="razor" />
+        </div>
+        <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Typed values</h3>
             <p class="vibe-text-muted-foreground vibe-mb-3">
                 The value takes the type of whatever it is bound to. Numbers, Guid, enums and their
@@ -109,14 +138,16 @@
 
 @code {
     private string? selectedCountry;
+    private string? sizedCountry;
 
     private static readonly (string Name, string Type, string Default, string Description)[] Properties =
     [
         ("Id", "string?", "generated", "ID for the native select and label"),
-        ("Label", "string?", "null", "Optional floating label"),
+        ("Label", "string?", "null", "Optional label shown above the box"),
         ("TValue", "type parameter", "inferred", "Type of the value; inferred from @bind-Value, or set with TValue=\"string\""),
         ("Placeholder", "string?", "null", "Text of the empty option shown before selection"),
         ("HelperText", "string?", "null", "Visible help linked with aria-describedby"),
+        ("Size", "ComponentSize", "Medium", "Small, Medium or Large: 32, 40 or 48 pixels high"),
         ("Disabled", "bool", "false", "Disable selection"),
         ("Value", "TValue?", "default", "Current selected value; supports @bind-Value"),
         ("ValueChanged", "EventCallback<TValue?>", "none", "Called when the value changes"),
@@ -137,6 +168,10 @@
     <option value=""us"">United States</option>
     <option value=""ca"">Canada</option>
 </Select>";
+
+    private string SizesCode => @"<Select Size=""ComponentSize.Small"" @bind-Value=""country"">...</Select>
+<Select Size=""ComponentSize.Medium"" @bind-Value=""country"">...</Select>
+<Select Size=""ComponentSize.Large"" @bind-Value=""country"">...</Select>";
 
     private string FormFieldCode => @"<FormField TValue=""string"" Id=""country"" Label=""Country"" Description=""Used for billing"" Required=""true"">
     <Select @bind-Value=""model.Country"">
