@@ -1,0 +1,12 @@
+@page "/services/per-user"
+@using Vibe.UI.Compatibility.WebApp.Client.Services
+
+@* Interactive on the server, where one process serves every user. *@
+<PageTitle>Dialogs and toasts belong to the user who asked</PageTitle>
+
+<DialogAndToast Who="@(Who ?? "nobody")" @rendermode="InteractiveServer" />
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? Who { get; set; }
+}
