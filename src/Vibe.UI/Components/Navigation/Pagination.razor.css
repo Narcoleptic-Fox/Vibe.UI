@@ -19,6 +19,10 @@
 
 .pagination-list {
     display: flex;
+    /* More buttons than fit go to a second line. On one line, centred, they ran off both
+       sides of a phone, and what runs off the left cannot be scrolled to. */
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: var(--vibe-spacing-2);
     list-style: none;
