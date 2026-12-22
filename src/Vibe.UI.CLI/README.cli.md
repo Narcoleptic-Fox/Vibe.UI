@@ -229,7 +229,7 @@ share the configured prefix.
 
 **Form:** Form, FormField, Label, Combobox
 
-**DataDisplay:** Avatar, Badge, Chart, DataTable, Progress, Table, Timeline
+**DataDisplay:** Avatar, Badge, Chart, Progress, Table, Timeline, VibeGrid
 
 **Layout:** AspectRatio, Card, Separator
 
