@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Shouldly;
 using Vibe.UI.Docs.E2E.Infrastructure;
@@ -258,6 +259,87 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
         await PokeUntilInteractiveAsync(beside.Locator("[data-testid='grid-beside-poke']"));
         await Assertions.Expect(beside.Locator("[data-testid='grid-beside-requests']")).ToHaveTextAsync("Requests: 0");
         await Assertions.Expect(beside.Locator("tbody tr[aria-rowindex] td").First).ToHaveTextAsync("Beside 001");
+
+        AssertNoBrowserErrors();
+    }
+
+    // ---- Links that know the current address (B4.1) ----
+
+    private ILocator NavLinkOf(string mode, string which) => Page.GetByTestId($"nav-{mode}-{which}");
+
+    // Which of a set's links say they are the page being shown.
+    private async Task ExpectCurrentAsync(string mode, bool one, bool two, bool underOne)
+    {
+        foreach (var (which, current) in new[] { ("one", one), ("two", two), ("under-one", underOne) })
+        {
+            var link = NavLinkOf(mode, which);
+            if (current)
+            {
+                await Assertions.Expect(link).ToHaveAttributeAsync("aria-current", "page");
+                await Assertions.Expect(link).ToContainClassAsync("vibe-link-current");
+            }
+            else
+            {
+                await Assertions.Expect(link).Not.ToHaveAttributeAsync("aria-current", new Regex(".*"));
+                await Assertions.Expect(link).Not.ToContainClassAsync("vibe-link-current");
+            }
+        }
+
+        // A link not asked to match never marks itself, whatever the address.
+        await Assertions.Expect(NavLinkOf(mode, "plain")).Not.ToHaveAttributeAsync("aria-current", new Regex(".*"));
+    }
+
+    [Fact]
+    public async Task ALinkMarksTheCurrentAddressOnAStaticPageAndInInteractiveComponentsThatOutliveTheNavigation()
+    {
+        await NavigateToSmokePageAsync("/nav/one", "nav-pages");
+        await PokeUntilInteractiveAsync(Page.GetByTestId("nav-server-poke"));
+        await PokeUntilInteractiveAsync(Page.GetByTestId("nav-client-poke"));
+
+        string[] modes = ["static", "server", "client"];
+        foreach (var mode in modes)
+        {
+            await ExpectCurrentAsync(mode, one: true, two: false, underOne: true);
+        }
+
+        // Set on the document that is showing. Still there afterwards: the navigation was done
+        // in place and the page was not loaded again.
+        await Page.EvaluateAsync("() => { window.__sameDocument = true; }");
+        var serverInstance = await Page.GetByTestId("nav-server-instance").TextContentAsync();
+        var clientInstance = await Page.GetByTestId("nav-client-instance").TextContentAsync();
+
+        await NavLinkOf("static", "two").ClickAsync();
+        await Page.WaitForURLAsync($"{BaseUrl.TrimEnd('/')}/nav/two");
+        foreach (var mode in modes)
+        {
+            await ExpectCurrentAsync(mode, one: false, two: true, underOne: false);
+        }
+
+        (await Page.EvaluateAsync<bool>("() => window.__sameDocument === true")).ShouldBeTrue(
+            "the page was loaded again, so this did not test a navigation done in place");
+
+        // The interactive ones are the same components as before, with what they had counted.
+        // Nothing rendered them again for the new address: they heard of it.
+        await Assertions.Expect(Page.GetByTestId("nav-server-instance")).ToHaveTextAsync(serverInstance!);
+        await Assertions.Expect(Page.GetByTestId("nav-client-instance")).ToHaveTextAsync(clientInstance!);
+        await Assertions.Expect(Page.GetByTestId("nav-server-poke")).Not.ToHaveTextAsync("Poked 0");
+
+        // Under an address: the link that takes everything under it is current, the exact one
+        // is not. Clicked in an interactive set this time.
+        await NavLinkOf("client", "plain").ClickAsync();
+        await Page.WaitForURLAsync($"{BaseUrl.TrimEnd('/')}/nav/one/detail");
+        foreach (var mode in modes)
+        {
+            await ExpectCurrentAsync(mode, one: false, two: false, underOne: true);
+        }
+
+        // And back, with the browser's own button.
+        await Page.GoBackAsync();
+        await Page.WaitForURLAsync($"{BaseUrl.TrimEnd('/')}/nav/two");
+        foreach (var mode in modes)
+        {
+            await ExpectCurrentAsync(mode, one: false, two: true, underOne: false);
+        }
 
         AssertNoBrowserErrors();
     }

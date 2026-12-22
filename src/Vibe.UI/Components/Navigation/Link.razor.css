@@ -53,6 +53,52 @@
   padding: 0;
 }
 
+/* ----------------------------------------
+   THE CURRENT PAGE
+   A link given a Match carries aria-current="page" while its address is the one being shown.
+   The rules hang on that attribute, which is also what a screen reader is told.
+   ---------------------------------------- */
+
+.vibe-link[aria-current="page"] {
+  color: var(--vibe-foreground);
+  font-weight: 600;
+}
+
+/* A navigation item. 32px tall: 20px of line and 6px above and below. */
+.vibe-link-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--vibe-radius-sm);
+  color: var(--vibe-muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vibe-link-nav,
+.vibe-link-nav:hover {
+  text-decoration: none;
+}
+
+.vibe-link-nav:hover:not(.vibe-link-disabled),
+.vibe-link-nav[aria-current="page"] {
+  background-color: var(--vibe-muted);
+  color: var(--vibe-foreground);
+}
+
+.vibe-link-nav[aria-current="page"] {
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vibe-link-nav {
+    transition: none;
+  }
+}
+
 .vibe-link:focus-visible {
   outline: 2px solid var(--vibe-ring);
   outline-offset: 2px;
