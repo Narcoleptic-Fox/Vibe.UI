@@ -17,7 +17,6 @@ public class AccessibilityTests : E2ETestBase
     [
         "/components/button",
         "/components/formfield",
-        "/components/datatable",
         "/components/kanbanboard",
         "/components/sidebar",
         "/components/alertdialog",
@@ -45,7 +44,6 @@ public class AccessibilityTests : E2ETestBase
         "/components/vibegrid",
         "/components/dialog",
         "/components/table",
-        "/components/datatable",
     ];
 
     public static TheoryData<string> BuiltInThemeNames() => new(BuiltInThemes.Names);

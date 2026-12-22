@@ -816,51 +816,6 @@ public class ComponentVisualContractTests : E2ETestBase
     }
 
     [Fact]
-    public async Task DataTableSupportsResponsiveOverflowAndAccessibleFiltering()
-    {
-        await Page.SetViewportSizeAsync(390, 844);
-        await NavigateAndWaitForBlazorAsync("/components/datatable");
-
-        var dataTable = Page.Locator(".vibe-datatable").First;
-        var overflowRegion = dataTable.Locator(".datatable-container");
-        var table = overflowRegion.Locator(".datatable-table");
-
-        (await overflowRegion.GetAttributeAsync("role")).ShouldBe("region");
-        (await overflowRegion.GetAttributeAsync("tabindex")).ShouldBe("0");
-        (await overflowRegion.GetAttributeAsync("aria-label")).ShouldBe("Product inventory, scrollable table");
-        (await table.Locator("caption").TextContentAsync()).ShouldBe("Product inventory");
-        (await table.GetAttributeAsync("aria-label")).ShouldBeNull();
-
-        var regionWidth = await overflowRegion.EvaluateAsync<double>("element => element.clientWidth");
-        var tableWidth = await table.EvaluateAsync<double>("element => element.scrollWidth");
-        tableWidth.ShouldBeGreaterThan(regionWidth);
-
-        await overflowRegion.FocusAsync();
-        (await overflowRegion.EvaluateAsync<bool>("element => document.activeElement === element")).ShouldBeTrue();
-
-        var search = Page.GetByRole(AriaRole.Textbox, new() { Name = "Search products", Exact = true });
-        await search.FillAsync("Mouse");
-        await Page.GetByText("1 entry. Showing 1 to 1.", new() { Exact = true }).WaitForAsync();
-        (await table.Locator("tbody tr").CountAsync()).ShouldBe(1);
-        ((await table.Locator("tbody tr").First.TextContentAsync()) ?? string.Empty).ShouldContain("Wireless Mouse");
-
-        await search.FillAsync(string.Empty);
-        await Page.GetByText("8 entries. Showing 1 to 5.", new() { Exact = true }).WaitForAsync();
-
-        var priceSort = table.Locator(".datatable-sort-button").Nth(1);
-        await priceSort.ScrollIntoViewIfNeededAsync();
-        (await overflowRegion.EvaluateAsync<double>("element => element.scrollLeft")).ShouldBeGreaterThan(0);
-        await priceSort.ClickAsync();
-        (await priceSort.GetAttributeAsync("aria-label")).ShouldBe("Sort by Price descending");
-        (await table.Locator("thead th").Nth(1).GetAttributeAsync("aria-sort")).ShouldBe("ascending");
-        ((await table.Locator("tbody tr").First.TextContentAsync()) ?? string.Empty).ShouldContain("Wireless Mouse");
-
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Go to page 2", Exact = true }).ClickAsync();
-        await Page.GetByText("8 entries. Showing 6 to 8.", new() { Exact = true }).WaitForAsync();
-        (await dataTable.Locator(".vibe-pagination").GetAttributeAsync("aria-label")).ShouldBe("Product inventory pagination");
-    }
-
-    [Fact]
     public async Task SidebarResizesAndCollapsesWithoutHiddenFocusableContent()
     {
         await Page.SetViewportSizeAsync(390, 844);

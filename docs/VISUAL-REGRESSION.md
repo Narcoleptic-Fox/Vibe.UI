@@ -10,7 +10,7 @@ The suite covers six flagship surfaces:
 
 - Button
 - FormField
-- DataTable
+- VibeGrid
 - KanbanBoard
 - Sidebar
 - AlertDialog in its open state
