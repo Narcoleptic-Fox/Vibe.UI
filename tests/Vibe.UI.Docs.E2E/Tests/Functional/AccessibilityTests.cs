@@ -22,6 +22,7 @@ public class AccessibilityTests : E2ETestBase
         "/components/alertdialog",
         "/components/combobox",
         "/components/multiselect",
+        "/components/vibegrid",
         "/why-vibe-ui",
         "/theme-editor",
     ];
