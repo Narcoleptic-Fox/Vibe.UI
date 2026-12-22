@@ -6,6 +6,10 @@ using Xunit;
 
 namespace Vibe.UI.CLI.Tests.Commands;
 
+// The command writes to Spectre's static console. Other test classes swap that console for
+// their own and read back what was written, so this class runs in their collection and never
+// beside them: written to from here while one of them reads it, the shared buffer throws.
+[Collection("SpectreConsole")]
 public class ListCommandTests
 {
     private readonly ListCommand _command;
