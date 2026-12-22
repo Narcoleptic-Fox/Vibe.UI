@@ -1,0 +1,18 @@
+@page "/nav/one"
+@page "/nav/two"
+@page "/nav/one/detail"
+@using Vibe.UI.Compatibility.WebApp.Client.Nav
+
+@* One static page on three addresses, so that going from one to another is a navigation the
+   framework does in place. The first set of links has no render mode: the server renders it
+   again for each address. The other two are interactive and stay on the page through the
+   navigation, so only hearing of it can move their mark. *@
+<PageTitle>Route-aware links</PageTitle>
+
+<p data-testid="nav-pages">Route-aware links</p>
+
+<NavLinks Mode="static" />
+
+<NavLinks Mode="server" @rendermode="InteractiveServer" />
+
+<NavLinks Mode="client" @rendermode="InteractiveWebAssembly" />
