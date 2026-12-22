@@ -22,6 +22,21 @@ public class VibeGridOptionsTests : GridTestBase
         page.Find(".vibe-grid-pager nav").GetAttribute("aria-label").ShouldBe("Result pages");
     }
 
+    [Theory]
+    [InlineData("Results", "Results")]
+    [InlineData("  Results  ", "Results")]
+    // Never without a name: what takes focus and has none is announced as nothing.
+    [InlineData("", "Table")]
+    [InlineData("   ", "Table")]
+    [InlineData(null, "Table")]
+    public void The_box_that_holds_the_table_is_named_as_the_page_says(string? given, string expected)
+    {
+        var page = Render<VibeGridOptionsFixture>(p => p.Add(f => f.TableLabel, given));
+        page.WaitForAssertion(() => page.FindAll("tbody tr[aria-rowindex]").Count.ShouldBe(10));
+
+        page.Find(".vibe-grid-scroll").GetAttribute("aria-label").ShouldBe(expected);
+    }
+
     [Fact]
     public void With_the_paginator_switched_off_none_is_drawn_though_there_are_more_pages()
     {

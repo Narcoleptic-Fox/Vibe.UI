@@ -14,10 +14,16 @@
    paginator bound to it, the vibe theme, and one answer per question asked of the server. The
    columns are QuickGrid's own, written as its child content. *@
 <div class="@CombinedClass" @attributes="AdditionalAttributes">
-    <QuickGrid @ref="grid" TGridItem="TGridItem" ItemsProvider="provider" Pagination="pagination" Theme="vibe"
-               ItemKey="@(ItemKey ?? DefaultItemKey)" RowClass="RowClass">
-        @ChildContent
-    </QuickGrid>
+    @* On a narrow screen a table wider than the grid scrolls sideways in here, and the page
+       does not (the rule is in the stylesheet). The keyboard has to be able to scroll it too,
+       so it takes focus, and what takes focus needs a name. A group and not a region: a page
+       of grids is not a page of landmarks. *@
+    <div class="vibe-grid-scroll" tabindex="0" role="group" aria-label="@EffectiveAriaLabel">
+        <QuickGrid @ref="grid" TGridItem="TGridItem" ItemsProvider="provider" Pagination="pagination" Theme="vibe"
+                   ItemKey="@(ItemKey ?? DefaultItemKey)" RowClass="RowClass">
+            @ChildContent
+        </QuickGrid>
+    </div>
 
     @if (ShowPagination && PageCount > 1)
     {
@@ -93,6 +99,14 @@
     public string PaginationLabel { get; set; } = "Pages";
 
     /// <summary>
+    /// What the table is, such as "Parts". It names the part of the grid that holds the table,
+    /// which a keyboard reaches with Tab and which scrolls sideways on a narrow screen. Two
+    /// grids on one page should not share a name.
+    /// </summary>
+    [Parameter]
+    public string? AriaLabel { get; set; } = "Table";
+
+    /// <summary>
     /// What identifies a row across renders, such as <c>item =&gt; item.Id</c>. Unset, the row
     /// itself is the key.
     /// </summary>
@@ -126,6 +140,9 @@
     protected override string ComponentClass => "vibe-grid";
 
     private int PageCount => (pagination.LastPageIndex ?? 0) + 1;
+
+    // Never empty: what takes focus and has no name is announced as nothing at all.
+    private string EffectiveAriaLabel => string.IsNullOrWhiteSpace(AriaLabel) ? "Table" : AriaLabel.Trim();
 
     // Under which name this grid's prerendered page is kept.
     private string KeptPageName => $"Vibe.UI.VibeGrid:{typeof(TGridItem).FullName}:{StateKey}";

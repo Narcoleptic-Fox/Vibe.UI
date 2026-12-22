@@ -166,6 +166,23 @@ public class VibeGridTests : GridTestBase
     {
         RenderPage();
 
-        page.Find(".vibe-grid > table.quickgrid").GetAttribute("theme").ShouldBe("vibe");
+        page.Find(".vibe-grid > .vibe-grid-scroll > table.quickgrid").GetAttribute("theme").ShouldBe("vibe");
+    }
+
+    [Fact]
+    public void The_table_sits_in_a_named_box_the_keyboard_can_reach_and_the_paginator_does_not()
+    {
+        RenderPage();
+
+        // On a narrow screen this box scrolls sideways. A box that scrolls has to take focus,
+        // or a keyboard cannot scroll it, and what takes focus has to say what it is.
+        IElement box = page.Find(".vibe-grid > .vibe-grid-scroll");
+        box.GetAttribute("tabindex").ShouldBe("0");
+        box.GetAttribute("role").ShouldBe("group");
+        box.GetAttribute("aria-label").ShouldBe("Table");
+
+        // The paginator stays put while the table moves.
+        page.FindAll(".vibe-grid-scroll .vibe-grid-pager").ShouldBeEmpty();
+        page.Find(".vibe-grid > .vibe-grid-pager").ShouldNotBeNull();
     }
 }
