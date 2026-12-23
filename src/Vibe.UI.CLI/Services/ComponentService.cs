@@ -262,7 +262,6 @@ public class ComponentService
             ["button"] = new ComponentInfo { Name = "Button", Category = "Inputs", Description = "Displays a button or a component that looks like a button" },
             ["checkbox"] = new ComponentInfo { Name = "Checkbox", Category = "Inputs", Description = "A control that allows the user to toggle between checked and not checked" },
             ["input"] = new ComponentInfo { Name = "Input", Category = "Inputs", Description = "Displays a form input field or a component that looks like an input field" },
-            ["radio"] = new ComponentInfo { Name = "Radio", Category = "Inputs", Description = "A radio button control" },
             ["radiogroup"] = new ComponentInfo { Name = "RadioGroup", Category = "Inputs", Description = "A set of checkable buttons where no more than one can be checked at a time", Dependencies = new List<string> { "RadioGroupItem" } },
             ["radiogroupitem"] = new ComponentInfo { Name = "RadioGroupItem", Category = "Inputs", Description = "An item within a radio group" },
             ["select"] = new ComponentInfo { Name = "Select", Category = "Inputs", Description = "Displays a list of options for the user to pick from" },
