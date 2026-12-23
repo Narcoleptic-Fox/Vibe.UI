@@ -377,7 +377,6 @@ public class ComponentService
             ["treeview"] = new ComponentInfo { Name = "TreeView", Category = "Advanced", Description = "Hierarchical data display with expand/collapse", Dependencies = new List<string> { "TreeViewNode" }, HasCss = false },
             ["treeviewnode"] = new ComponentInfo { Name = "TreeViewNode", Category = "Advanced", Description = "Individual node component within TreeView hierarchy", HasCss = false },
             ["kanbanboard"] = new ComponentInfo { Name = "KanbanBoard", Category = "Advanced", Description = "Kanban board with draggable cards and columns", HasCss = false },
-            ["virtualscroll"] = new ComponentInfo { Name = "VirtualScroll", Category = "Advanced", Description = "Efficient rendering for large lists with virtual scrolling", HasCss = false },
 
             // Disclosure (5 components)
             ["accordion"] = new ComponentInfo { Name = "Accordion", Category = "Disclosure", Description = "A vertically stacked set of interactive headings", Dependencies = new List<string> { "AccordionItem" } },

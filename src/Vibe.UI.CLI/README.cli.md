@@ -239,7 +239,7 @@ share the configured prefix.
 
 **Feedback:** Alert, Confetti, EmptyState, Skeleton, Spinner, Toast
 
-**Advanced:** KanbanBoard, TreeView, VirtualScroll
+**Advanced:** KanbanBoard, TreeView
 
 **Disclosure:** Accordion, Carousel, Collapsible
 
