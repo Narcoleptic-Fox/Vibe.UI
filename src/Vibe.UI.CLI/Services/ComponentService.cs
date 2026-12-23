@@ -345,7 +345,6 @@ public class ComponentService
             ["dialogfooter"] = new ComponentInfo { Name = "DialogFooter", Category = "Overlay", Description = "Footer section of a dialog", HasCss = false },
             ["dialogclose"] = new ComponentInfo { Name = "DialogClose", Category = "Overlay", Description = "Close button for a dialog", HasCss = false },
             ["dialogroot"] = new ComponentInfo { Name = "DialogRoot", Category = "Overlay", Description = "Root container for dialog component", HasCss = false },
-            ["drawer"] = new ComponentInfo { Name = "Drawer", Category = "Overlay", Description = "A panel that slides out from the edge of the screen" },
             ["hovercard"] = new ComponentInfo { Name = "HoverCard", Category = "Overlay", Description = "For sighted users to preview content available behind a link" },
             ["popover"] = new ComponentInfo { Name = "Popover", Category = "Overlay", Description = "Displays rich content in a portal, triggered by a button" },
             ["tooltip"] = new ComponentInfo { Name = "Tooltip", Category = "Overlay", Description = "A popup that displays information related to an element" },

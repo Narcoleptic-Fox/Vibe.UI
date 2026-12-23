@@ -235,7 +235,7 @@ share the configured prefix.
 
 **Navigation:** Breadcrumb, Pagination, Tabs
 
-**Overlay:** Dialog, Drawer, Popover, Tooltip
+**Overlay:** Dialog, Popover, Tooltip
 
 **Feedback:** Alert, Confetti, EmptyState, Skeleton, Spinner, Toast
 

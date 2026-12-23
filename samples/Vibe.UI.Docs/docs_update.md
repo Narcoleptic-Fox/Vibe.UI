@@ -217,7 +217,7 @@ All component documentation pages updated with consistent template:
 - [x] PaginationView, StepperView, DropdownView
 
 **Overlay Components:**
-- [x] ModalView, SheetView, DrawerView, ContextMenuView
+- [x] ModalView, SheetView, ContextMenuView
 
 **Utility Components:**
 - [x] ThemeToggleView, KbdView, SeparatorView, ScrollAreaView, CollapsibleView
@@ -377,7 +377,7 @@ AlertView, ToastView, DialogView, TooltipView, PopoverView
 LinkView, MenuView, TabsView, BreadcrumbView, PaginationView, StepperView, DropdownView
 
 ### Overlay (4)
-ModalView, SheetView, DrawerView, ContextMenuView
+ModalView, SheetView, ContextMenuView
 
 ### Utility (5)
 ThemeToggleView, KbdView, SeparatorView, ScrollAreaView, CollapsibleView
