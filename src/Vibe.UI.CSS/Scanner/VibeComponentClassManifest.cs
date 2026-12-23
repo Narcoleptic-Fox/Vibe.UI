@@ -40,6 +40,5 @@ internal static class VibeComponentClassManifest
             "vibe-tag-label",
             "vibe-tag-removable",
             "vibe-theme",
-            "vibe-virtual-scroll-empty",
         };
 }

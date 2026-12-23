@@ -62,7 +62,7 @@ The shared behavior is:
 - Visible error styling uses `--vibe-destructive`.
 - Error text uses `role="alert"` or an appropriate live-region policy.
 
-`Input`, `TextArea`, `Select`, `Checkbox`, `Radio`, `Combobox`
+`Input`, `TextArea`, `Select`, `Checkbox`, `Combobox`
 and `FormField` have direct tests for these contracts.
 
 ### Use visible focus
@@ -138,7 +138,7 @@ communicates the change:
 - `role="alert"` or `aria-live="assertive"` for errors and urgent feedback;
 - no live region for decorative motion unless the consumer opts in.
 
-Examples include `FormMessage`, `Toast`, `ToastContainer`, `Sonner`,
+Examples include `FormMessage`, `Toast`, `ToastContainer`,
 `NotificationCenter`, `Spinner`, `FileUpload`, `Calendar`, and `Carousel`.
 
 ## Component author checklist
