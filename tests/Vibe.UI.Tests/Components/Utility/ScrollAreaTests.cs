@@ -182,11 +182,17 @@ public class ScrollAreaTests : TestBase
     {
         var cut = Render<ScrollArea>(parameters => parameters
             .Add(p => p.AutoHide, true)
-            .Add(p => p.AutoHideDelay, 10));
+            .Add(p => p.AutoHideDelay, 250));
 
+        // The hide is due a quarter of a second after the scroll, and the dispose has to come
+        // before it. At 10 ms, as this was, a busy machine let the hide win the race now and
+        // then, and the test failed on a scrollbar that had been hidden before it was disposed.
         cut.Find(".scroll-viewport").TriggerEvent("onscroll", EventArgs.Empty);
+        cut.Find(".scrollbar").ClassList.ShouldContain("visible");
         await cut.Instance.DisposeAsync();
-        await Task.Delay(30);
+
+        // Well past when the hide was due. Still showing: the dispose cancelled it.
+        await Task.Delay(600);
 
         cut.Find(".scrollbar").ClassList.ShouldContain("visible");
     }
