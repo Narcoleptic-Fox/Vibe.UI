@@ -79,9 +79,13 @@
                 repository and is not on NuGet yet.
             </li>
             <li>
-                <Badge Variant="outline">Planned</Badge> Components that read it: a form field that
-                picks its control from the property's type and fills in its own label, required
-                marker and error, so a form is one line per field.
+                <Badge Variant="success">Available</Badge> Components that read it:
+                <a href="@GetUrl("components/propertyinput")"><code>PropertyInput</code></a> picks
+                its control from the property's type and fills in its own label, required marker,
+                limits and error, so a form is one line per field.
+                <a href="@GetUrl("components/formfield")"><code>FormField</code></a> given
+                <code>For</code> does the same around a control you choose, and a grid column takes
+                its title and format from the same place.
             </li>
         </ul>
 
@@ -133,9 +137,10 @@
             <li>
                 Microsoft's
                 <a href="https://learn.microsoft.com/aspnet/core/blazor/components/quickgrid" target="_blank" rel="noopener noreferrer">QuickGrid</a>
-                as the grid to build on rather than replace. <Badge Variant="outline">Planned</Badge>
-                Vibe.UI's data grid will wrap it with the theme, a paginator, rows that are real
-                links, server paging through a provider, and column titles from the model.
+                as the grid to build on rather than replace. <Badge Variant="success">Available</Badge>
+                <a href="@GetUrl("components/vibegrid")"><code>VibeGrid</code></a> wraps it with the
+                theme, a paginator, rows that are real links, server paging through a provider, and
+                column titles from the model.
             </li>
             <li>
                 <a href="https://github.com/Narcoleptic-Fox/CRISP" target="_blank" rel="noopener noreferrer">CRISP</a>,
@@ -187,12 +192,13 @@
             three themes in light and dark, the <code>vibe</code> CLI and the utility CSS, typed
             <code>Select</code>, <code>Combobox</code>, <code>RadioGroup</code>,
             <code>ToggleGroup</code> and <code>Input</code>, the property metadata layer and the
-            FluentValidation adapter. All
-            of it is built from the repository; the beta is not on NuGet yet.
+            FluentValidation adapter, the one-line form field (<code>PropertyInput</code>), the data
+            grid on QuickGrid (<code>VibeGrid</code>), links that know the current route, and
+            typed dialog results. All of it is built from the repository; the beta is not on
+            NuGet yet.
         </p>
         <p>
-            <strong>Planned before the first beta:</strong> the one-line form field, the data grid on QuickGrid, links that know the current route,
-            typed dialog results, and the NuGet beta.
+            <strong>Planned before the first beta:</strong> the NuGet beta.
         </p>
         <p>
             Progress happens in the open on

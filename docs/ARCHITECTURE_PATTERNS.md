@@ -1,1011 +1,350 @@
-# Vibe.UI Architecture Patterns Documentation
+# Vibe.UI architecture patterns
 
-This document provides comprehensive documentation for the architectural patterns introduced in Vibe.UI, including CSS architecture, utility classes, the ClassBuilder utility, shared enums, and component composition patterns.
+*Last checked against the source 2026-12-22.*
 
-## Table of Contents
+How the library is put together: the stylesheets, the component base class, the shared enums,
+how a property becomes a labelled field, the grid, links, dialogs and the services behind them.
+Every type, parameter and file named here exists on `main`; where a section points to another
+document, that document is the reference and this one does not repeat it.
 
-1. [CSS Architecture](#css-architecture)
-2. [ClassBuilder Utility](#classbuilder-utility)
-3. [Shared Enums](#shared-enums)
-4. [Dialog Composition Pattern](#dialog-composition-pattern)
-5. [Theming](#theming)
-6. [Best Practices](#best-practices)
+## Contents
 
----
-
-## CSS Architecture
-
-Vibe.UI follows a modern, maintainable CSS architecture that combines scoped component styles with a design token system and utility classes.
-
-### Overview
-
-The CSS architecture consists of three main layers:
-
-1. **Design Tokens** (`vibe-base.css`) - CSS variables defining the design system
-2. **Utility Classes** (`vibe-utilities.css`) - Reusable utility classes for common patterns
-3. **Scoped Component Styles** (`.razor.css` files) - Component-specific styles
-
-### Design Tokens: vibe-base.css
-
-The `vibe-base.css` file is the foundation of the design system. It provides:
-
-- **CSS Variables (Design Tokens)** - All theme colors, spacing, typography, and other design decisions
-- **Theme Definitions** - Light and dark theme color palettes
-- **CSS Reset** - Minimal reset for consistent cross-browser rendering
-- **Animation Keyframes** - Reusable animations for components
-
-**Location:** `src/Vibe.UI/wwwroot/css/vibe-base.css`
-
-#### Key Design Tokens
-
-```css
-:root {
-    /* Colors */
-    --vibe-background: hsl(0 0% 100%);
-    --vibe-foreground: hsl(240 10% 3.9%);
-    --vibe-primary: hsl(240 5.9% 10%);
-    --vibe-primary-foreground: hsl(0 0% 98%);
-
-    /* Spacing Scale (4px base unit) */
-    --vibe-spacing-1: 0.25rem;  /* 4px */
-    --vibe-spacing-2: 0.5rem;   /* 8px */
-    --vibe-spacing-4: 1rem;     /* 16px */
-    --vibe-spacing-8: 2rem;     /* 32px */
-
-    /* Border Radius */
-    --vibe-radius: 0.5rem;      /* 8px */
-    --vibe-radius-sm: 0.3rem;   /* 5px */
-    --vibe-radius-lg: 0.75rem;  /* 12px */
-
-    /* Typography */
-    --vibe-font: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --vibe-font-mono: 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', monospace;
-
-    /* Shadows */
-    --vibe-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --vibe-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --vibe-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-
-    /* Transitions */
-    --vibe-transition: all 0.2s ease;
-    --vibe-transition-fast: all 0.15s ease;
-    --vibe-transition-slow: all 0.3s ease;
-}
-```
-
-#### Dark Theme
-
-Dark theme colors are defined using the `.dark` selector:
-
-```css
-.dark {
-    --vibe-background: hsl(240 10% 3.9%);
-    --vibe-foreground: hsl(0 0% 98%);
-    --vibe-primary: hsl(0 0% 98%);
-    --vibe-primary-foreground: hsl(240 5.9% 10%);
-    /* ... more dark theme colors */
-}
-```
-
-To enable dark mode, simply add the `dark` class to the `<html>` element:
-
-```javascript
-document.documentElement.classList.add('dark');
-```
-
-### Utility Classes: vibe-utilities.css
-
-The `vibe-utilities.css` file provides small, single-purpose utility classes for common styling patterns. These follow a functional CSS approach similar to Tailwind CSS but scoped to Vibe.UI.
-
-**Location:** `src/Vibe.UI/wwwroot/css/vibe-utilities.css`
-
-#### Available Utility Categories
-
-**Display:**
-```css
-.vibe-flex          /* display: flex */
-.vibe-grid          /* display: grid */
-.vibe-hidden        /* display: none */
-.vibe-block         /* display: block */
-```
-
-**Flexbox:**
-```css
-.vibe-flex-row      /* flex-direction: row */
-.vibe-flex-col      /* flex-direction: column */
-.vibe-items-center  /* align-items: center */
-.vibe-justify-between /* justify-content: space-between */
-.vibe-gap-4         /* gap: 1rem */
-```
-
-**Typography:**
-```css
-.vibe-text-sm       /* font-size: 0.875rem */
-.vibe-text-base     /* font-size: 1rem */
-.vibe-text-lg       /* font-size: 1.125rem */
-.vibe-font-semibold /* font-weight: 600 */
-.vibe-truncate      /* text overflow ellipsis */
-```
-
-**Colors:**
-```css
-.vibe-text-primary     /* color: var(--vibe-primary) */
-.vibe-text-muted       /* color: var(--vibe-muted-foreground) */
-.vibe-bg-background    /* background: var(--vibe-background) */
-```
-
-**Spacing:**
-```css
-.vibe-gap-1 to .vibe-gap-8  /* Uses spacing scale */
-```
-
-**Animations:**
-```css
-.vibe-animate-spin      /* Rotating animation */
-.vibe-animate-pulse     /* Pulsing opacity */
-.vibe-animate-fade-in   /* Fade in effect */
-```
-
-### Scoped Component Styles
-
-Each component has its own `.razor.css` file containing component-specific styles. These styles are automatically scoped to the component by Blazor's CSS isolation feature.
-
-**Example:** `Button.razor.css`
-
-```css
-/* Base button styles */
-.vibe-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--vibe-spacing-2);
-    border-radius: var(--vibe-radius-sm);
-    font-family: var(--vibe-font);
-    transition: var(--vibe-transition);
-}
-
-/* Size variants */
-.vibe-button-small {
-    height: 2rem;
-    padding: 0 0.75rem;
-    font-size: 0.875rem;
-}
-
-.vibe-button-medium {
-    height: 2.5rem;
-    padding: 0 1rem;
-    font-size: 0.875rem;
-}
-
-/* Style variants */
-.vibe-button-primary {
-    background-color: var(--vibe-primary);
-    color: var(--vibe-primary-foreground);
-}
-```
-
-#### Benefits of Scoped CSS
-
-1. **No Class Name Collisions** - Styles are automatically scoped to the component
-2. **Co-location** - Styles live next to the component they style
-3. **Design Token Integration** - Uses CSS variables from `vibe-base.css`
-4. **Tree Shaking** - Unused component styles are not included in the build
-
-### CSS Naming Conventions
-
-All Vibe.UI CSS classes follow consistent naming conventions:
-
-- **Prefix:** All classes start with `vibe-` to avoid conflicts
-- **Component Base:** `vibe-{component}` (e.g., `vibe-button`, `vibe-dialog`)
-- **Variants:** `vibe-{component}-{variant}` (e.g., `vibe-button-primary`, `vibe-button-large`)
-- **States:** `vibe-{component}-{state}` (e.g., `vibe-button-loading`, `vibe-button-disabled`)
-- **Sub-elements:** `vibe-{component}-{element}` (e.g., `vibe-button-icon`, `vibe-dialog-header`)
-
-### Migration Guide: Global CSS to Scoped CSS
-
-If you're migrating from global CSS to scoped CSS:
-
-**Before (Global CSS):**
-```css
-/* app.css */
-.button {
-    padding: 1rem;
-}
-
-.button-primary {
-    background: blue;
-}
-```
-
-**After (Scoped CSS):**
-```css
-/* Button.razor.css */
-.vibe-button {
-    padding: var(--vibe-spacing-4);
-}
-
-.vibe-button-primary {
-    background-color: var(--vibe-primary);
-}
-```
-
-**Migration Steps:**
-
-1. Create a `.razor.css` file next to your component
-2. Move component-specific styles from global CSS to the scoped file
-3. Replace hard-coded values with CSS variables
-4. Update class names to follow `vibe-` prefix convention
-5. Remove the original global CSS rules
+1. [Stylesheets](#stylesheets)
+2. [Component base and ClassBuilder](#component-base-and-classbuilder)
+3. [Shared enums and sizes](#shared-enums-and-sizes)
+4. [Typed inputs](#typed-inputs)
+5. [Property metadata](#property-metadata)
+6. [Forms](#forms)
+7. [VibeGrid](#vibegrid)
+8. [Link](#link)
+9. [Dialogs](#dialogs)
+10. [Services and their lifetimes](#services-and-their-lifetimes)
+11. [Themes](#themes)
+12. [CLI](#cli)
 
 ---
 
-## ClassBuilder Utility
+## Stylesheets
 
-The `ClassBuilder` is a fluent API for building CSS class strings with support for conditional classes, enum-based variants, and lazy evaluation.
+| Layer | File | Holds |
+| --- | --- | --- |
+| Preflight (opt-in) | `src/Vibe.UI/wwwroot/css/vibe-preflight.css` | a Tailwind-style reset of native elements across the page; not part of `vibe-base.css`, linked only by apps that want it |
+| Tokens | `src/Vibe.UI/wwwroot/css/vibe-base.css` | colors (light in `:root`, dark in `.dark`), radii, font sizes, line heights, shadows, transitions, control heights, keyframes, a `prefers-reduced-motion` rule |
+| Utilities | `src/Vibe.UI/wwwroot/css/vibe-utilities.css` | the spacing scale `--vibe-spacing-0` to `-8` and the prebuilt `vibe-*` utility classes |
+| Component | `*.razor.css` next to each component | that component's rules, scoped by Blazor CSS isolation |
 
-### Purpose and Benefits
+How a consumer links these, including the scoped bundle, is in [CSS-SETUP.md](CSS-SETUP.md).
+The utility generator is `Vibe.UI.CSS`; its contract is the
+[CSS core profile](Vibe.UI.CSS.CoreProfile.md).
 
-**Why use ClassBuilder?**
+### Tokens
 
-- **Type Safety** - Compile-time checking for enum values
-- **Readability** - Fluent API makes intent clear
-- **Maintainability** - Centralized class logic
-- **Immutability** - Thread-safe and predictable
-- **Composability** - Easy to build complex class combinations
+The color block in `vibe-base.css` is generated from the default theme in
+[`themes/`](../themes/README.md) and must not be edited by hand; a test regenerates and
+compares it. The token names follow shadcn/ui (`--vibe-background`, `--vibe-primary`,
+`--vibe-muted-foreground`, and so on), plus Vibe's role tokens (`--vibe-sunken-border`,
+`--vibe-link`, the `-text` and `-soft` status pairs). The full list and their meaning are in
+[THEMING.md](THEMING.md).
 
-### API Documentation
+Single-line controls share one height scale:
 
-#### Basic Usage
+| Token | Value | Used by `Size=` |
+| --- | --- | --- |
+| `--vibe-control-height-sm` | `2rem` (32 px) | `Small` |
+| `--vibe-control-height-md` | `2.5rem` (40 px) | `Medium` (default) |
+| `--vibe-control-height-lg` | `3rem` (48 px) | `Large` |
+
+Button, Input, Select, Combobox, DatePicker and DateRangePicker read these. Every use carries
+its own fallback, for example `height: var(--vibe-control-height-md, 2.5rem)`, so a project
+whose vendored `vibe-base.css` predates the tokens still gets the right heights. Labels sit
+above the box; there are no floating labels. Small and Medium text is 16 px below 768 px wide
+(so iOS does not zoom on focus) and 14 px from 768 px up; Large is 16 px.
+
+### Scoped component styles
+
+A component's own rules live in its `.razor.css`. They are written against the component's
+`vibe-` class names and the tokens, never against literal colors. A rule that has to reach an
+element rendered by a child component needs `::deep`.
+
+Class names follow one pattern:
+
+| Kind | Form | Example |
+| --- | --- | --- |
+| Root | `vibe-{component}` | `vibe-button` |
+| Variant or size | `vibe-{component}-{value}` | `vibe-button-primary`, `vibe-button-large` |
+| State | `vibe-{component}-{state}` | `vibe-button-loading` |
+| Part | `vibe-{component}-{part}` | `vibe-input-label` |
+
+The scanner in `Vibe.UI.CSS` reads the `.razor.css` selectors and a versioned manifest of
+reserved runtime class names, so these are not reported as unknown utilities in strict mode.
+
+---
+
+## Component base and ClassBuilder
+
+Components inherit `Vibe.UI.Base.VibeComponent` (`src/Vibe.UI/Base/VibeComponent.cs`), which
+gives every component:
+
+| Member | What it does |
+| --- | --- |
+| `Class` | a parameter for the caller's classes |
+| `AdditionalAttributes` | captures unmatched attributes; spread it on the root element |
+| `ComponentClass` | abstract: the component's own classes |
+| `CombinedClass` | `ComponentClass` followed by `Class`; put it on the root element |
+| `CombineClasses(params string?[])` | joins non-empty class strings |
+
+Because `CombinedClass` already appends `Class`, a component's `ComponentClass` should not add
+`Class` itself, or the caller's classes appear twice.
+
+`ClassBuilder` (`src/Vibe.UI/Base/ClassBuilder.cs`) is a `readonly struct`: every call returns a
+new builder, and it converts to `string` implicitly.
+
+| Method | Adds |
+| --- | --- |
+| `Add(className)` | the class; null or whitespace is ignored |
+| `AddIf(className, bool)` | the class when the condition is true |
+| `AddWhen(className, Func<bool>)` | the class when the function returns true; the function runs at once |
+| `AddVariant(prefix, enumValue)` | `{prefix}-{value}` with the value lower-cased |
+| `AddClass(userClass)` | same as `Add`, for naming intent |
+| `Build()` | the classes joined with spaces |
+
+Button's, from `src/Vibe.UI/Components/Inputs/Button.razor`:
 
 ```csharp
-using Vibe.UI.Base;
-
 protected override string ComponentClass => new ClassBuilder()
     .Add("vibe-button")
-    .Build();
-```
-
-#### Methods
-
-**Add(string? className)**
-
-Adds a CSS class to the builder.
-
-```csharp
-new ClassBuilder()
-    .Add("vibe-button")
-    .Add("custom-class")
-    .Build();
-// Result: "vibe-button custom-class"
-```
-
-**AddIf(string? className, bool condition)**
-
-Conditionally adds a CSS class based on a boolean condition.
-
-```csharp
-new ClassBuilder()
-    .Add("vibe-button")
-    .AddIf("vibe-button-disabled", IsDisabled)
-    .AddIf("vibe-button-loading", IsLoading)
-    .Build();
-```
-
-**AddWhen(string? className, Func<bool> condition)**
-
-Adds a CSS class based on a lazy-evaluated condition. Useful for complex conditions.
-
-```csharp
-new ClassBuilder()
-    .Add("vibe-button")
+    .AddVariant("vibe-button", EffectiveVariant)
+    .AddVariant("vibe-button", EffectiveSize)
+    .AddIf("vibe-button-full-width", FullWidth)
+    .AddIf("vibe-button-loading", Loading)
     .AddWhen("vibe-button-icon-only", () => Icon != null && ChildContent == null)
     .Build();
 ```
 
-**AddVariant<TEnum>(string? prefix, TEnum value)**
-
-Adds a CSS class based on an enum variant. The class is constructed as `{prefix}-{enumValue}` where the enum value is converted to lowercase.
-
-```csharp
-new ClassBuilder()
-    .Add("vibe-button")
-    .AddVariant("vibe-button", ButtonVariant.Primary)   // Adds "vibe-button-primary"
-    .AddVariant("vibe-button", ComponentSize.Large)     // Adds "vibe-button-large"
-    .Build();
-```
-
-**AddClass(string? userClass)**
-
-Adds a user-provided CSS class. Alias for `Add()` that makes intent clear when accepting user classes.
-
-```csharp
-[Parameter]
-public string? Class { get; set; }
-
-protected override string ComponentClass => new ClassBuilder()
-    .Add("vibe-button")
-    .AddClass(Class)  // Adds user-provided classes
-    .Build();
-```
-
-**Build()**
-
-Builds and returns the final CSS class string. Multiple classes are separated by spaces.
-
-```csharp
-string classes = new ClassBuilder()
-    .Add("vibe-button")
-    .AddIf("vibe-button-disabled", true)
-    .Build();
-// Result: "vibe-button vibe-button-disabled"
-```
-
-### Complete Examples
-
-#### Simple Button Component
-
-```csharp
-@namespace Vibe.UI.Components
-@inherits Vibe.UI.Base.VibeComponent
-@using Vibe.UI.Enums
-
-<button class="@CombinedClass" disabled="@Disabled" @onclick="OnClick">
-    @ChildContent
-</button>
-
-@code {
-    [Parameter] public RenderFragment? ChildContent { get; set; }
-    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Primary;
-    [Parameter] public ComponentSize Size { get; set; } = ComponentSize.Medium;
-    [Parameter] public bool Disabled { get; set; }
-    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
-
-    protected override string ComponentClass => new ClassBuilder()
-        .Add("vibe-button")
-        .AddVariant("vibe-button", Variant)
-        .AddVariant("vibe-button", Size)
-        .AddIf("vibe-button-disabled", Disabled)
-        .Build();
-}
-```
-
-#### Complex Component with Multiple Conditions
-
-```csharp
-protected override string ComponentClass => new ClassBuilder()
-    .Add("vibe-input")
-    .AddVariant("vibe-input", Variant)
-    .AddVariant("vibe-input", Size)
-    .AddIf("vibe-input-disabled", Disabled)
-    .AddIf("vibe-input-error", HasError)
-    .AddIf("vibe-input-full-width", FullWidth)
-    .AddWhen("vibe-input-with-icon", () => Icon != null || Suffix != null)
-    .AddClass(Class)  // User-provided classes
-    .Build();
-```
-
-#### Usage Patterns
-
-**Pattern 1: Base + Variants**
-```csharp
-new ClassBuilder()
-    .Add("vibe-button")
-    .AddVariant("vibe-button", ButtonVariant.Primary)
-    .AddVariant("vibe-button", ComponentSize.Large)
-    .Build();
-```
-
-**Pattern 2: Base + Conditional States**
-```csharp
-new ClassBuilder()
-    .Add("vibe-dialog")
-    .AddIf("vibe-dialog-open", IsOpen)
-    .AddIf("vibe-dialog-fullscreen", IsFullscreen)
-    .Build();
-```
-
-**Pattern 3: Base + Variants + States + User Classes**
-```csharp
-new ClassBuilder()
-    .Add("vibe-card")
-    .AddVariant("vibe-card", CardVariant.Elevated)
-    .AddIf("vibe-card-interactive", IsClickable)
-    .AddClass(UserProvidedClass)
-    .Build();
-```
+`EffectiveVariant` and `EffectiveSize` are the parameters checked with `Enum.IsDefined`, falling
+back to the default, so an out-of-range cast never produces a class with no rules.
 
 ---
 
-## Shared Enums
+## Shared enums and sizes
 
-Vibe.UI provides a set of shared enums in the `Vibe.UI.Enums` namespace for consistent component configuration across the library.
+`src/Vibe.UI/Enums/`:
 
-### Available Enums
+| Enum | Values | Read by |
+| --- | --- | --- |
+| `ComponentSize` | `Small`, `Medium`, `Large` | Button, Input, Select, MultiSelect, Combobox, DatePicker, DateRangePicker |
+| `ButtonVariant` | `Primary`, `Secondary`, `Destructive`, `Outline`, `Ghost`, `Link` | Button |
+| `AlertVariant` | `Default`, `Destructive`, `Success`, `Info`, `Warning` | Alert |
+| `CardVariant` | `Default`, `Elevated`, `Outlined`, `Interactive` | Card |
+| `TagSize`, `TagVariant` | | Tag |
+| `RadioGroupOrientation` | `Horizontal`, `Vertical` | RadioGroup |
+| `ToggleGroupType`, `ToggleGroupOrientation`, `ToggleGroupSize` | | ToggleGroup |
+| `Orientation` | `Horizontal`, `Vertical` | no component yet |
+| `Position` | `Top`, `Bottom`, `Left`, `Right` and the four corners | no component yet |
 
-#### ComponentSize
+Other components keep their own enums next to them (`LinkVariant` in `Link.razor`,
+`CarouselOrientation`, `TimelinePosition`).
 
-Defines size options for components.
-
-```csharp
-namespace Vibe.UI.Enums;
-
-public enum ComponentSize
-{
-    Small,   // Compact appearance
-    Medium,  // Default size (balanced)
-    Large    // Prominent appearance
-}
-```
-
-**Usage:**
-```csharp
-<Button Size="ComponentSize.Large">Large Button</Button>
-<Input TValue="string" Size="ComponentSize.Small" />
-```
-
-**Components using ComponentSize:**
-- Button
-- Input
-- Select
-- Badge
-- Avatar
-- And more...
-
-#### ButtonVariant
-
-Defines visual style variants for button components.
-
-```csharp
-namespace Vibe.UI.Enums;
-
-public enum ButtonVariant
-{
-    Primary,     // Main call-to-action
-    Secondary,   // Secondary actions
-    Destructive, // Dangerous actions (delete, remove)
-    Outline,     // Transparent with border
-    Ghost,       // Minimal styling
-    Link         // Text link appearance
-}
-```
-
-**Usage:**
-```csharp
-<Button Variant="ButtonVariant.Primary">Save</Button>
-<Button Variant="ButtonVariant.Destructive">Delete</Button>
-<Button Variant="ButtonVariant.Ghost">Cancel</Button>
-```
-
-#### AlertVariant
-
-Defines visual style variants for alert and notification components.
-
-```csharp
-namespace Vibe.UI.Enums;
-
-public enum AlertVariant
-{
-    Default,     // General information
-    Destructive, // Errors and critical issues
-    Success,     // Successful operations
-    Info,        // Informational messages
-    Warning      // Warning messages
-}
-```
-
-**Usage:**
-```csharp
-<Alert Variant="AlertVariant.Success">Changes saved successfully!</Alert>
-<Alert Variant="AlertVariant.Destructive">An error occurred</Alert>
-<Alert Variant="AlertVariant.Warning">This action cannot be undone</Alert>
-```
-
-#### CardVariant
-
-Defines visual style variants for card components.
-
-```csharp
-namespace Vibe.UI.Enums;
-
-public enum CardVariant
-{
-    Default,     // Standard card
-    Elevated,    // With shadow/elevation
-    Outlined,    // With border, no shadow
-    Interactive  // Clickable with hover effects
-}
-```
-
-**Usage:**
-```csharp
-<Card Variant="CardVariant.Elevated">
-    <CardContent>Elevated card with shadow</CardContent>
-</Card>
-```
-
-#### Orientation
-
-Defines orientation options for layout and directional components.
-
-```csharp
-namespace Vibe.UI.Enums;
-
-public enum Orientation
-{
-    Horizontal,  // Left-to-right flow
-    Vertical     // Top-to-bottom flow
-}
-```
-
-**Usage:**
-```csharp
-<Tabs Orientation="Orientation.Vertical">
-    <TabList>
-        <Tab>Tab 1</Tab>
-        <Tab>Tab 2</Tab>
-    </TabList>
-</Tabs>
-```
-
-#### Position
-
-Defines positioning options for overlay components.
-
-```csharp
-namespace Vibe.UI.Enums;
-
-public enum Position
-{
-    Top,          // Above, centered
-    Bottom,       // Below, centered
-    Left,         // Left side, centered
-    Right,        // Right side, centered
-    TopLeft,      // Above, left-aligned
-    TopRight,     // Above, right-aligned
-    BottomLeft,   // Below, left-aligned
-    BottomRight   // Below, right-aligned
-}
-```
-
-**Usage:**
-```csharp
-<Tooltip Position="Position.Top">
-    <TooltipTrigger>Hover me</TooltipTrigger>
-    <TooltipContent>Tooltip appears above</TooltipContent>
-</Tooltip>
-```
-
-### Migration from Inline Enums
-
-If you have components using inline enums, migrate them to use shared enums:
-
-**Before:**
-```csharp
-// ButtonComponent.razor
-public enum ButtonVariant { Primary, Secondary }
-```
-
-**After:**
-```csharp
-// ButtonComponent.razor
-@using Vibe.UI.Enums
-
-[Parameter]
-public ButtonVariant Variant { get; set; } = ButtonVariant.Primary;
-```
+A component with a size takes `ComponentSize Size` defaulting to `Medium`, falls back to
+`Medium` for an undefined value, and adds the class with
+`AddVariant("vibe-{component}", EffectiveSize)`.
 
 ---
 
-## Dialog Composition Pattern
+## Typed inputs
 
-Vibe.UI implements a shadcn/ui-style composition pattern for Dialog components. This pattern allows for flexible, declarative dialog construction using sub-components.
+Value controls are generic over the bound type, so a page binds its model's property directly:
 
-### Overview
+- `Input<TValue>` (`Components/Inputs/Input.razor`) is the one single-line input. It converts
+  text to and from `string`, the numeric types, `DateTime`, `DateTimeOffset`, `DateOnly`,
+  `TimeOnly` and `Guid`, and reports a value it cannot parse through `ParsingErrorMessage` and
+  the `EditContext`. `@bind-Value` infers `TValue`; an input with no binding has to name it:
+  `<Input TValue="string" ... />`.
+- `Select<TValue>`, `Combobox<TValue>`, `RadioGroup<TValue>` and `ToggleGroup<TValue>` bind a
+  typed value. Given an enum and no options, `Select` builds them from its members.
 
-The Dialog composition pattern consists of:
+`InputVariant` and floating labels were removed. `Label` renders above the box.
 
-- **DialogRoot** - Container component managing state and context
-- **DialogTrigger** - Element that opens the dialog
-- **DialogContent** - The dialog content container
-- **DialogHeader** - Optional header section
-- **DialogTitle** - Dialog title
-- **DialogDescription** - Dialog description
-- **DialogFooter** - Optional footer section
-- **DialogClose** - Element that closes the dialog
+---
 
-### DialogContext
+## Property metadata
 
-The `DialogContext` class provides cascading context for dialog sub-components to communicate state and actions.
+`PropertyInput`, `FormField For=` and `VibeColumn` ask one service,
+`IPropertyMetadataResolver` (`src/Vibe.UI/Metadata/`), for a property's label, description,
+placeholder, required marker, length and range limits, format, data type and control. The
+resolver asks every registered `IPropertyMetadataProvider` in `Order`, and each provider only
+fills what the ones before it left empty. A parameter given at the call site overrides all of
+them.
+
+```mermaid
+flowchart TD
+    C["call-site parameter<br/>Label=, Required=, Maximum= ..."] -->|unset| P
+    P["model profile, Order 100<br/>AddVibeMetadata(o => o.Model&lt;T&gt;(...))"] -->|unset| F
+    F["FluentValidation rules, Order 200<br/>only after AddVibeFluentValidation()"] -->|unset| D
+    D["DataAnnotations, Order 300<br/>Display, Required, StringLength, Range, DisplayFormat, DataType"] -->|unset| N
+    N["convention, Order 400<br/>FirstName becomes First name"]
+```
+
+The orders are the constants in `PropertyMetadataOrder`. `AddVibeUI()` registers the profile,
+DataAnnotations and convention providers; the FluentValidation provider is in the separate
+`Vibe.UI.FluentValidation` project and is registered by `services.AddVibeFluentValidation()`.
+That project's `<FluentValidator />` writes the validator's errors into the form's
+`EditContext`, beside any DataAnnotations errors.
+
+A profile is written in C#, once per model. From `tests/Vibe.UI.Tests/Components/DataGrid/VibeColumnTests.cs`:
 
 ```csharp
-namespace Vibe.UI.Components;
-
-public class DialogContext
-{
-    public DialogContext(Func<Task> openAction, Func<Task> closeAction)
-    {
-        _openAction = openAction;
-        _closeAction = closeAction;
-    }
-
-    public Task Open() => _openAction();
-    public Task Close() => _closeAction();
-}
+services.AddVibeMetadata(m =>
+    m.Model<Item>(item => item.Property(x => x.Name).Label("Part"))
+);
 ```
 
-The context is created by `DialogRoot` and cascaded to child components using Blazor's `CascadingValue`.
-
-### Usage Examples
-
-#### Basic Dialog (Slot-Based Pattern)
-
-```razor
-<Dialog @bind-IsOpen="@isOpen">
-    <Header>
-        <h2>Dialog Title</h2>
-    </Header>
-    <ChildContent>
-        <p>This is the dialog content.</p>
-    </ChildContent>
-    <Footer>
-        <Button OnClick="@(() => isOpen = false)">Close</Button>
-    </Footer>
-</Dialog>
-
-@code {
-    private bool isOpen = false;
-}
-```
-
-#### Composition Pattern (shadcn-style)
-
-```razor
-<DialogRoot @bind-IsOpen="@isOpen">
-    <DialogTrigger>
-        <Button>Open Dialog</Button>
-    </DialogTrigger>
-
-    <DialogContent>
-        <DialogHeader>
-            <DialogTitle>Edit Profile</DialogTitle>
-            <DialogDescription>
-                Make changes to your profile here. Click save when you're done.
-            </DialogDescription>
-        </DialogHeader>
-
-        <div class="dialog-body">
-            <Input Label="Name" @bind-Value="@name" />
-            <Input Label="Email" @bind-Value="@email" />
-        </div>
-
-        <DialogFooter>
-            <DialogClose>
-                <Button Variant="ButtonVariant.Secondary">Cancel</Button>
-            </DialogClose>
-            <Button OnClick="@SaveProfile">Save Changes</Button>
-        </DialogFooter>
-    </DialogContent>
-</DialogRoot>
-
-@code {
-    private bool isOpen = false;
-    private string name = "";
-    private string email = "";
-
-    private void SaveProfile()
-    {
-        // Save logic here
-        isOpen = false;
-    }
-}
-```
-
-#### Confirmation Dialog
-
-```razor
-<DialogRoot @bind-IsOpen="@showConfirm">
-    <DialogTrigger>
-        <Button Variant="ButtonVariant.Destructive">Delete Account</Button>
-    </DialogTrigger>
-
-    <DialogContent>
-        <DialogHeader>
-            <DialogTitle>Are you sure?</DialogTitle>
-            <DialogDescription>
-                This action cannot be undone. This will permanently delete your account
-                and remove your data from our servers.
-            </DialogDescription>
-        </DialogHeader>
-
-        <DialogFooter>
-            <DialogClose>
-                <Button Variant="ButtonVariant.Ghost">Cancel</Button>
-            </DialogClose>
-            <DialogClose>
-                <Button Variant="ButtonVariant.Destructive" OnClick="@DeleteAccount">
-                    Delete Account
-                </Button>
-            </DialogClose>
-        </DialogFooter>
-    </DialogContent>
-</DialogRoot>
-```
-
-#### Form Dialog
-
-```razor
-<DialogRoot @bind-IsOpen="@showForm" CloseOnOutsideClick="false">
-    <DialogTrigger>
-        <Button>Add User</Button>
-    </DialogTrigger>
-
-    <DialogContent>
-        <DialogHeader>
-            <DialogTitle>Add New User</DialogTitle>
-            <DialogDescription>
-                Enter the user's information below.
-            </DialogDescription>
-        </DialogHeader>
-
-        <div class="vibe-flex vibe-flex-col vibe-gap-4">
-            <Input Label="Full Name" @bind-Value="@newUser.Name" Required />
-            <Input Label="Email" Type="email" @bind-Value="@newUser.Email" Required />
-            <Select Label="Role" @bind-Value="@newUser.Role">
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-            </Select>
-        </div>
-
-        <DialogFooter>
-            <DialogClose>
-                <Button Variant="ButtonVariant.Secondary">Cancel</Button>
-            </DialogClose>
-            <Button OnClick="@AddUser" Disabled="@(!IsFormValid)">
-                Add User
-            </Button>
-        </DialogFooter>
-    </DialogContent>
-</DialogRoot>
-```
-
-### Component Properties
-
-**DialogRoot:**
-- `IsOpen` (bool) - Controls dialog visibility
-- `CloseOnOutsideClick` (bool) - Close when clicking overlay (default: true)
-- `CloseOnEscape` (bool) - Close when pressing Escape (default: true)
-
-**DialogTrigger:**
-- `ChildContent` (RenderFragment) - Content that triggers the dialog
-- `OnClick` (EventCallback) - Optional click callback
-
-**DialogClose:**
-- `ChildContent` (RenderFragment) - Content that closes the dialog
-- `OnClick` (EventCallback) - Optional click callback
-
-### Benefits of Composition Pattern
-
-1. **Flexibility** - Compose dialogs with only the parts you need
-2. **Semantic** - Clear intent with named sub-components
-3. **Reusability** - Sub-components can be reused in different contexts
-4. **Type Safety** - Full IntelliSense support for all parts
-5. **Accessibility** - Proper ARIA attributes automatically applied
+The resolver caches per model type and property and is a singleton, so it is safe on
+Interactive Server where one instance serves every circuit.
 
 ---
 
-## Theming
+## Forms
 
-Vibe.UI uses a pure CSS theming system following shadcn/ui patterns. See [THEMING.md](./THEMING.md) for complete theming documentation.
+`Form<TForm>` (`Components/Form/Form.razor`, `TForm : class, new()`) wraps Blazor's `EditForm`.
+It creates an `EditContext` for `Model` and keeps it while the same model instance is passed;
+passing a different instance creates a new one (as `EditForm` itself does). An `EditContext`
+parameter is used as given. A `DataAnnotationsValidator` is rendered unless
+`EnableDataAnnotationsValidator="false"`.
 
-### Quick Reference
+`PropertyInput<TValue>` is one field in one line:
 
-**Enable Dark Mode:**
-```javascript
-document.documentElement.classList.add('dark');
-```
-
-**Toggle Dark Mode:**
-```javascript
-document.documentElement.classList.toggle('dark');
-```
-
-**Using ThemeToggle Component:**
 ```razor
-<ThemeToggle />
+<PropertyInput Id="pi-name" For="() => signup.Name" />
+<PropertyInput Id="pi-team-size" For="() => signup.TeamSize" Label="Seats needed" Maximum="50" />
+<PropertyInput Id="pi-billing" For="() => signup.Billing" Control="typeof(RadioGroup<BillingCycle>)" />
 ```
 
-**Customize Colors:**
-```css
-:root {
-    --vibe-primary: hsl(220 70% 50%);
-    --vibe-primary-foreground: hsl(0 0% 100%);
-}
+(from `samples/Vibe.UI.Docs/Pages/Components/PropertyInputView.razor`). It picks the control
+from the property's type:
 
-.dark {
-    --vibe-primary: hsl(220 70% 60%);
-    --vibe-primary-foreground: hsl(0 0% 100%);
-}
-```
+| Property type | Control |
+| --- | --- |
+| a control named by `Control` or the profile | that component |
+| `bool` | Checkbox |
+| `bool?`, an enum | Select |
+| `string` with `DataType.MultilineText` | TextArea |
+| `string`, numbers, dates and times, `Guid` | `Input<TValue>` |
+| anything else | throws, naming the property and asking for `Control` |
+
+It writes the value into the model in place, through a compiled setter that also writes
+`init`-only properties, so a form can bind a record with `init` setters without copying it.
+The form then renders once per committed change, so content that depends on another field
+stays current. `FormField For=` gives the same label, description, required marker and error
+around a control you write yourself.
 
 ---
 
-## Best Practices
+## VibeGrid
 
-### Component Development Guidelines
+`VibeGrid<TGridItem>` (`Components/DataDisplay/VibeGrid.razor`) is Microsoft's QuickGrid with
+the theme, a paginator and server paging. The columns are QuickGrid's own child content.
 
-1. **Inherit from VibeComponent**
-   ```csharp
-   @inherits Vibe.UI.Base.VibeComponent
-   ```
+```razor
+<VibeGrid TGridItem="Shipment" ItemsProvider="ProvideShipments" ShowPagination="false" AriaLabel="Shipments">
+    <VibeColumn Property="shipment => shipment.OrderNumber" />
+    <VibeColumn Property="shipment => shipment.ShippedOn" />
+    <VibeColumn Property="shipment => shipment.Weight" Align="Align.End" />
+</VibeGrid>
+```
 
-2. **Use ClassBuilder for CSS Classes**
-   ```csharp
-   protected override string ComponentClass => new ClassBuilder()
-       .Add("vibe-component")
-       .AddVariant("vibe-component", Variant)
-       .AddClass(Class)
-       .Build();
-   ```
+(from `samples/Vibe.UI.Docs/Pages/Components/VibeGridView.razor`).
 
-3. **Use Shared Enums**
-   ```csharp
-   @using Vibe.UI.Enums
+- **Provider.** `ItemsProvider` takes a `VibeGridRequest` (`Page` from zero, `PageSize`,
+  `SortBy` as a property name, `SortDescending`, `CancellationToken`) and returns a
+  `VibeGridPage<T>` (`Items`, `TotalCount`). It is called once per different question; call
+  `RefreshAsync()` when something outside the grid, such as a filter, changes the answer.
+- **Prerendering.** The page fetched while the server prerenders is kept as JSON and used by
+  the interactive render, so the provider is not called twice. Two grids of one row type on a
+  page need different `StateKey`s; `KeepPrerenderedPage="false"` turns it off.
+- **Columns.** `VibeColumn<TGridItem, TProp>` is QuickGrid's `PropertyColumn` with its title and
+  format taken from the property metadata when the call site sets none. `Href` makes the cell a
+  real link that covers its row: click, keyboard, middle click and "open in new tab" all work.
+  A row for which `Href` returns null or empty is plain text.
+- **Narrow screens.** At 640 px and under, a table wider than the grid scrolls sideways inside
+  it. The scroll box takes focus so the keyboard can scroll it, and is named by `AriaLabel`.
 
-   [Parameter]
-   public ComponentSize Size { get; set; } = ComponentSize.Medium;
-   ```
-
-4. **Create Scoped CSS File**
-   ```
-   MyComponent.razor
-   MyComponent.razor.css
-   ```
-
-5. **Use CSS Variables**
-   ```css
-   .vibe-mycomponent {
-       background-color: var(--vibe-background);
-       color: var(--vibe-foreground);
-       padding: var(--vibe-spacing-4);
-       border-radius: var(--vibe-radius);
-   }
-   ```
-
-### CSS Naming Conventions
-
-1. **Prefix all classes with `vibe-`**
-   ```css
-   .vibe-button { }
-   .vibe-dialog { }
-   ```
-
-2. **Use kebab-case for class names**
-   ```css
-   .vibe-button-primary { }
-   .vibe-dialog-content { }
-   ```
-
-3. **Follow BEM-like pattern for sub-elements**
-   ```css
-   .vibe-button { }
-   .vibe-button-icon { }
-   .vibe-button-content { }
-   ```
-
-4. **Use descriptive state classes**
-   ```css
-   .vibe-button-loading { }
-   .vibe-button-disabled { }
-   .vibe-dialog-open { }
-   ```
-
-### Accessibility Considerations
-
-The canonical cross-component requirements and validation guidance live in
-[Accessibility](ACCESSIBILITY.md). The examples below summarize the component
-authoring pattern.
-
-1. **Use Semantic HTML**
-   ```razor
-   <button type="button">...</button>
-   <dialog role="dialog" aria-modal="true">...</dialog>
-   ```
-
-2. **Provide ARIA Attributes**
-   ```razor
-   <div role="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-desc">
-       <h2 id="dialog-title">Title</h2>
-       <p id="dialog-desc">Description</p>
-   </div>
-   ```
-
-3. **Support Keyboard Navigation**
-   ```razor
-   @onkeydown="HandleKeyDown"
-
-   @code {
-       private void HandleKeyDown(KeyboardEventArgs e)
-       {
-           if (e.Key == "Escape") CloseDialog();
-       }
-   }
-   ```
-
-4. **Manage Focus**
-   ```csharp
-   protected override async Task OnAfterRenderAsync(bool firstRender)
-   {
-       if (IsOpen)
-       {
-           await FocusFirstElement();
-       }
-   }
-   ```
-
-5. **Provide Screen Reader Text**
-   ```razor
-   <span class="vibe-sr-only">Close dialog</span>
-   ```
-
-### Performance Best Practices
-
-1. **Use CSS Variables** - Enables efficient theme switching
-2. **Minimize JavaScript** - Prefer CSS-only solutions
-3. **Lazy Load Large Components** - Use Blazor's lazy loading
-4. **Optimize Animations** - Use `transform` and `opacity` for better performance
-5. **Avoid Layout Thrashing** - Batch DOM reads and writes
-
-### Testing Considerations
-
-1. **Test with Different Themes**
-   ```csharp
-   [Fact]
-   public void Button_RendersCorrectly_InDarkMode()
-   {
-       JSInterop.SetupVoid("eval", _ => true);
-       var cut = RenderComponent<Button>();
-       // Test dark mode styles
-   }
-   ```
-
-2. **Test Accessibility**
-   ```csharp
-   [Fact]
-   public void Dialog_HasCorrectAriaAttributes()
-   {
-       var cut = RenderComponent<Dialog>(parameters => parameters
-           .Add(p => p.IsOpen, true));
-
-       var dialog = cut.Find("[role='dialog']");
-       dialog.GetAttribute("aria-modal").Should().Be("true");
-   }
-   ```
-
-3. **Test Keyboard Interactions**
-   ```csharp
-   [Fact]
-   public void Dialog_ClosesOnEscape()
-   {
-       var cut = RenderComponent<Dialog>(parameters => parameters
-           .Add(p => p.IsOpen, true));
-
-       cut.Find(".vibe-dialog").KeyDown(new KeyboardEventArgs { Key = "Escape" });
-
-       cut.Instance.IsOpen.Should().BeFalse();
-   }
-   ```
+The string-keyed `DataTable` was removed. Plain `Table` stays for static markup.
 
 ---
 
-## Summary
+## Link
 
-The Vibe.UI architecture provides:
+`Link` (`Components/Navigation/Link.razor`) takes `Match` (`NavLinkMatch?`). Set, the link
+marks itself `aria-current="page"` and `vibe-link-current` when the address matches, and
+updates on every navigation; the matching is Blazor's own `NavLink`. Unset, it ignores the
+address. `LinkVariant.Nav` is the style for navigation lists.
 
-- **Maintainable CSS** with scoped styles and design tokens
-- **Type-Safe ClassBuilder** for dynamic class generation
-- **Consistent Enums** for component configuration
-- **Flexible Composition** patterns for complex components
-- **Pure CSS Theming** with no JavaScript dependencies
-- **Accessibility First** approach to component design
+---
 
-By following these patterns and best practices, you can create consistent, maintainable, and accessible components that integrate seamlessly with the Vibe.UI design system.
+## Dialogs
+
+Two ways to show a dialog:
+
+**Declared on the page.** `Dialog` (with `Header`, `ChildContent` and `Footer` slots), or the
+composed parts `DialogRoot`, `DialogTrigger`, `DialogContent`, `DialogHeader`, `DialogTitle`,
+`DialogDescription`, `DialogFooter` and `DialogClose`. `DialogRoot` and `Dialog` take
+`@bind-IsOpen`, `CloseOnOutsideClick` and `CloseOnEscape` (both default `true`) and
+`AriaLabel`. `DialogRoot` cascades a `DialogContext` to its parts.
+
+**From code.** `IDialogService` (`src/Vibe.UI/Services/Dialog/`):
+
+| Method | Returns |
+| --- | --- |
+| `ShowAlertAsync(title, message)` | when closed |
+| `ShowConfirmAsync(title, message)` | `true` only for OK |
+| `ShowPromptAsync(title, message, defaultValue)` | the text, or null when dismissed |
+| `ShowAsync<TDialog, TResult>(title, parameters)` | `DialogResult<TResult>` |
+| `ShowAsync<TResult>(title, RenderFragment<DialogHandle<TResult>>)` | `DialogResult<TResult>` |
+
+A dialog component implements `IDialogContent<TResult>` and is given a `DialogHandle<TResult>`;
+it ends with `Dialog.Close(answer)` or `Dialog.Dismiss()`. `DialogResult<TResult>` keeps an
+answer apart from a dismissal (`IsAnswered`, `TryGetValue`, `GetValueOrDefault`, `Value`).
+`ShowCustomAsync` and `Close(object)` were removed. A `<DialogContainer />` has to be
+interactive and in the same scope as the code that calls the service. The full guide is
+[`src/Vibe.UI/Services/README.md`](../src/Vibe.UI/Services/README.md).
+
+---
+
+## Services and their lifetimes
+
+`services.AddVibeUI()` (`src/Vibe.UI/ServiceCollectionExtensions.cs`) registers:
+
+| Service | Lifetime | Why |
+| --- | --- | --- |
+| `IDialogService` | scoped | holds what one user's screen shows; on the server a scope is one circuit, and a singleton would show one user's dialog to everyone |
+| `IToastService` | scoped | as above |
+| `IThemeService`, `VibeThemeOptions` | singleton | configuration only |
+| `IPropertyMetadataResolver` and the metadata providers | singleton | caches are concurrent |
+
+A scoped service cannot be injected into a singleton.
+
+---
+
+## Themes
+
+Three built-in themes, Tide (the default), Ink and Dune, each in light and dark. Dark mode is
+the `dark` class on the root element; `ThemeToggle` sets it. A team's own theme is a JSON file
+in the same format as `themes/*.json`; `vibe init --theme <file>` and
+`vibe theme apply <file>` write it into a project's `vibe-base.css`. See [THEMING.md](THEMING.md)
+and [themes/README.md](../themes/README.md).
+
+---
+
+## CLI
+
+The `vibe` tool copies component source into a project. Beyond `init`, `add`, `update` and
+`css`, two options matter for the patterns above:
+
+- `vibe init --with-fluentvalidation` copies the FluentValidation adapter (`FluentValidator`,
+  `AddVibeFluentValidation`) and adds the FluentValidation package reference.
+- `vibe update --infrastructure` refreshes the infrastructure `vibe init` copied (the `Vibe/`
+  folder, interop scripts, utility CSS) and the FluentValidation adapter if the project has
+  it. Components, the components directory and the colors are left alone.
+
+The command reference is [CLI.md](CLI.md).
