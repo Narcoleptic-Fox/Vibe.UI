@@ -24,9 +24,9 @@
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Preview</h2>
         <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border">
             <div class="vibe-max-w-md">
-                @* novalidate turns off the browser check, so an empty submit shows the messages of the form. *@
-                <Form Model="@signup" ShowValidationSummary="false" novalidate
-                      OnValidSubmit="@HandleValidSubmit" OnInvalidSubmit="@HandleInvalidSubmit">
+                @* Written as the sample below is: Form's own defaults leave the browser's check off, so
+                   an empty submit shows the form's messages, and show each message once, by its field. *@
+                <Form Model="@signup" OnValidSubmit="@HandleValidSubmit" OnInvalidSubmit="@HandleInvalidSubmit">
                     <div class="vibe-space-y-4">
                         <PropertyInput Id="pi-name" For="() => signup.Name" />
                         <PropertyInput Id="pi-email" For="() => signup.Email" />
