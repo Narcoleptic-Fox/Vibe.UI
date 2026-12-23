@@ -212,6 +212,12 @@ passing a different instance creates a new one (as `EditForm` itself does). An `
 parameter is used as given. A `DataAnnotationsValidator` is rendered unless
 `EnableDataAnnotationsValidator="false"`.
 
+The form shows the validator's messages, not the browser's: it writes `novalidate` unless
+`NativeValidation="true"`, so an empty required field (which still carries `required` for
+assistive technology) does not stop the submit with the browser's own bubble. Each field shows
+its own message; `ShowValidationSummary` defaults to `false`, and `true` adds a
+`ValidationSummary` at the top.
+
 `PropertyInput<TValue>` is one field in one line:
 
 ```razor
