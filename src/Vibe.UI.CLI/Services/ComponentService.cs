@@ -306,7 +306,6 @@ public class ComponentService
             ["aspectratio"] = new ComponentInfo { Name = "AspectRatio", Category = "Layout", Description = "Displays content within a desired aspect ratio" },
             ["card"] = new ComponentInfo { Name = "Card", Category = "Layout", Description = "Displays a card with header, content, and footer" },
             ["container"] = new ComponentInfo { Name = "Container", Category = "Layout", Description = "Responsive container with max-width constraints" },
-            ["divider"] = new ComponentInfo { Name = "Divider", Category = "Layout", Description = "A horizontal or vertical divider line" },
             ["grid"] = new ComponentInfo { Name = "Grid", Category = "Layout", Description = "CSS grid layout container", Dependencies = new List<string> { "GridItem" } },
             ["griditem"] = new ComponentInfo { Name = "GridItem", Category = "Layout", Description = "An item within a grid layout", HasCss = false },
             ["separator"] = new ComponentInfo { Name = "Separator", Category = "Layout", Description = "Visually or semantically separates content" },
