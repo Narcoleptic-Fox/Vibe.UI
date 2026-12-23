@@ -113,7 +113,10 @@ public class DialogService : IDialogService
         // Nothing would draw it, and the task would wait for an answer nobody can give.
         EventHandler<DialogOpenedEventArgs> opened = OnDialogOpened
             ?? throw new InvalidOperationException(
-                "No DialogContainer is on the page to show the dialog. Add <DialogContainer /> to the layout.");
+                "No DialogContainer is listening to this dialog service, so nothing would show the dialog. "
+                + "Add <DialogContainer /> where it is interactive and shares this service: in an interactive "
+                + "layout, or inside the interactive component that asks for the dialog. One rendered by a "
+                + "static page does not count, because it belongs to the request that rendered the page.");
 
         DialogHandle<TResult> handle;
         lock (sync)

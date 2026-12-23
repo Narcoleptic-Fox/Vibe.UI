@@ -1,0 +1,11 @@
+@page "/services/container-outside"
+@using Vibe.UI.Compatibility.WebApp.Client.Services
+
+@* The dialog container is here, on the static page, and the code that asks for a dialog is in
+   the interactive component below. They do not share a dialog service: the page's was made
+   for rendering the page and is gone, the component's belongs to the user's circuit. *@
+<PageTitle>A dialog container outside the interactive component</PageTitle>
+
+<DialogContainer />
+
+<DialogAndToast Who="Ada" WithContainer="false" @rendermode="InteractiveServer" />

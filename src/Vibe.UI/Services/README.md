@@ -151,7 +151,10 @@ nothing, and it never ends a dialog opened later.
 ### Limits
 
 - One dialog shows at a time. Opening a second while one is open throws.
-- With no `<DialogContainer />` on the page, showing a dialog throws: nothing would draw it.
+- With no `<DialogContainer />` listening, showing a dialog throws: nothing would draw it. The
+  container has to be interactive and in the same scope as the code that asks. In a Blazor Web
+  App with interactive components on static pages, a container in the static layout does not
+  count: put it inside the interactive component, or make the layout interactive.
 - The service is one for each user (scoped). It cannot be injected into a singleton.
 - Give an element in your dialog `data-autofocus` and it takes focus when the dialog opens.
   Otherwise the first focusable element does.
