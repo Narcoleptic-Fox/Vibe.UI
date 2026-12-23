@@ -1,6 +1,7 @@
 # Vibe.UI
 
-Modern Blazor component library with 107 components. Inspired by shadcn/ui.
+Blazor component library, inspired by shadcn/ui: typed inputs and forms, a data grid on
+Microsoft's QuickGrid, overlays, navigation and theming.
 
 Requires the .NET 10 SDK. This is a beta release; APIs may change before stable
 1.0.
@@ -95,10 +96,11 @@ If using the `Chart` component, add Chart.js:
 
 ## Features
 
-- 111 beta components with direct unit coverage
+- Every component has its own unit tests
 - Built-in theming system (light/dark mode)
 - Chart.js integration
-- Form validation helpers
+- Labels, required markers and limits read from DataAnnotations or a C# profile; add
+  `Vibe.UI.FluentValidation` to read them from FluentValidation validators
 - ARIA and keyboard support across core interactive components
 - Responsive design
 - Minimal dependencies
