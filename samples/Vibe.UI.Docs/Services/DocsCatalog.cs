@@ -97,7 +97,6 @@ public static partial class DocsCatalog
         ["Tooltip"] = "Overlay",
         ["TransferList"] = "Forms",
         ["TreeView"] = "Data Display",
-        ["VirtualScroll"] = "Data Display",
     };
 
     private static readonly IReadOnlyDictionary<string, string> DescriptionByPage = new Dictionary<
