@@ -44,7 +44,10 @@ function getFocusableElements(container) {
 function focusInitial(container) {
   const focusables = getFocusableElements(container);
   if (focusables.length > 0) {
-    focusables[0].focus();
+    // What the dialog is for, if its content says so: a prompt's text box and not the close
+    // button, which is merely first.
+    const preferred = focusables.find((el) => el.hasAttribute('data-autofocus'));
+    (preferred ?? focusables[0]).focus();
     return;
   }
 

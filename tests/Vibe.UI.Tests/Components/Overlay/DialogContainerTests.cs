@@ -18,7 +18,7 @@ public class DialogContainerTests : TestBase
         var service = Services.GetRequiredService<IDialogService>();
         var cut = Render<DialogContainer>();
 
-        _ = service.ShowCustomAsync("Confirm", builder => builder.AddContent(0, "Confirm body"));
+        _ = service.ShowAsync<bool>("Confirm", _ => builder => builder.AddContent(0, "Confirm body"));
 
         cut.WaitForAssertion(() =>
         {
@@ -38,7 +38,7 @@ public class DialogContainerTests : TestBase
         var cut = Render<DialogContainer>(parameters => parameters
             .Add(p => p.AriaLabel, "Service dialog"));
 
-        _ = service.ShowCustomAsync("", builder => builder.AddContent(0, "Body"));
+        _ = service.ShowAsync<bool>("", _ => builder => builder.AddContent(0, "Body"));
 
         cut.WaitForAssertion(() =>
         {
@@ -55,7 +55,7 @@ public class DialogContainerTests : TestBase
     {
         var service = Services.GetRequiredService<IDialogService>();
         var cut = Render<DialogContainer>();
-        var task = service.ShowCustomAsync("Closable", builder => builder.AddContent(0, "Body"));
+        var task = service.ShowAsync<bool>("Closable", _ => builder => builder.AddContent(0, "Body"));
         cut.WaitForAssertion(() => cut.Find(".vibe-dialog-close").ShouldNotBeNull());
 
         cut.Find(".vibe-dialog-close").Click();
@@ -71,7 +71,7 @@ public class DialogContainerTests : TestBase
         var cut = Render<DialogContainer>(parameters => parameters
             .Add(p => p.CloseOnBackdropClick, false));
 
-        _ = service.ShowCustomAsync("Sticky", builder => builder.AddContent(0, "Body"));
+        _ = service.ShowAsync<bool>("Sticky", _ => builder => builder.AddContent(0, "Body"));
         cut.WaitForAssertion(() => cut.Find(".vibe-dialog-overlay").ShouldNotBeNull());
 
         cut.Find(".vibe-dialog-overlay").Click();
@@ -86,7 +86,7 @@ public class DialogContainerTests : TestBase
         var cut = Render<DialogContainer>(parameters => parameters
             .Add(p => p.ShowCloseButton, false));
 
-        _ = service.ShowCustomAsync("No Close", builder => builder.AddContent(0, "Body"));
+        _ = service.ShowAsync<bool>("No Close", _ => builder => builder.AddContent(0, "Body"));
 
         cut.WaitForAssertion(() => cut.Find(".vibe-dialog-header").ShouldNotBeNull());
         cut.FindAll(".vibe-dialog-close").ShouldBeEmpty();
@@ -100,7 +100,7 @@ public class DialogContainerTests : TestBase
             .Add(p => p.Class, "global-dialog-host")
             .AddUnmatched("data-host", "dialog"));
 
-        _ = service.ShowCustomAsync("Host", builder => builder.AddContent(0, "Body"));
+        _ = service.ShowAsync<bool>("Host", _ => builder => builder.AddContent(0, "Body"));
 
         cut.WaitForAssertion(() =>
         {
@@ -118,7 +118,9 @@ public class DialogContainerTests : TestBase
 
         cut.Instance.Dispose();
 
-        _ = service.ShowCustomAsync("Disposed", builder => builder.AddContent(0, "Body"));
+        // With its only container gone the service has nothing to draw a dialog, and says so.
+        Should.Throw<InvalidOperationException>(() =>
+            service.ShowAsync<bool>("Disposed", _ => builder => builder.AddContent(0, "Body")));
 
         cut.FindAll(".vibe-dialog-host").ShouldBeEmpty();
     }
