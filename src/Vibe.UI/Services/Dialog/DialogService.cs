@@ -26,10 +26,10 @@ public class DialogService : IDialogService
         {
             builder.OpenElement(0, "div");
             builder.AddAttribute(1, "class", "vibe-dialog-content");
-            AddMessage(builder, 2, message);
+            builder.AddContent(2, Message(message));
             builder.OpenElement(5, "div");
             builder.AddAttribute(6, "class", "vibe-dialog-actions");
-            AddButton(builder, 7, "vibe-dialog-button vibe-dialog-button-primary", okText, () => dialog.Close(true));
+            builder.AddContent(7, Button("vibe-dialog-button vibe-dialog-button-primary", okText, () => dialog.Close(true)));
             builder.CloseElement();
             builder.CloseElement();
         });
@@ -41,11 +41,11 @@ public class DialogService : IDialogService
         {
             builder.OpenElement(0, "div");
             builder.AddAttribute(1, "class", "vibe-dialog-content");
-            AddMessage(builder, 2, message);
+            builder.AddContent(2, Message(message));
             builder.OpenElement(5, "div");
             builder.AddAttribute(6, "class", "vibe-dialog-actions");
-            AddButton(builder, 7, "vibe-dialog-button vibe-dialog-button-secondary", cancelText, () => dialog.Close(false));
-            AddButton(builder, 12, "vibe-dialog-button vibe-dialog-button-primary", okText, () => dialog.Close(true));
+            builder.AddContent(7, Button("vibe-dialog-button vibe-dialog-button-secondary", cancelText, () => dialog.Close(false)));
+            builder.AddContent(12, Button("vibe-dialog-button vibe-dialog-button-primary", okText, () => dialog.Close(true)));
             builder.CloseElement();
             builder.CloseElement();
         });
@@ -64,7 +64,7 @@ public class DialogService : IDialogService
         {
             builder.OpenElement(0, "div");
             builder.AddAttribute(1, "class", "vibe-dialog-content");
-            AddMessage(builder, 2, message);
+            builder.AddContent(2, Message(message));
             builder.OpenElement(5, "div");
             builder.AddAttribute(6, "class", "vibe-dialog-form");
             builder.OpenElement(7, "input");
@@ -80,8 +80,8 @@ public class DialogService : IDialogService
             builder.CloseElement();
             builder.OpenElement(14, "div");
             builder.AddAttribute(15, "class", "vibe-dialog-actions");
-            AddButton(builder, 16, "vibe-dialog-button vibe-dialog-button-secondary", cancelText, dialog.Dismiss);
-            AddButton(builder, 21, "vibe-dialog-button vibe-dialog-button-primary", okText, () => dialog.Close(entered));
+            builder.AddContent(16, Button("vibe-dialog-button vibe-dialog-button-secondary", cancelText, dialog.Dismiss));
+            builder.AddContent(21, Button("vibe-dialog-button vibe-dialog-button-primary", okText, () => dialog.Close(entered)));
             builder.CloseElement();
             builder.CloseElement();
         });
@@ -169,21 +169,23 @@ public class DialogService : IDialogService
         OnDialogClosed?.Invoke(this, new DialogClosedEventArgs { Id = handle.Id });
     }
 
-    private static void AddMessage(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder, int sequence, string message)
+    // The parts the built-in dialogs share. Each is a fragment of its own, with its own
+    // sequence numbers written out: a number passed in is not one the renderer can rely on.
+    private static RenderFragment Message(string message) => builder =>
     {
-        builder.OpenElement(sequence, "div");
-        builder.AddAttribute(sequence + 1, "class", "vibe-dialog-message");
-        builder.AddContent(sequence + 2, message);
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "class", "vibe-dialog-message");
+        builder.AddContent(2, message);
         builder.CloseElement();
-    }
+    };
 
-    private void AddButton(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder, int sequence, string cssClass, string text, Action onClick)
+    private RenderFragment Button(string cssClass, string text, Action onClick) => builder =>
     {
-        builder.OpenElement(sequence, "button");
-        builder.AddAttribute(sequence + 1, "type", "button");
-        builder.AddAttribute(sequence + 2, "class", cssClass);
-        builder.AddAttribute(sequence + 3, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, onClick));
-        builder.AddContent(sequence + 4, text);
+        builder.OpenElement(0, "button");
+        builder.AddAttribute(1, "type", "button");
+        builder.AddAttribute(2, "class", cssClass);
+        builder.AddAttribute(3, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, onClick));
+        builder.AddContent(4, text);
         builder.CloseElement();
-    }
+    };
 }
