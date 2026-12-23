@@ -263,6 +263,44 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
         AssertNoBrowserErrors();
     }
 
+    // ---- Dialogs and toasts belong to the user who asked ----
+
+    [Fact]
+    public async Task ADialogAndAToastOpenedByOneUserOfAServerAppAreNotShownToAnother()
+    {
+        // Two browser contexts are two users: separate cookies, separate circuits, one server.
+        var url = $"{BaseUrl.TrimEnd('/')}/services/per-user";
+        await using var otherContext = await Page.Context.Browser!.NewContextAsync();
+        var other = await otherContext.NewPageAsync();
+
+        await Page.GotoAsync($"{url}?who=Ada");
+        await other.GotoAsync($"{url}?who=Grace");
+        await PokeUntilInteractiveAsync(Page.GetByTestId("services-poke"));
+        await PokeUntilInteractiveAsync(other.GetByTestId("services-poke"));
+
+        await Page.GetByTestId("services-toast").ClickAsync();
+        await Assertions.Expect(Page.GetByText("A toast for Ada")).ToBeVisibleAsync();
+
+        await Page.GetByTestId("services-dialog").ClickAsync();
+        await Assertions.Expect(Page.GetByRole(AriaRole.Dialog)).ToContainTextAsync("Only Ada asked for this.");
+
+        // Time for anything handed to Grace's circuit to reach her page. Then she does
+        // something, so her page has rendered since, and it is looked at again.
+        await other.WaitForTimeoutAsync(500);
+        await Assertions.Expect(other.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+        await Assertions.Expect(other.GetByText("A toast for Ada")).ToHaveCountAsync(0);
+        await other.GetByTestId("services-poke").ClickAsync();
+        await Assertions.Expect(other.GetByTestId("services-poke")).Not.ToHaveTextAsync("Poked 1");
+        await Assertions.Expect(other.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+        await Assertions.Expect(other.GetByText("A toast for Ada")).ToHaveCountAsync(0);
+
+        // And Grace can open her own while Ada's is still up.
+        await other.GetByTestId("services-dialog").ClickAsync();
+        await Assertions.Expect(other.GetByRole(AriaRole.Dialog)).ToContainTextAsync("Only Grace asked for this.");
+        await Assertions.Expect(Page.GetByRole(AriaRole.Dialog)).ToContainTextAsync("Only Ada asked for this.");
+        await Assertions.Expect(Page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(1);
+    }
+
     // ---- Links that know the current address (B4.1) ----
 
     private ILocator NavLinkOf(string mode, string which) => Page.GetByTestId($"nav-{mode}-{which}");

@@ -97,35 +97,45 @@ public class ServiceRegistrationTests
     }
 
     [Fact]
-    public void AddVibeUI_RegistersToastServiceAsSingleton()
+    public void AddVibeUI_RegistersToastServiceOnceForEachUser()
     {
-        // Arrange
+        // On the server a scope is one user's circuit. One service for the whole app would
+        // show every user what any one of them opened.
         var services = new ServiceCollection();
         services.AddVibeUI();
-        var provider = services.BuildServiceProvider();
+        using var provider = services.BuildServiceProvider(validateScopes: true);
+        using var ada = provider.CreateScope();
+        using var grace = provider.CreateScope();
 
-        // Act
-        var instance1 = provider.GetRequiredService<IToastService>();
-        var instance2 = provider.GetRequiredService<IToastService>();
+        var adas = ada.ServiceProvider.GetRequiredService<IToastService>();
 
-        // Assert
-        instance1.ShouldBeSameAs(instance2);
+        // The same one wherever that user asks for it: the host and the caller must share it.
+        ada.ServiceProvider.GetRequiredService<IToastService>().ShouldBeSameAs(adas);
+        grace.ServiceProvider.GetRequiredService<IToastService>().ShouldNotBeSameAs(adas);
+
+        // And not to be had outside a user's scope at all.
+        Should.Throw<InvalidOperationException>(() => provider.GetRequiredService<IToastService>());
     }
 
     [Fact]
-    public void AddVibeUI_RegistersDialogServiceAsSingleton()
+    public void AddVibeUI_RegistersDialogServiceOnceForEachUser()
     {
-        // Arrange
+        // On the server a scope is one user's circuit. One service for the whole app would
+        // show every user what any one of them opened.
         var services = new ServiceCollection();
         services.AddVibeUI();
-        var provider = services.BuildServiceProvider();
+        using var provider = services.BuildServiceProvider(validateScopes: true);
+        using var ada = provider.CreateScope();
+        using var grace = provider.CreateScope();
 
-        // Act
-        var instance1 = provider.GetRequiredService<IDialogService>();
-        var instance2 = provider.GetRequiredService<IDialogService>();
+        var adas = ada.ServiceProvider.GetRequiredService<IDialogService>();
 
-        // Assert
-        instance1.ShouldBeSameAs(instance2);
+        // The same one wherever that user asks for it: the host and the caller must share it.
+        ada.ServiceProvider.GetRequiredService<IDialogService>().ShouldBeSameAs(adas);
+        grace.ServiceProvider.GetRequiredService<IDialogService>().ShouldNotBeSameAs(adas);
+
+        // And not to be had outside a user's scope at all.
+        Should.Throw<InvalidOperationException>(() => provider.GetRequiredService<IDialogService>());
     }
 
     #endregion

@@ -1,0 +1,35 @@
+@* One user's view of the two services that announce things: a dialog host, a toast host, and a
+   button for each. Two browsers on this page are two users of one server. What one of them
+   opens is theirs alone. *@
+@using Vibe.UI.Services.Dialog
+@using Vibe.UI.Services.Toast
+@inject IDialogService Dialogs
+@inject IToastService Toasts
+
+<section data-testid="services">
+    <button type="button" data-testid="services-poke" @onclick="() => pokes++">Poked @pokes</button>
+    <button type="button" data-testid="services-dialog" @onclick="OpenDialog">Open a dialog</button>
+    <button type="button" data-testid="services-toast" @onclick="ShowToast">Show a toast</button>
+    <p data-testid="services-opened">Dialogs opened here: @opened</p>
+
+    <DialogContainer />
+    <ToastContainer />
+</section>
+
+@code {
+    private int pokes;
+    private int opened;
+
+    /// <summary>Who this user is, shown in what they open, so a test can tell whose it is.</summary>
+    [Parameter, EditorRequired]
+    public string Who { get; set; } = string.Empty;
+
+    private void OpenDialog()
+    {
+        opened++;
+        // Not awaited: the click is done when the dialog is up, not when it is answered.
+        _ = Dialogs.ShowAlertAsync($"A dialog for {Who}", $"Only {Who} asked for this.");
+    }
+
+    private Task ShowToast() => Toasts.ShowAsync($"A toast for {Who}", $"Only {Who} asked for this.", duration: 60000);
+}
