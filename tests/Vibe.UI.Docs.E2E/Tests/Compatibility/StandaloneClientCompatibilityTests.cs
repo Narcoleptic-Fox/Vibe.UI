@@ -9,6 +9,14 @@ public class StandaloneClientCompatibilityTests : CompatibilityE2ETestBase
     protected override CompatibilityApp App => CompatibilityApp.StandaloneClient;
 
     [Fact]
+    public async Task EachScopedStylesheetIsLoadedOnce()
+    {
+        await NavigateToSmokePageAsync("/", "standalone-client-smoke");
+
+        await ScopedStylesheets.ShouldEachBeLoadedOnceAsync(Page);
+    }
+
+    [Fact]
     public async Task StandaloneWebAssemblySupportsVibeUiInteractions()
     {
         await NavigateToSmokePageAsync("/", "standalone-client-smoke");
