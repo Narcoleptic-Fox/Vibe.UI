@@ -1,5 +1,7 @@
 # Vibe.UI component beta profile
 
+*Last checked against the source 2026-12-22.*
+
 This document defines the component behavior promised by `Vibe.UI`
 `1.0.0-beta`. It narrows beta to a testable contract while stable 1.0 continues
 toward complete shadcn/ui compatibility.
@@ -35,11 +37,17 @@ For documented beta components:
 
 The beta gate prioritizes common and high-risk flows:
 
-- buttons, inputs, textarea, select, checkbox, radio, switch, and validation;
+- buttons, typed inputs, textarea, select, checkbox, radio, switch, and validation;
+- `PropertyInput` and `FormField For=`, whose label, required marker and limits come
+  from the property metadata chain (call site, model profile, FluentValidation rules,
+  DataAnnotations, then the property name);
 - accordion, collapsible, tabs, carousel, and sheet behavior;
 - dialog, alert dialog, popover, tooltip, and basic dropdown/context menu behavior;
 - calendar, date picker, and date-range binding and keyboard selection;
-- command, data table, toast, and representative advanced components;
+- command, the `VibeGrid` data grid (over Microsoft's QuickGrid), toast, and
+  representative advanced components;
+- `Link` marking the current page with `aria-current="page"`, and typed dialog results
+  from `IDialogService`;
 - theme switching and CSS utility integration; and
 - CLI/package use in standalone and hosted applications.
 
@@ -49,7 +57,8 @@ component page explicitly documents and tests them in beta.
 
 ## Evidence model
 
-- Every one of the 111 source Razor files has a direct unit-test file.
+- Every source Razor file under `src/Vibe.UI/Components` has a unit-test file of the
+  same name. This was counted by hand on the date above; no test enforces it yet.
 - Route smoke tests cover every routed component catalog page and reject the
   NotFound shell.
 - Focused browser tests cover behavior that bUnit cannot prove, including focus,
