@@ -45,7 +45,9 @@
     private string? _titleId;
 
     private IJSObjectReference? _dialogModule;
-    private bool _focusTrapActive;
+    // The dialog the focus trap was last set up for. Not a yes or no: a second dialog can open
+    // while the first is still being taken down, and it needs a trap and a focus of its own.
+    private string? _trappedDialogId;
     private bool _disposed;
     private ElementReference _dialogRef;
     private readonly string _dialogKey = $"vibe-dialog-{Guid.NewGuid():N}";
@@ -170,23 +172,35 @@
             return;
         }
 
-        if (_isOpen && !_focusTrapActive)
+        if (_isOpen && _dialogId is { } showing && _trappedDialogId != showing)
         {
+            // Noted before anything is awaited, so that a render arriving meanwhile sees it.
+            bool replacing = _trappedDialogId is not null;
+            _trappedDialogId = showing;
+
             try
             {
                 _dialogModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
                     "import", "./_content/Vibe.UI/js/vibe-dialog.js");
 
+                if (replacing)
+                {
+                    // The trap in place is the earlier dialog's. The script keeps one for each
+                    // key and would take this request for a repeat.
+                    await _dialogModule.InvokeVoidAsync("deactivate", _dialogKey);
+                }
+
                 await _dialogModule.InvokeVoidAsync("activate", _dialogKey, _dialogRef);
             }
             catch (Exception ex) when (IsRecoverableJsInteropException(ex))
             {
-                return;
+                if (_trappedDialogId == showing)
+                {
+                    _trappedDialogId = null;
+                }
             }
-
-            _focusTrapActive = true;
         }
-        else if (!_isOpen && _focusTrapActive)
+        else if (!_isOpen && _trappedDialogId is not null)
         {
             await DeactivateFocusTrapAsync();
         }
@@ -236,6 +250,9 @@
 
     private async Task DeactivateFocusTrapAsync()
     {
+        // Cleared first: a dialog that opens while the script is being called sets up its own.
+        _trappedDialogId = null;
+
         if (_dialogModule != null)
         {
             try
@@ -246,8 +263,6 @@
             {
             }
         }
-
-        _focusTrapActive = false;
     }
 
     private static string? NormalizeOptionalText(string? value) =>

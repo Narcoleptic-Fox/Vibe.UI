@@ -10,9 +10,14 @@
     <button type="button" data-testid="services-poke" @onclick="() => pokes++">Poked @pokes</button>
     <button type="button" data-testid="services-dialog" @onclick="OpenDialog">Open a dialog</button>
     <button type="button" data-testid="services-toast" @onclick="ShowToast">Show a toast</button>
+    <button type="button" data-testid="services-chain" @onclick="AskThenAskAgain">Confirm, then prompt</button>
     <p data-testid="services-opened">Dialogs opened here: @opened</p>
+    <p data-testid="services-chain-result">@chainResult</p>
 
-    <DialogContainer />
+    @if (WithContainer)
+    {
+        <DialogContainer />
+    }
     <ToastContainer />
 </section>
 
@@ -24,11 +29,41 @@
     [Parameter, EditorRequired]
     public string Who { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Whether this component holds the dialog container. Without it the only one on the page
+    /// is whatever the static page around it rendered, which is not this user's.
+    /// </summary>
+    [Parameter]
+    public bool WithContainer { get; set; } = true;
+
+    private string chainResult = "Nothing asked yet.";
+
     private void OpenDialog()
     {
         opened++;
-        // Not awaited: the click is done when the dialog is up, not when it is answered.
-        _ = Dialogs.ShowAlertAsync($"A dialog for {Who}", $"Only {Who} asked for this.");
+        try
+        {
+            // Not awaited: the click is done when the dialog is up, not when it is answered.
+            _ = Dialogs.ShowAlertAsync($"A dialog for {Who}", $"Only {Who} asked for this.");
+        }
+        catch (InvalidOperationException error)
+        {
+            chainResult = "Could not show: " + error.Message;
+        }
+    }
+
+    // One dialog straight after another, from the code that was waiting on the first: the
+    // second opens while the first is still being taken down.
+    private async Task AskThenAskAgain()
+    {
+        if (!await Dialogs.ShowConfirmAsync("Rename it?", "You can change the name.", "Rename", "Leave"))
+        {
+            chainResult = "Left as it was.";
+            return;
+        }
+
+        string? name = await Dialogs.ShowPromptAsync("New name", "What should it be called?", "Part 7");
+        chainResult = name is null ? "Rename cancelled." : $"Renamed to \"{name}\".";
     }
 
     private Task ShowToast() => Toasts.ShowAsync($"A toast for {Who}", $"Only {Who} asked for this.", duration: 60000);

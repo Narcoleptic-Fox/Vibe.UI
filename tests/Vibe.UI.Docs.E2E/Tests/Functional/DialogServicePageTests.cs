@@ -1,3 +1,4 @@
+using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
 using Shouldly;
 using Vibe.UI.Docs.E2E.Infrastructure;
@@ -141,5 +142,48 @@ public class DialogServicePageTests : E2ETestBase
             "e => [getComputedStyle(e).backgroundColor, getComputedStyle(document.documentElement).getPropertyValue('--vibe-primary')]");
         primary[0].ShouldNotBe("rgba(0, 0, 0, 0)");
         primary[0].ShouldNotBe("rgb(239, 239, 239)", "that is a browser's own button");
+    }
+
+    [Theory]
+    [InlineData("confirm", 1280, 720)]
+    [InlineData("prompt", 1280, 720)]
+    [InlineData("confirm", 390, 844)]
+    [InlineData("prompt", 390, 844)]
+    public async Task AnOpenBuiltInDialogFitsPassesAxeAndHasTargetsAFingerCanHit(string which, int width, int height)
+    {
+        // No other test looks at a page with one of these open.
+        await Page.SetViewportSizeAsync(width, height);
+        await Page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
+        var failures = new List<string>();
+
+        foreach (var theme in new[] { "light", "dark" })
+        {
+            await OpenAsync();
+            await Page.EvaluateAsync("theme => document.documentElement.classList.toggle('dark', theme === 'dark')", theme);
+            await AskAsync(which);
+
+            var box = (await Dialog.BoundingBoxAsync()).ShouldNotBeNull();
+            if (box.X < 0 || box.X + box.Width > width + 0.5)
+            {
+                failures.Add($"{which} ({theme}, {width}px): the dialog runs off the side of the page.");
+            }
+
+            foreach (var control in await Dialog.Locator("button, input").AllAsync())
+            {
+                var size = (await control.BoundingBoxAsync()).ShouldNotBeNull();
+                if (size.Width < 23.5 || size.Height < 23.5)
+                {
+                    failures.Add($"{which} ({theme}, {width}px): a control is {size.Width:F1}x{size.Height:F1}px.");
+                }
+            }
+
+            var result = await Page.RunAxe();
+            failures.AddRange(result.Violations
+                .Where(violation => violation.Impact is "critical" or "serious")
+                .Select(violation => $"{which} ({theme}, {width}px): {violation.Id}: {violation.Help} "
+                    + string.Join(" | ", violation.Nodes.Select(node => node.Html).Take(2))));
+        }
+
+        failures.ShouldBeEmpty(string.Join(Environment.NewLine, failures));
     }
 }

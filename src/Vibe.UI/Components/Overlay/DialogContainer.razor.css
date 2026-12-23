@@ -135,3 +135,31 @@
     transition: none;
   }
 }
+
+/* The header's close button. 32px square: a target a finger can hit, and no rule drew it. */
+.vibe-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vibe-radius-sm);
+  background: transparent;
+  color: var(--vibe-muted-foreground);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.vibe-dialog-close:hover {
+  background: var(--vibe-accent);
+  color: var(--vibe-accent-foreground);
+}
+
+.vibe-dialog-close:focus-visible {
+  outline: 2px solid var(--vibe-ring);
+  outline-offset: 2px;
+}
