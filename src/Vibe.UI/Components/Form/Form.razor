@@ -4,7 +4,7 @@
 @inherits Base.VibeComponent
 @implements IDisposable
 
-<EditForm @attributes="AdditionalAttributes" EditContext="@EffectiveEditContext" OnValidSubmit="HandleValidSubmit"
+<EditForm @attributes="FormAttributes" EditContext="@EffectiveEditContext" OnValidSubmit="HandleValidSubmit"
     OnInvalidSubmit="HandleInvalidSubmit" FormName="@FormName" Enhance="@Enhance" class="@CombinedClass">
     @if (EnableDataAnnotationsValidator)
     {
@@ -21,6 +21,25 @@
 </EditForm>
 
 @code {
+    // The caller's attributes, with novalidate added unless the browser's checks were asked
+    // for or the caller wrote the attribute.
+    private IReadOnlyDictionary<string, object>? FormAttributes
+    {
+        get
+        {
+            if (NativeValidation || AdditionalAttributes?.ContainsKey("novalidate") == true)
+            {
+                return AdditionalAttributes;
+            }
+
+            var attributes = AdditionalAttributes is null
+                ? new Dictionary<string, object>()
+                : new Dictionary<string, object>(AdditionalAttributes);
+            attributes["novalidate"] = true;
+            return attributes;
+        }
+    }
+
     /// <summary>
     /// Gets or sets the form model.
     /// </summary>
@@ -70,10 +89,20 @@
     public bool EnableDataAnnotationsValidator { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets whether to render a validation summary.
+    /// Whether to list every message at the top of the form as well. Off by default: a field
+    /// shows its own message, and the list would say each one a second time.
     /// </summary>
     [Parameter]
-    public bool ShowValidationSummary { get; set; } = true;
+    public bool ShowValidationSummary { get; set; }
+
+    /// <summary>
+    /// Whether the browser's own checks run before the form is submitted. Off by default,
+    /// which writes <c>novalidate</c> on the form. A required field carries <c>required</c>,
+    /// for assistive technology; left to itself the browser would stop an empty submit with
+    /// its own bubble, and the messages of the form's validator would never be shown.
+    /// </summary>
+    [Parameter]
+    public bool NativeValidation { get; set; }
 
     /// <summary>
     /// Gets or sets the validation summary CSS class.
