@@ -197,7 +197,7 @@
 All component documentation pages updated with consistent template:
 
 **Layout Components:**
-- [x] CardView, ContainerView, StackView, GridView, DividerView, AspectRatioView
+- [x] CardView, ContainerView, StackView, GridView, AspectRatioView
 
 **Form Components:**
 - [x] ButtonView, InputView, CheckboxView, RadioView, RadioGroupView
@@ -217,7 +217,7 @@ All component documentation pages updated with consistent template:
 - [x] PaginationView, StepperView, DropdownView
 
 **Overlay Components:**
-- [x] ModalView, SheetView, DrawerView, ContextMenuView
+- [x] ModalView, SheetView, ContextMenuView
 
 **Utility Components:**
 - [x] ThemeToggleView, KbdView, SeparatorView, ScrollAreaView, CollapsibleView
@@ -362,7 +362,7 @@ Each modernized page includes:
 ## Component Pages Modernized (51+)
 
 ### Layout (6)
-CardView, ContainerView, StackView, GridView, DividerView, AspectRatioView
+CardView, ContainerView, StackView, GridView, AspectRatioView
 
 ### Forms (13)
 ButtonView, InputView, CheckboxView, RadioView, RadioGroupView, SelectView, SwitchView, SliderView, TextareaView, DatePickerView, TimePickerView, DateRangePickerView, FormView, FormFieldView
@@ -377,7 +377,7 @@ AlertView, ToastView, DialogView, TooltipView, PopoverView
 LinkView, MenuView, TabsView, BreadcrumbView, PaginationView, StepperView, DropdownView
 
 ### Overlay (4)
-ModalView, SheetView, DrawerView, ContextMenuView
+ModalView, SheetView, ContextMenuView
 
 ### Utility (5)
 ThemeToggleView, KbdView, SeparatorView, ScrollAreaView, CollapsibleView
