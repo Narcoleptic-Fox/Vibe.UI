@@ -1,236 +1,191 @@
-using System;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
-namespace Vibe.UI.Services.Dialog
+namespace Vibe.UI.Services.Dialog;
+
+/// <summary>
+/// Shows modal dialogs and gives back how each ended.
+/// </summary>
+public class DialogService : IDialogService
 {
-    /// <summary>
-    /// Service for displaying modal dialogs.
-    /// </summary>
-    public class DialogService : IDialogService
+    private readonly object sync = new();
+
+    // The dialog that is showing: its id, and how to end it without an answer. Its answer is
+    // typed and lives on its handle, which this class never needs to know the type of.
+    private (string Id, Action Dismiss)? showing;
+
+    /// <inheritdoc />
+    public event EventHandler<DialogOpenedEventArgs>? OnDialogOpened;
+
+    /// <inheritdoc />
+    public event EventHandler<DialogClosedEventArgs>? OnDialogClosed;
+
+    /// <inheritdoc />
+    public Task ShowAlertAsync(string title, string message, string okText = "OK") =>
+        ShowAsync<bool>(title, dialog => builder =>
+        {
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "class", "vibe-dialog-content");
+            builder.AddContent(2, Message(message));
+            builder.OpenElement(5, "div");
+            builder.AddAttribute(6, "class", "vibe-dialog-actions");
+            builder.AddContent(7, Button("vibe-dialog-button vibe-dialog-button-primary", okText, () => dialog.Close(true)));
+            builder.CloseElement();
+            builder.CloseElement();
+        });
+
+    /// <inheritdoc />
+    public async Task<bool> ShowConfirmAsync(string title, string message, string okText = "OK", string cancelText = "Cancel")
     {
-        private readonly object _sync = new();
-        private TaskCompletionSource<object?>? _dialogResult;
-        private string? _currentDialogId;
-
-        /// <summary>
-        /// Event raised when a dialog is opened.
-        /// </summary>
-        public event EventHandler<DialogOpenedEventArgs>? OnDialogOpened;
-
-        /// <summary>
-        /// Event raised when a dialog is closed.
-        /// </summary>
-        public event EventHandler<DialogClosedEventArgs>? OnDialogClosed;
-
-        /// <summary>
-        /// Shows a simple alert dialog with an OK button.
-        /// </summary>
-        public Task ShowAlertAsync(string title, string message, string okText = "OK")
+        DialogResult<bool> result = await ShowAsync<bool>(title, dialog => builder =>
         {
-            var content = new RenderFragment(builder =>
-            {
-                builder.OpenElement(0, "div");
-                builder.AddAttribute(1, "class", "vibe-dialog-content");
-                
-                builder.OpenElement(2, "div");
-                builder.AddAttribute(3, "class", "vibe-dialog-message");
-                builder.AddContent(4, message);
-                builder.CloseElement(); // message div
-                
-                builder.OpenElement(5, "div");
-                builder.AddAttribute(6, "class", "vibe-dialog-actions");
-                
-                builder.OpenElement(7, "button");
-                builder.AddAttribute(8, "class", "vibe-dialog-button vibe-dialog-button-primary");
-                builder.AddAttribute(9, "onclick", EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.MouseEventArgs>(this, () => Close(true)));
-                builder.AddContent(10, okText);
-                builder.CloseElement(); // button
-                
-                builder.CloseElement(); // actions div
-                
-                builder.CloseElement(); // content div
-            });
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "class", "vibe-dialog-content");
+            builder.AddContent(2, Message(message));
+            builder.OpenElement(5, "div");
+            builder.AddAttribute(6, "class", "vibe-dialog-actions");
+            builder.AddContent(7, Button("vibe-dialog-button vibe-dialog-button-secondary", cancelText, () => dialog.Close(false)));
+            builder.AddContent(12, Button("vibe-dialog-button vibe-dialog-button-primary", okText, () => dialog.Close(true)));
+            builder.CloseElement();
+            builder.CloseElement();
+        });
 
-            return ShowCustomAsync(title, content);
-        }
-
-        /// <summary>
-        /// Shows a confirmation dialog with OK and Cancel buttons.
-        /// </summary>
-        public async Task<bool> ShowConfirmAsync(string title, string message, string okText = "OK", string cancelText = "Cancel")
-        {
-            var content = new RenderFragment(builder =>
-            {
-                builder.OpenElement(0, "div");
-                builder.AddAttribute(1, "class", "vibe-dialog-content");
-                
-                builder.OpenElement(2, "div");
-                builder.AddAttribute(3, "class", "vibe-dialog-message");
-                builder.AddContent(4, message);
-                builder.CloseElement(); // message div
-                
-                builder.OpenElement(5, "div");
-                builder.AddAttribute(6, "class", "vibe-dialog-actions");
-                
-                builder.OpenElement(7, "button");
-                builder.AddAttribute(8, "class", "vibe-dialog-button vibe-dialog-button-secondary");
-                builder.AddAttribute(9, "onclick", EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.MouseEventArgs>(this, () => Close(false)));
-                builder.AddContent(10, cancelText);
-                builder.CloseElement(); // button
-                
-                builder.OpenElement(11, "button");
-                builder.AddAttribute(12, "class", "vibe-dialog-button vibe-dialog-button-primary");
-                builder.AddAttribute(13, "onclick", EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.MouseEventArgs>(this, () => Close(true)));
-                builder.AddContent(14, okText);
-                builder.CloseElement(); // button
-                
-                builder.CloseElement(); // actions div
-                
-                builder.CloseElement(); // content div
-            });
-
-            var result = await ShowCustomAsync(title, content);
-            return result is bool boolResult && boolResult;
-        }
-
-        /// <summary>
-        /// Shows a prompt dialog with a text input.
-        /// </summary>
-        public async Task<string> ShowPromptAsync(string title, string message, string defaultValue = "", string okText = "OK", string cancelText = "Cancel")
-        {
-            var inputId = "dialog-prompt-" + Guid.NewGuid().ToString("N");
-            var inputValue = defaultValue;
-
-            var content = new RenderFragment(builder =>
-            {
-                builder.OpenElement(0, "div");
-                builder.AddAttribute(1, "class", "vibe-dialog-content");
-                
-                builder.OpenElement(2, "div");
-                builder.AddAttribute(3, "class", "vibe-dialog-message");
-                builder.AddContent(4, message);
-                builder.CloseElement(); // message div
-                
-                builder.OpenElement(5, "div");
-                builder.AddAttribute(6, "class", "vibe-dialog-form");
-                
-                builder.OpenElement(7, "input");
-                builder.AddAttribute(8, "id", inputId);
-                builder.AddAttribute(9, "class", "vibe-dialog-input");
-                builder.AddAttribute(10, "value", inputValue);
-                builder.AddAttribute(11, "oninput", EventCallback.Factory.Create<Microsoft.AspNetCore.Components.ChangeEventArgs>(this, e => inputValue = e.Value?.ToString()));
-                builder.CloseElement(); // input
-                
-                builder.CloseElement(); // form div
-                
-                builder.OpenElement(12, "div");
-                builder.AddAttribute(13, "class", "vibe-dialog-actions");
-                
-                builder.OpenElement(14, "button");
-                builder.AddAttribute(15, "class", "vibe-dialog-button vibe-dialog-button-secondary");
-                builder.AddAttribute(16, "onclick", EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.MouseEventArgs>(this, () => Close(null)));
-                builder.AddContent(17, cancelText);
-                builder.CloseElement(); // button
-                
-                builder.OpenElement(18, "button");
-                builder.AddAttribute(19, "class", "vibe-dialog-button vibe-dialog-button-primary");
-                builder.AddAttribute(20, "onclick", EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.MouseEventArgs>(this, () => Close(inputValue)));
-                builder.AddContent(21, okText);
-                builder.CloseElement(); // button
-                
-                builder.CloseElement(); // actions div
-                
-                builder.CloseElement(); // content div
-            });
-
-            var result = await ShowCustomAsync(title, content);
-            return result as string ?? string.Empty;
-        }
-
-        /// <summary>
-        /// Shows a custom dialog using the specified component type.
-        /// </summary>
-        public Task<object?> ShowCustomAsync(string title, Type componentType, DialogParameters? parameters = null)
-        {
-            var content = new RenderFragment(builder =>
-            {
-                builder.OpenComponent(0, componentType);
-                
-                if (parameters != null)
-                {
-                    builder.AddMultipleAttributes(1, parameters.GetAll());
-                }
-                
-                builder.CloseComponent();
-            });
-
-            return ShowCustomAsync(title, content);
-        }
-
-        /// <summary>
-        /// Shows a custom dialog using the specified render fragment.
-        /// </summary>
-        public Task<object?> ShowCustomAsync(string title, RenderFragment content)
-        {
-            DialogOpenedEventArgs args;
-            Task<object?> task;
-
-            lock (_sync)
-            {
-                if (_dialogResult != null)
-                {
-                    throw new InvalidOperationException("A dialog is already open. Close it before opening another.");
-                }
-
-                _dialogResult = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-                var dialogId = Guid.NewGuid().ToString();
-                _currentDialogId = dialogId;
-
-                args = new DialogOpenedEventArgs
-                {
-                    Id = dialogId,
-                    Title = title,
-                    Content = content
-                };
-
-                task = _dialogResult.Task;
-            }
-
-            OnDialogOpened?.Invoke(this, args);
-
-            return task;
-        }
-
-        /// <summary>
-        /// Closes the currently open dialog with the specified result.
-        /// </summary>
-        public void Close(object? result = null)
-        {
-            DialogClosedEventArgs? args = null;
-            TaskCompletionSource<object?>? tcs = null;
-
-            lock (_sync)
-            {
-                if (_dialogResult == null || _currentDialogId == null)
-                {
-                    return;
-                }
-
-                args = new DialogClosedEventArgs
-                {
-                    Id = _currentDialogId,
-                    Result = result
-                };
-
-                tcs = _dialogResult;
-                _dialogResult = null;
-                _currentDialogId = null;
-            }
-
-            OnDialogClosed?.Invoke(this, args);
-            tcs.TrySetResult(result);
-        }
+        // Not confirmed, however it was not confirmed.
+        return result.GetValueOrDefault(false);
     }
+
+    /// <inheritdoc />
+    public async Task<string?> ShowPromptAsync(string title, string message, string defaultValue = "", string okText = "OK", string cancelText = "Cancel")
+    {
+        string inputId = "dialog-prompt-" + Guid.NewGuid().ToString("N");
+        string entered = defaultValue;
+
+        DialogResult<string> result = await ShowAsync<string>(title, dialog => builder =>
+        {
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "class", "vibe-dialog-content");
+            builder.AddContent(2, Message(message));
+            builder.OpenElement(5, "div");
+            builder.AddAttribute(6, "class", "vibe-dialog-form");
+            builder.OpenElement(7, "input");
+            builder.AddAttribute(8, "id", inputId);
+            builder.AddAttribute(9, "class", "vibe-dialog-input");
+            builder.AddAttribute(10, "value", entered);
+            // The question is the box's name: it is not a label element, so it is said here.
+            builder.AddAttribute(11, "aria-label", message);
+            // Where the dialog puts focus when it opens: typing starts at once.
+            builder.AddAttribute(12, "data-autofocus", true);
+            builder.AddAttribute(13, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, e => entered = e.Value?.ToString() ?? string.Empty));
+            builder.CloseElement();
+            builder.CloseElement();
+            builder.OpenElement(14, "div");
+            builder.AddAttribute(15, "class", "vibe-dialog-actions");
+            builder.AddContent(16, Button("vibe-dialog-button vibe-dialog-button-secondary", cancelText, dialog.Dismiss));
+            builder.AddContent(21, Button("vibe-dialog-button vibe-dialog-button-primary", okText, () => dialog.Close(entered)));
+            builder.CloseElement();
+            builder.CloseElement();
+        });
+
+        return result.TryGetValue(out string? text) ? text : null;
+    }
+
+    /// <inheritdoc />
+    public Task<DialogResult<TResult>> ShowAsync<TDialog, TResult>(string title, DialogParameters? parameters = null)
+        where TDialog : IDialogContent<TResult> =>
+        ShowAsync<TResult>(title, dialog => builder =>
+        {
+            builder.OpenComponent(0, typeof(TDialog));
+            if (parameters is not null)
+            {
+                builder.AddMultipleAttributes(1, parameters.GetAll());
+            }
+
+            // After the caller's parameters, so that nothing passed by name can stand in for it.
+            builder.AddComponentParameter(2, nameof(IDialogContent<TResult>.Dialog), dialog);
+            builder.CloseComponent();
+        });
+
+    /// <inheritdoc />
+    public Task<DialogResult<TResult>> ShowAsync<TResult>(string title, RenderFragment<DialogHandle<TResult>> content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        // Nothing would draw it, and the task would wait for an answer nobody can give.
+        EventHandler<DialogOpenedEventArgs> opened = OnDialogOpened
+            ?? throw new InvalidOperationException(
+                "No DialogContainer is listening to this dialog service, so nothing would show the dialog. "
+                + "Add <DialogContainer /> where it is interactive and shares this service: in an interactive "
+                + "layout, or inside the interactive component that asks for the dialog. One rendered by a "
+                + "static page does not count, because it belongs to the request that rendered the page.");
+
+        DialogHandle<TResult> handle;
+        lock (sync)
+        {
+            if (showing is not null)
+            {
+                throw new InvalidOperationException("A dialog is already open. Close it before opening another.");
+            }
+
+            handle = new DialogHandle<TResult>(Guid.NewGuid().ToString(), Ended);
+            showing = (handle.Id, handle.Dismiss);
+        }
+
+        opened.Invoke(this, new DialogOpenedEventArgs
+        {
+            Id = handle.Id,
+            Title = title,
+            Content = content(handle),
+        });
+
+        return handle.Task;
+    }
+
+    /// <inheritdoc />
+    public void Dismiss()
+    {
+        Action? dismiss;
+        lock (sync)
+        {
+            dismiss = showing?.Dismiss;
+        }
+
+        dismiss?.Invoke();
+    }
+
+    // Called by a handle when its dialog is closed or dismissed. A handle whose dialog ended
+    // earlier is not the one showing, and changes nothing.
+    private void Ended<TResult>(DialogHandle<TResult> handle)
+    {
+        lock (sync)
+        {
+            if (showing?.Id != handle.Id)
+            {
+                return;
+            }
+
+            showing = null;
+        }
+
+        OnDialogClosed?.Invoke(this, new DialogClosedEventArgs { Id = handle.Id });
+    }
+
+    // The parts the built-in dialogs share. Each is a fragment of its own, with its own
+    // sequence numbers written out: a number passed in is not one the renderer can rely on.
+    private static RenderFragment Message(string message) => builder =>
+    {
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "class", "vibe-dialog-message");
+        builder.AddContent(2, message);
+        builder.CloseElement();
+    };
+
+    private RenderFragment Button(string cssClass, string text, Action onClick) => builder =>
+    {
+        builder.OpenElement(0, "button");
+        builder.AddAttribute(1, "type", "button");
+        builder.AddAttribute(2, "class", cssClass);
+        builder.AddAttribute(3, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, onClick));
+        builder.AddContent(4, text);
+        builder.CloseElement();
+    };
 }
