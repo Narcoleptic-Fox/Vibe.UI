@@ -16,7 +16,7 @@ The Toast Service allows you to programmatically display toast notifications in 
 1. Register the service in your application:
 
 ```csharp
-// This is done automatically when calling services.AddVibe.UI()
+// This is done automatically when calling services.AddVibeUI()
 ```
 
 2. Add the ToastContainer component to your application layout:
@@ -62,7 +62,7 @@ The Dialog Service allows you to programmatically display modal dialogs in your 
 1. Register the service in your application:
 
 ```csharp
-// This is done automatically when calling services.AddVibe.UI()
+// This is done automatically when calling services.AddVibeUI()
 ```
 
 2. Add the DialogContainer component to your application layout:

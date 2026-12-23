@@ -30,7 +30,7 @@ vibe add button
 vibe add input
 vibe add card
 
-# Components are now in Components/!
+# Components are now in Components/vibe/ (the default; vibe init asks)
 ```
 
 ## Blazor Hosting Models
@@ -80,7 +80,7 @@ MyProject/
 │   ├── Base/
 │   ├── Services/
 │   └── Themes/
-├── Components/              ← Components (added via vibe add)
+├── Components/vibe/         ← Components (added via vibe add)
 │   ├── Button.razor         ← Flat structure (default)
 │   ├── Input.razor
 │   └── Card.razor
@@ -96,7 +96,7 @@ MyProject/
 
 ✅ **Default (Flat Structure):**
 ```
-Components/
+Components/vibe/
 ├── Button.razor
 ├── Input.razor
 ├── Card.razor
@@ -105,11 +105,11 @@ Components/
 ```
 
 This design provides:
-- **Simpler imports**: `@using MyApp.Components.Button` vs `@using MyApp.Components.Input.Button`
+- **Simpler imports**: one `@using` for the folder, not one per category
 - **Easier discovery**: All components visible in one directory
 - **Less cognitive load**: No need to remember which category a component belongs to
 - **Cleaner autocomplete**: Better IDE experience
-- **Scalable**: Works well even with 107 components
+- **Scalable**: Works well even with every component installed
 
 **Why not category subdirectories?**
 
@@ -180,13 +180,13 @@ The file is the format of the built-in themes in `themes/*.json`: a `name`, then
 A `ThemeProvider` in the app writes its configured base color over the stylesheet, so leave it out when the colors come from a theme file.
 
 ### `vibe add <component>`
-Adds a component to `Components/`.
+Adds a component to the components directory recorded in `vibe.json` (`Components/vibe` unless you chose another at `vibe init`).
 
 Options:
 - `--name <name>` - Rename component
 - `--output <path>` - Custom output directory
-- `--overwrite` - Overwrite existing files
-- `-y` - Skip confirmation prompt
+- `-o|--overwrite` - Overwrite existing files
+- `-y|--yes` - Skip confirmation prompt
 
 ### `vibe list`
 Shows all available components.
