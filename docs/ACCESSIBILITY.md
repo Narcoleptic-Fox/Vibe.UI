@@ -62,7 +62,7 @@ The shared behavior is:
 - Visible error styling uses `--vibe-destructive`.
 - Error text uses `role="alert"` or an appropriate live-region policy.
 
-`Input`, `TextArea`, `Select`, `Checkbox`, `Radio`, `Combobox`
+`Input`, `TextArea`, `Select`, `Checkbox`, `Combobox`
 and `FormField` have direct tests for these contracts.
 
 ### Use visible focus

@@ -225,7 +225,7 @@ share the configured prefix.
 
 ## Available Components
 
-**Input:** Button, Checkbox, ColorPicker, FileUpload, Input, InputOTP, MultiSelect, Radio, RadioGroup, Rating, Select, Slider, Switch, TagInput, TextArea, Toggle
+**Input:** Button, Checkbox, ColorPicker, FileUpload, Input, InputOTP, MultiSelect, RadioGroup, Rating, Select, Slider, Switch, TagInput, TextArea, Toggle
 
 **Form:** Form, FormField, Label, Combobox
 
