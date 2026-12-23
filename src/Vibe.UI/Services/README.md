@@ -80,64 +80,82 @@ The Dialog Service allows you to programmatically display modal dialogs in your 
 ### Usage
 
 ```csharp
-// Show a simple alert dialog
+// A message with one button.
 await DialogService.ShowAlertAsync("Information", "This is an alert message");
 
-// Show a confirmation dialog and handle the result
-var confirmed = await DialogService.ShowConfirmAsync("Confirm Action", 
-                                                   "Are you sure you want to proceed?", 
-                                                   "Yes", "No");
-if (confirmed)
-{
-    // User confirmed the action
-}
-else
-{
-    // User cancelled the action
-}
+// A yes or no question. True only for the OK button: Cancel, Escape, a click outside and
+// the close button all give false.
+bool confirmed = await DialogService.ShowConfirmAsync("Confirm Action",
+                                                      "Are you sure you want to proceed?",
+                                                      "Yes", "No");
 
-// Show a prompt dialog and get user input
-var userInput = await DialogService.ShowPromptAsync("User Input", 
-                                                  "Please enter your name:", 
-                                                  "John Doe");
-if (userInput != null)
+// A line of text. The text for OK, which may be empty. Null when cancelled or dismissed.
+string? name = await DialogService.ShowPromptAsync("User Input", "Please enter your name:", "John Doe");
+
+// A component of your own, with a typed answer.
+DialogResult<string> answer = await DialogService.ShowAsync<ReasonDialog, string>(
+    "Remove", new DialogParameters().Add(nameof(ReasonDialog.ItemName), "Part 7"));
+
+if (answer.TryGetValue(out string? reason))
 {
-    // User entered: userInput
+    // Answered. Otherwise the dialog was dismissed.
 }
-
-// Show a custom dialog with a component
-var parameters = new DialogParameters()
-    .Add("UserId", 123)
-    .Add("UserName", "John Doe");
-
-var result = await DialogService.ShowCustomAsync("User Profile", 
-                                               typeof(UserProfileDialog), 
-                                               parameters);
 ```
 
-### Custom Dialog Components
+### Answers and dismissals
 
-You can create custom dialog components to use with the Dialog Service. Here's an example:
+A dialog ends in one of two ways: with an answer, or dismissed (Escape, a click outside, the
+close button, or the dialog's own cancel). `DialogResult<TResult>` keeps them apart, because
+for many types no value could stand for "dismissed": `0` and `false` are answers.
+
+| Member | Gives |
+|---|---|
+| `IsAnswered`, `IsDismissed` | which way it ended |
+| `TryGetValue(out value)` | the answer, if there was one |
+| `GetValueOrDefault(whenDismissed)` | the answer, or the value you name |
+| `Value` | the answer; throws if the dialog was dismissed |
+
+### Dialogs of your own
+
+A dialog is a component that implements `IDialogContent<TResult>`. The service gives it a
+`DialogHandle<TResult>`, and it ends itself through that. The answer's type is part of the
+component's type, so `ShowAsync<ReasonDialog, int>` does not compile.
 
 ```razor
-@inject IDialogService DialogService
+@implements IDialogContent<string>
 
-<div class="custom-dialog-content">
-    <h3>User Profile: @UserName</h3>
-    <p>ID: @UserId</p>
-    <div class="dialog-actions">
-        <button @onclick="() => DialogService.Close('save')">Save Changes</button>
-        <button @onclick="() => DialogService.Close()">Cancel</button>
-    </div>
-</div>
+<Input TValue="string" @bind-Value="reason" Label="Why?" />
+<Button OnClick="@(() => Dialog.Close(reason.Trim()))" Disabled="@string.IsNullOrWhiteSpace(reason)">Remove</Button>
+<Button Variant="ButtonVariant.Ghost" OnClick="Dialog.Dismiss">Cancel</Button>
 
 @code {
-    [Parameter]
-    public int UserId { get; set; }
-    
-    [Parameter]
-    public string UserName { get; set; }
+    [Parameter] public DialogHandle<string> Dialog { get; set; } = default!;
+    [Parameter] public string ItemName { get; set; } = "";
+    private string reason = "";
 }
 ```
 
-The DialogService.Close method can be called with any object that you want to return as the dialog result.
+Content can also be written where it is used, and is given the handle:
+
+```razor
+DialogResult<int> result = await DialogService.ShowAsync<int>("How many?", dialog =>
+    @<div>
+        <Button OnClick="@(() => dialog.Close(3))">Three</Button>
+        <Button OnClick="dialog.Dismiss">Cancel</Button>
+    </div>);
+```
+
+A handle belongs to the one dialog it was made for. Used after that dialog has ended it does
+nothing, and it never ends a dialog opened later.
+
+### Limits
+
+- One dialog shows at a time. Opening a second while one is open throws.
+- With no `<DialogContainer />` listening, showing a dialog throws: nothing would draw it. The
+  container has to be interactive and in the same scope as the code that asks. In a Blazor Web
+  App with interactive components on static pages, a container in the static layout does not
+  count: put it inside the interactive component, or make the layout interactive.
+- The service is one for each user (scoped). It cannot be injected into a singleton.
+- Give an element in your dialog `data-autofocus` and it takes focus when the dialog opens.
+  Otherwise the first focusable element does.
+

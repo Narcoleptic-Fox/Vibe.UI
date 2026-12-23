@@ -301,6 +301,59 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
         await Assertions.Expect(Page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(1);
     }
 
+    [Fact]
+    public async Task ADialogOpenedStraightAfterAnotherIsShownTrappedAndFocusedLikeTheFirst()
+    {
+        await Page.GotoAsync($"{BaseUrl.TrimEnd('/')}/services/per-user?who=Ada");
+        await PokeUntilInteractiveAsync(Page.GetByTestId("services-poke"));
+
+        await Page.GetByTestId("services-chain").ClickAsync();
+        var dialog = Page.GetByRole(AriaRole.Dialog);
+        await Assertions.Expect(dialog).ToContainTextAsync("You can change the name.");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Rename" }).ClickAsync();
+
+        // The second dialog opens from the code that was waiting on the first.
+        await Assertions.Expect(dialog).ToContainTextAsync("What should it be called?");
+        await Assertions.Expect(dialog).ToHaveCountAsync(1);
+        var box = dialog.GetByRole(AriaRole.Textbox);
+        await Assertions.Expect(box).ToBeFocusedAsync();
+
+        // Focus is held inside it: from the last control, Tab comes round to the first.
+        for (var press = 0; press < 6; press++)
+        {
+            await Page.Keyboard.PressAsync("Tab");
+            (
+                await Page.EvaluateAsync<bool>(
+                    "() => document.querySelector('[role=dialog]').contains(document.activeElement)")
+            ).ShouldBeTrue($"focus left the dialog on Tab {press + 1}");
+        }
+
+        await box.FillAsync("Gasket");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "OK" }).ClickAsync();
+        await Assertions.Expect(Page.GetByTestId("services-chain-result")).ToHaveTextAsync("Renamed to \"Gasket\".");
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
+
+        // And the page behind is usable again: the trap was let go.
+        await Page.GetByTestId("services-poke").ClickAsync();
+        AssertNoBrowserErrors();
+    }
+
+    [Fact]
+    public async Task ADialogAskedForWhereTheOnlyContainerIsOutsideTheInteractiveComponentSaysWhatIsWrong()
+    {
+        await Page.GotoAsync($"{BaseUrl.TrimEnd('/')}/services/container-outside");
+        await PokeUntilInteractiveAsync(Page.GetByTestId("services-poke"));
+
+        await Page.GetByTestId("services-dialog").ClickAsync();
+
+        // No dialog can show: the container on the page is not this user's. The caller is
+        // told so at once, and told where a container has to be, and is not left waiting.
+        var said = Page.GetByTestId("services-chain-result");
+        await Assertions.Expect(said).ToContainTextAsync("Could not show:");
+        await Assertions.Expect(said).ToContainTextAsync("interactive");
+        await Assertions.Expect(Page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
     // ---- Links that know the current address (B4.1) ----
 
     private ILocator NavLinkOf(string mode, string which) => Page.GetByTestId($"nav-{mode}-{which}");

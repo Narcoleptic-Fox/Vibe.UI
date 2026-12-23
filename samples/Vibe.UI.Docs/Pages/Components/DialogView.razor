@@ -133,6 +133,35 @@
     </section>
 
     <!-- API Reference -->
+    <!-- Dialogs from code -->
+    <section class="vibe-mb-12">
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Dialogs from code</h2>
+        <p class="vibe-text-muted-foreground vibe-mb-4">
+            <code>IDialogService</code> shows a dialog and gives back how it ended. Put one
+            <code>&lt;DialogContainer /&gt;</code> in the layout; it draws them. The answer is
+            typed: a dialog that answers with a number gives back a number. Being dismissed
+            (Escape, a click outside, the close button, the dialog's own cancel) is not an
+            answer, and is told apart from one, so <code>0</code> and <code>false</code> can be
+            answers.
+        </p>
+        <div class="vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4" data-testid="dialog-service">
+            <div class="vibe-flex vibe-flex-wrap vibe-gap-3 vibe-mb-4">
+                <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-confirm" OnClick="AskToConfirm">Confirm</Button>
+                <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-prompt" OnClick="AskForText">Prompt</Button>
+                <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-typed" OnClick="AskHowMany">A typed answer</Button>
+            </div>
+            <p class="vibe-text-sm vibe-text-muted-foreground" data-testid="dialog-service-result">@serviceResult</p>
+        </div>
+        <CodeBlock Code="@ServiceCode" Language="razor" />
+        <p class="vibe-text-muted-foreground vibe-mt-4">
+            A dialog of your own is a component that implements
+            <code>IDialogContent&lt;TResult&gt;</code>. It is given a <code>DialogHandle&lt;TResult&gt;</code>
+            and ends itself with <code>Dialog.Close(answer)</code> or <code>Dialog.Dismiss()</code>.
+            Asking it for a type it does not answer with does not compile.
+        </p>
+        <CodeBlock Code="@OwnDialogCode" Language="razor" />
+    </section>
+
     <section class="vibe-mb-12">
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-6">API Reference</h2>
 
@@ -361,4 +390,70 @@
 </Dialog>";
 }
 
+@code {
+    [Inject]
+    private Vibe.UI.Services.Dialog.IDialogService Dialogs { get; set; } = default!;
 
+    private string serviceResult = "Nothing asked yet.";
+
+    private async Task AskToConfirm()
+    {
+        bool confirmed = await Dialogs.ShowConfirmAsync("Remove the part?", "It cannot be undone.", "Remove", "Keep");
+        serviceResult = confirmed ? "Confirm: true" : "Confirm: false";
+    }
+
+    private async Task AskForText()
+    {
+        string? name = await Dialogs.ShowPromptAsync("Rename", "What should it be called?", "Part 7");
+        serviceResult = name is null ? "Prompt: cancelled" : $"Prompt: \"{name}\"";
+    }
+
+    private async Task AskHowMany()
+    {
+        var result = await Dialogs.ShowAsync<int>("How many?", dialog =>
+            @<div class="vibe-flex vibe-flex-wrap vibe-gap-2">
+                <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-none" OnClick="@(() => dialog.Close(0))">None</Button>
+                <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-three" OnClick="@(() => dialog.Close(3))">Three</Button>
+                <Button Variant="ButtonVariant.Ghost" data-testid="dialog-service-cancel" OnClick="dialog.Dismiss">Cancel</Button>
+            </div>);
+
+        serviceResult = result.TryGetValue(out int count) ? $"Typed: {count}" : "Typed: dismissed";
+    }
+
+    private string ServiceCode => @"@inject IDialogService Dialogs
+
+bool confirmed = await Dialogs.ShowConfirmAsync(""Remove the part?"", ""It cannot be undone."", ""Remove"", ""Keep"");
+
+// The text, which may be empty, or null when cancelled or dismissed.
+string? name = await Dialogs.ShowPromptAsync(""Rename"", ""What should it be called?"", ""Part 7"");
+
+// Content written in place, given the handle that ends the dialog.
+DialogResult<int> result = await Dialogs.ShowAsync<int>(""How many?"", dialog =>
+    @<div>
+        <Button OnClick=""@(() => dialog.Close(0))"">None</Button>
+        <Button OnClick=""@(() => dialog.Close(3))"">Three</Button>
+        <Button OnClick=""dialog.Dismiss"">Cancel</Button>
+    </div>);
+
+if (result.TryGetValue(out int count))
+{
+    // An answer, and 0 is one. Otherwise the dialog was dismissed.
+}";
+
+    private string OwnDialogCode => @"@* ReasonDialog.razor *@
+@implements IDialogContent<string>
+
+<Input TValue=""string"" @bind-Value=""reason"" Label=""Why?"" />
+<Button OnClick=""@(() => Dialog.Close(reason.Trim()))"" Disabled=""@string.IsNullOrWhiteSpace(reason)"">Remove</Button>
+<Button Variant=""ButtonVariant.Ghost"" OnClick=""Dialog.Dismiss"">Cancel</Button>
+
+@code {
+    [Parameter] public DialogHandle<string> Dialog { get; set; } = default!;
+    [Parameter] public string ItemName { get; set; } = """";
+    private string reason = """";
+}
+
+@* Where it is used *@
+DialogResult<string> answer = await Dialogs.ShowAsync<ReasonDialog, string>(
+    ""Remove"", new DialogParameters().Add(nameof(ReasonDialog.ItemName), ""Part 7""));";
+}

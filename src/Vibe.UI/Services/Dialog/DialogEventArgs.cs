@@ -31,13 +31,10 @@ namespace Vibe.UI.Services.Dialog
     }
 
     /// <summary>
-    /// Event arguments for when a dialog is closed.
+    /// Event arguments for when a dialog is closed. How it ended is not here: the answer is
+    /// typed, and goes to whoever opened the dialog.
     /// </summary>
     public class DialogClosedEventArgs : DialogEventArgs
     {
-        /// <summary>
-        /// Gets or sets the dialog result.
-        /// </summary>
-        public object? Result { get; set; }
     }
 }
