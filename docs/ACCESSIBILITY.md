@@ -138,7 +138,7 @@ communicates the change:
 - `role="alert"` or `aria-live="assertive"` for errors and urgent feedback;
 - no live region for decorative motion unless the consumer opts in.
 
-Examples include `FormMessage`, `Toast`, `ToastContainer`, `Sonner`,
+Examples include `FormMessage`, `Toast`, `ToastContainer`,
 `NotificationCenter`, `Spinner`, `FileUpload`, `Calendar`, and `Carousel`.
 
 ## Component author checklist

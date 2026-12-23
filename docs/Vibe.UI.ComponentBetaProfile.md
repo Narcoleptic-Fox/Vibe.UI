@@ -39,7 +39,7 @@ The beta gate prioritizes common and high-risk flows:
 - accordion, collapsible, tabs, carousel, and sheet/drawer behavior;
 - dialog, alert dialog, popover, tooltip, and basic dropdown/context menu behavior;
 - calendar, date picker, and date-range binding and keyboard selection;
-- command, data table, toast/sonner, and representative advanced components;
+- command, data table, toast, and representative advanced components;
 - theme switching and CSS utility integration; and
 - CLI/package use in standalone and hosted applications.
 
