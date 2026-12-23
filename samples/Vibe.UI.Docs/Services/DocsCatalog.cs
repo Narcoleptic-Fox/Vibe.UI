@@ -51,9 +51,7 @@ public static partial class DocsCatalog
         ["DatePicker"] = "Forms",
         ["DateRangePicker"] = "Forms",
         ["Dialog"] = "Overlay",
-        ["Divider"] = "Layout",
         ["DragDrop"] = "Advanced",
-        ["Drawer"] = "Overlay",
         ["Dropdown"] = "Navigation",
         ["FileUpload"] = "Forms",
         ["Form"] = "Forms",
@@ -99,7 +97,6 @@ public static partial class DocsCatalog
         ["Tooltip"] = "Overlay",
         ["TransferList"] = "Forms",
         ["TreeView"] = "Data Display",
-        ["VirtualScroll"] = "Data Display",
     };
 
     private static readonly IReadOnlyDictionary<string, string> DescriptionByPage = new Dictionary<
@@ -122,8 +119,6 @@ public static partial class DocsCatalog
         ["DatePicker"] = "Date selection input",
         ["DateRangePicker"] = "Date range selection",
         ["Dialog"] = "Modal dialog window",
-        ["Divider"] = "Visual separator between content",
-        ["Drawer"] = "Side navigation drawer",
         ["Dropdown"] = "Dropdown menu",
         ["Form"] = "Form container with validation",
         ["FormField"] = "Field wrapper with label and error",

@@ -83,7 +83,7 @@ public static class InfrastructureInstaller
 
         // Helpers that bring no component dependencies with them.
         foreach (
-            var helper in new[] { "LucideIcons.cs", "FormValidators.cs", "DataTableExporter.cs" }
+            var helper in new[] { "LucideIcons.cs", "FormValidators.cs" }
         )
         {
             AddFile(files, Path.Combine(services, helper), Path.Combine(targetServices, helper));
