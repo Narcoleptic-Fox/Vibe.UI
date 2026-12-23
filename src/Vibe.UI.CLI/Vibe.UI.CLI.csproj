@@ -116,19 +116,21 @@
 	            <!-- Infrastructure files (packed into Templates/Infrastructure/) -->
 	            <None Include="../Vibe.UI/Base/**/*.cs"
 	                  Pack="true"
-	                  PackagePath="Templates/Infrastructure/Base/%(RecursiveDir)" />
+	                  PackagePath="Templates/Infrastructure/Base/" />
 	            <!-- Types that components share but that are not components themselves
 	                 (FormFieldContext, DialogContext). vibe init always copies them.
-	                 Pack appends the recursive directory itself, so it is not repeated here. -->
+	                 Pack appends the recursive directory itself, so it is not repeated here, in this
+	                 item or in any other: written out as well, it doubled every subfolder
+	                 (Services/Dialog/Dialog). The vendoring gate fails on a doubled folder. -->
 	            <None Include="../Vibe.UI/Components/**/*.cs"
 	                  Pack="true"
 	                  PackagePath="Templates/Infrastructure/Components/" />
 	            <None Include="../Vibe.UI/Configuration/**/*.cs"
 	                  Pack="true"
-	                  PackagePath="Templates/Infrastructure/Configuration/%(RecursiveDir)" />
+	                  PackagePath="Templates/Infrastructure/Configuration/" />
 	            <None Include="../Vibe.UI/Metadata/**/*.cs"
 	                  Pack="true"
-	                  PackagePath="Templates/Infrastructure/Metadata/%(RecursiveDir)" />
+	                  PackagePath="Templates/Infrastructure/Metadata/" />
 	            <!-- The FluentValidation adapter. Copied only when vibe init is asked for it.
 	                 Not recursive: the folder also holds bin/ and obj/. -->
 	            <None Include="../Vibe.UI.FluentValidation/*.cs"
@@ -136,7 +138,7 @@
 	                  PackagePath="Templates/Infrastructure/FluentValidation/" />
 	            <None Include="../Vibe.UI/Services/**/*.cs"
 	                  Pack="true"
-	                  PackagePath="Templates/Infrastructure/Services/%(RecursiveDir)" />
+	                  PackagePath="Templates/Infrastructure/Services/" />
 	            <None Include="../Vibe.UI/Enums/*.cs"
 	                  Pack="true"
                   PackagePath="Templates/Infrastructure/Enums/" />
