@@ -109,7 +109,7 @@ This design provides:
 - **Easier discovery**: All components visible in one directory
 - **Less cognitive load**: No need to remember which category a component belongs to
 - **Cleaner autocomplete**: Better IDE experience
-- **Scalable**: Works well even with 111 components
+- **Scalable**: Works well even with 107 components
 
 **Why not category subdirectories?**
 
@@ -225,7 +225,7 @@ share the configured prefix.
 
 ## Available Components
 
-**Input:** Button, Checkbox, ColorPicker, FileUpload, Input, InputOTP, MultiSelect, Radio, RadioGroup, Rating, Select, Slider, Switch, TagInput, TextArea, Toggle
+**Input:** Button, Checkbox, ColorPicker, FileUpload, Input, InputOTP, MultiSelect, RadioGroup, Rating, Select, Slider, Switch, TagInput, TextArea, Toggle
 
 **Form:** Form, FormField, Label, Combobox
 
@@ -235,11 +235,11 @@ share the configured prefix.
 
 **Navigation:** Breadcrumb, Pagination, Tabs
 
-**Overlay:** Dialog, Drawer, Popover, Tooltip
+**Overlay:** Dialog, Popover, Tooltip
 
 **Feedback:** Alert, Confetti, EmptyState, Skeleton, Spinner, Toast
 
-**Advanced:** KanbanBoard, TreeView, VirtualScroll
+**Advanced:** KanbanBoard, TreeView
 
 **Disclosure:** Accordion, Carousel, Collapsible
 

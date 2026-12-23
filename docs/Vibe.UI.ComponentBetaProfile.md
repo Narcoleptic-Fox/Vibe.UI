@@ -41,10 +41,10 @@ The beta gate prioritizes common and high-risk flows:
 - `PropertyInput` and `FormField For=`, whose label, required marker and limits come
   from the property metadata chain (call site, model profile, FluentValidation rules,
   DataAnnotations, then the property name);
-- accordion, collapsible, tabs, carousel, and sheet/drawer behavior;
+- accordion, collapsible, tabs, carousel, and sheet behavior;
 - dialog, alert dialog, popover, tooltip, and basic dropdown/context menu behavior;
 - calendar, date picker, and date-range binding and keyboard selection;
-- command, the `VibeGrid` data grid (over Microsoft's QuickGrid), toast/sonner, and
+- command, the `VibeGrid` data grid (over Microsoft's QuickGrid), toast, and
   representative advanced components;
 - `Link` marking the current page with `aria-current="page"`, and typed dialog results
   from `IDialogService`;
