@@ -96,6 +96,31 @@ function Assert-Step {
     }
 }
 
+# The vendored infrastructure must keep the library's own layout. A folder named the same as
+# its parent (Vibe/Services/Dialog/Dialog) means a subfolder was written twice: it still
+# compiles, so nothing else here would notice.
+function Assert-NoDoubledFolders {
+    param(
+        [Parameter(Mandatory = $true)][string]$AppPath,
+        [Parameter(Mandatory = $true)][string]$What
+    )
+
+    $vibeRoots = @(Get-ChildItem -LiteralPath $AppPath -Directory -Recurse -Filter "Vibe" |
+        Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' })
+    if ($vibeRoots.Count -eq 0) {
+        throw "Found no Vibe/ folder in $AppPath ($What) to check."
+    }
+
+    $doubled = @(foreach ($root in $vibeRoots) {
+        Get-ChildItem -LiteralPath $root.FullName -Directory -Recurse |
+            Where-Object { $_.Name -eq $_.Parent.Name } |
+            ForEach-Object { [System.IO.Path]::GetRelativePath($AppPath, $_.FullName) }
+    })
+    if ($doubled.Count -gt 0) {
+        throw "$What has folders named the same as their parent, so the infrastructure was written one level too deep: $($doubled -join ', ')"
+    }
+}
+
 function New-ConsumerTemplate {
     param(
         [Parameter(Mandatory = $true)][string]$Path,
@@ -116,6 +141,7 @@ function New-ConsumerTemplate {
 
     $exitCode = Invoke-Logged $ToolExecutable (@("init", "--yes", "--path", $Path) + $InitArguments) $setupLog
     Assert-Step $exitCode "vibe init ($What)" $setupLog
+    Assert-NoDoubledFolders -AppPath $Path -What "vibe init ($What)"
 }
 
 # The code an app writes to use the adapter: a model and its validator, the registrations in
@@ -430,6 +456,7 @@ $updConfig | ConvertTo-Json | Set-Content -LiteralPath $updConfigPath -Encoding 
 
 $exitCode = Invoke-Logged $ToolExecutable @("update", "--infrastructure", "--yes", "--path", $updTemplatePath) $setupLog
 Assert-Step $exitCode "vibe update --infrastructure" $setupLog
+Assert-NoDoubledFolders -AppPath $updTemplatePath -What "vibe update --infrastructure"
 
 Assert-SameTree -Expected (Join-Path $templatePath "Vibe") -Actual $updVibe -What "Vibe/ after vibe update --infrastructure"
 foreach ($relative in $componentHashes.Keys) {
