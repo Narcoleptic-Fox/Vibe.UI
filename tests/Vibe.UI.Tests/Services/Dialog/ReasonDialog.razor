@@ -1,0 +1,15 @@
+@* A dialog that answers with a Reason. The answer's type is part of the component's type. *@
+@using Vibe.UI.Services.Dialog
+@implements IDialogContent<DialogServiceTests.Reason>
+
+<p data-testid="reason-for">Why remove @ItemName?</p>
+<button type="button" data-testid="reason-give" @onclick="@(() => Dialog.Close(new DialogServiceTests.Reason("Duplicate")))">Duplicate</button>
+<button type="button" data-testid="reason-cancel" @onclick="Dialog.Dismiss">Cancel</button>
+
+@code {
+    [Parameter]
+    public DialogHandle<DialogServiceTests.Reason> Dialog { get; set; } = default!;
+
+    [Parameter]
+    public string ItemName { get; set; } = string.Empty;
+}

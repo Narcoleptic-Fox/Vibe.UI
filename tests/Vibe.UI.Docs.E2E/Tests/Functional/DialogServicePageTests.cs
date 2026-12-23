@@ -1,0 +1,145 @@
+using Microsoft.Playwright;
+using Shouldly;
+using Vibe.UI.Docs.E2E.Infrastructure;
+using Xunit;
+
+namespace Vibe.UI.Docs.E2E.Tests.Functional;
+
+/// <summary>
+/// B4.2 in a browser: the dialog service's dialogs on the Dialog page. Each ends with an answer
+/// of its own type or is dismissed, and the page prints which.
+/// </summary>
+[Trait("Category", TestCategories.Functional)]
+public class DialogServicePageTests : E2ETestBase
+{
+    private ILocator Result => Page.GetByTestId("dialog-service-result");
+
+    private ILocator Dialog => Page.GetByRole(AriaRole.Dialog);
+
+    private async Task OpenAsync()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/dialog");
+        await Assertions.Expect(Result).ToHaveTextAsync("Nothing asked yet.");
+    }
+
+    private async Task AskAsync(string which)
+    {
+        await Page.GetByTestId($"dialog-service-{which}").ClickAsync();
+        await Assertions.Expect(Dialog).ToBeVisibleAsync();
+        await Assertions.Expect(Dialog).ToHaveCountAsync(1);
+    }
+
+    [Fact]
+    public async Task ATypedDialogGivesBackItsAnswerAndZeroIsAnAnswer()
+    {
+        await OpenAsync();
+
+        await AskAsync("typed");
+        await Page.GetByTestId("dialog-service-three").ClickAsync();
+        await Assertions.Expect(Result).ToHaveTextAsync("Typed: 3");
+        await Assertions.Expect(Dialog).ToHaveCountAsync(0);
+
+        // Zero is an answer and is printed as one, not as a dismissal.
+        await AskAsync("typed");
+        await Page.GetByTestId("dialog-service-none").ClickAsync();
+        await Assertions.Expect(Result).ToHaveTextAsync("Typed: 0");
+    }
+
+    [Fact]
+    public async Task EscapeAClickOutsideTheCloseButtonAndTheDialogsOwnCancelAllDismiss()
+    {
+        await OpenAsync();
+
+        await AskAsync("typed");
+        await Page.GetByTestId("dialog-service-three").ClickAsync();
+        await Assertions.Expect(Result).ToHaveTextAsync("Typed: 3");
+
+        await AskAsync("typed");
+        await Page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(Result).ToHaveTextAsync("Typed: dismissed");
+        await Assertions.Expect(Dialog).ToHaveCountAsync(0);
+
+        await AskAsync("typed");
+        await Page.GetByTestId("dialog-service-three").ClickAsync();
+        await Assertions.Expect(Result).ToHaveTextAsync("Typed: 3");
+        await AskAsync("typed");
+        await Page.GetByTestId("dialog-service-cancel").ClickAsync();
+        await Assertions.Expect(Result).ToHaveTextAsync("Typed: dismissed");
+
+        await AskAsync("typed");
+        await Page.GetByTestId("dialog-service-three").ClickAsync();
+        await AskAsync("typed");
+        await Dialog.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await Assertions.Expect(Result).ToHaveTextAsync("Typed: dismissed");
+
+        // Outside the dialog: the top left corner of the page, which the overlay covers.
+        await AskAsync("typed");
+        await Page.GetByTestId("dialog-service-three").ClickAsync();
+        await AskAsync("typed");
+        await Page.Mouse.ClickAsync(5, 5);
+        await Assertions.Expect(Result).ToHaveTextAsync("Typed: dismissed");
+        await Assertions.Expect(Dialog).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task ConfirmIsTrueOnlyForItsOkButton()
+    {
+        await OpenAsync();
+
+        await AskAsync("confirm");
+        await Assertions.Expect(Dialog).ToContainTextAsync("It cannot be undone.");
+        await Dialog.GetByRole(AriaRole.Button, new() { Name = "Remove" }).ClickAsync();
+        await Assertions.Expect(Result).ToHaveTextAsync("Confirm: true");
+
+        await AskAsync("confirm");
+        await Dialog.GetByRole(AriaRole.Button, new() { Name = "Keep" }).ClickAsync();
+        await Assertions.Expect(Result).ToHaveTextAsync("Confirm: false");
+
+        await AskAsync("confirm");
+        await Dialog.GetByRole(AriaRole.Button, new() { Name = "Remove" }).ClickAsync();
+        await AskAsync("confirm");
+        await Page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(Result).ToHaveTextAsync("Confirm: false");
+    }
+
+    [Fact]
+    public async Task APromptOpensWithItsBoxFocusedAndGivesTheTextOrNothing()
+    {
+        await OpenAsync();
+
+        await AskAsync("prompt");
+        var box = Dialog.GetByRole(AriaRole.Textbox, new() { Name = "What should it be called?" });
+        await Assertions.Expect(box).ToBeFocusedAsync();
+        await Assertions.Expect(box).ToHaveValueAsync("Part 7");
+
+        // Typed where the focus already is, with no click.
+        await Page.Keyboard.PressAsync("ControlOrMeta+a");
+        await Page.Keyboard.TypeAsync("Gasket");
+        await Dialog.GetByRole(AriaRole.Button, new() { Name = "OK" }).ClickAsync();
+        await Assertions.Expect(Result).ToHaveTextAsync("Prompt: \"Gasket\"");
+
+        await AskAsync("prompt");
+        await Dialog.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await Assertions.Expect(Result).ToHaveTextAsync("Prompt: cancelled");
+    }
+
+    [Fact]
+    public async Task TheBuiltInDialogsAreDrawnLikeTheLibrarysButtonsAndInputs()
+    {
+        // They had no styles at all: nothing on the site had ever shown one.
+        await OpenAsync();
+        await AskAsync("prompt");
+
+        async Task<double> HeightOf(ILocator locator) =>
+            (await locator.BoundingBoxAsync()).ShouldNotBeNull().Height;
+
+        (await HeightOf(Dialog.Locator(".vibe-dialog-input"))).ShouldBe(40, 0.5);
+        (await HeightOf(Dialog.Locator(".vibe-dialog-button-primary"))).ShouldBe(40, 0.5);
+        (await HeightOf(Dialog.Locator(".vibe-dialog-button-secondary"))).ShouldBe(40, 0.5);
+
+        string[] primary = await Dialog.Locator(".vibe-dialog-button-primary").EvaluateAsync<string[]>(
+            "e => [getComputedStyle(e).backgroundColor, getComputedStyle(document.documentElement).getPropertyValue('--vibe-primary')]");
+        primary[0].ShouldNotBe("rgba(0, 0, 0, 0)");
+        primary[0].ShouldNotBe("rgb(239, 239, 239)", "that is a browser's own button");
+    }
+}

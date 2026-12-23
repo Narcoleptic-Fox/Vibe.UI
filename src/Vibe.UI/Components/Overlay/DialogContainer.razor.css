@@ -44,3 +44,94 @@
   padding: 1rem;
 }
 
+
+/* ----------------------------------------
+   THE BUILT-IN DIALOGS
+   Alert, confirm and prompt are drawn by the dialog service, not by this component, so their
+   markup carries no scope and is reached from the body. The sizes and colours are those of
+   Button and Input at their medium size.
+   ---------------------------------------- */
+
+.vibe-dialog-body ::deep .vibe-dialog-message {
+  color: var(--vibe-muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-form {
+  margin-top: 0.75rem;
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-input {
+  width: 100%;
+  height: var(--vibe-control-height-md, 2.5rem);
+  padding: 0 0.75rem;
+  border: 1px solid var(--vibe-input, var(--vibe-border));
+  border-radius: var(--vibe-radius-sm);
+  background: var(--vibe-background);
+  color: var(--vibe-foreground);
+  font: inherit;
+  /* 16px on a phone, so that focusing the box does not zoom the page. */
+  font-size: 1rem;
+}
+
+@media (min-width: 768px) {
+  .vibe-dialog-body ::deep .vibe-dialog-input {
+    font-size: 0.875rem;
+  }
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--vibe-control-height-md, 2.5rem);
+  padding: 0 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--vibe-radius-sm);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-button-primary {
+  background: var(--vibe-primary);
+  color: var(--vibe-primary-foreground);
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-button-primary:hover {
+  background: color-mix(in srgb, var(--vibe-primary) 90%, black);
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-button-secondary {
+  border-color: var(--vibe-border);
+  background: transparent;
+  color: var(--vibe-foreground);
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-button-secondary:hover {
+  background: var(--vibe-accent);
+  color: var(--vibe-accent-foreground);
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-button:focus-visible,
+.vibe-dialog-body ::deep .vibe-dialog-input:focus-visible {
+  outline: 2px solid var(--vibe-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vibe-dialog-body ::deep .vibe-dialog-button {
+    transition: none;
+  }
+}

@@ -144,7 +144,7 @@
             return;
         }
 
-        DialogService.Close();
+        DialogService.Dismiss();
     }
 
     private void HandleBackdropClick()
@@ -224,6 +224,14 @@
         _disposed = true;
         DialogService.OnDialogOpened -= HandleDialogOpened;
         DialogService.OnDialogClosed -= HandleDialogClosed;
+
+        // A dialog this container was showing can no longer be answered: nothing draws it.
+        // Whoever opened it is waiting, and is told it was dismissed.
+        if (_isOpen)
+        {
+            _isOpen = false;
+            DialogService.Dismiss();
+        }
     }
 
     private async Task DeactivateFocusTrapAsync()
