@@ -78,6 +78,9 @@ After `vibe init`:
 MyProject/
 ├── Vibe/                    ← Infrastructure
 │   ├── Base/
+│   ├── Configuration/
+│   ├── Enums/
+│   ├── Metadata/
 │   ├── Services/
 │   └── Themes/
 ├── Components/vibe/         ← Components (added via vibe add)
@@ -188,6 +191,16 @@ Options:
 - `-o|--overwrite` - Overwrite existing files
 - `-y|--yes` - Skip confirmation prompt
 
+Files that already exist are left alone. With `--overwrite` they are replaced, and the ones you
+edited are copied to `.vibe/backups/` first.
+
+Some components need a package that is not Vibe.UI's own: `VibeGrid` and `VibeColumn` need
+`Microsoft.AspNetCore.Components.QuickGrid`. `vibe add` and `vibe update` add a missing
+reference to the project file, at the version Vibe.UI is built with. Under central package
+management the version goes into `Directory.Packages.props`. A reference or version the project
+already has is left alone. If the reference cannot be added, the command stops before it copies
+any component.
+
 ### `vibe list`
 Shows all available components.
 
@@ -199,6 +212,17 @@ Options:
 - `--force` - Replace edited components too. Your version is copied to `.vibe/backups` first
 - `--diff` - Show every line that differs, not only the first 40 of each file
 - `-y` - Skip confirmation prompt. It does not replace edited components
+
+The CLI knows a file was edited from the SHA-256 hash it recorded in `.vibe/checksums.json`
+when it wrote the file. Commit that file. Different line endings do not count as an edit; a
+file with no recorded hash that differs from this CLI's version does.
+
+- An edit to a component's markup or its stylesheet keeps both, since two versions of them do
+  not belong together. Neither packages nor components that only the new version needs are
+  added for it.
+- If this CLI has nothing newer than what you edited, it says so in one line.
+- The CLI does not merge your changes into a new version. An updated component can need
+  something new from one that was skipped, so build after an update that skipped any.
 
 It does not touch the infrastructure in `Vibe/`. If that was written by an older CLI, or
 by one that did not record its version, it says so and names `vibe update --infrastructure`.
