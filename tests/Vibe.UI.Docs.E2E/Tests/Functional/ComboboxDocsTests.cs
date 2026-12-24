@@ -148,6 +148,26 @@ public class ComboboxDocsTests : E2ETestBase
         await ShouldShowAsync("combobox-item-saved", "Saved owner: Ann");
     }
 
+    [Fact]
+    public async Task EnterThatPicksASuggestionDoesNotSubmitTheForm()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/combobox");
+        var saved = (await Page.Locator("#combobox-item-saved").InnerTextAsync()).Trim();
+        var owner = Page.Locator("#combobox-item-owner");
+        await owner.ClickAsync();
+        await owner.PressAsync("ArrowDown");
+        var highlighted = Page.Locator("#combobox-item-owner-listbox .combobox-option.highlighted");
+        var name = (await highlighted.InnerTextAsync()).Trim();
+        await owner.PressAsync("Enter");
+
+        await Assertions.Expect(owner).ToHaveValueAsync(name);
+        await ShouldShowAsync("combobox-item-saved", saved);
+
+        // With the list closed, Enter is the form's again.
+        await owner.PressAsync("Enter");
+        await ShouldShowAsync("combobox-item-saved", $"Saved owner: {name}");
+    }
+
     private async Task PickAsync(string comboboxId, string optionLabel)
     {
         await Page.Locator($"#{comboboxId}").ClickAsync();
