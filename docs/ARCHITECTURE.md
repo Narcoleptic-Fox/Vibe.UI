@@ -1,6 +1,6 @@
 # Vibe.UI architecture
 
-*Last checked against the source 2026-12-22.*
+*Last checked against the source 2026-12-24.*
 
 How the library is put together: the stylesheets, the component base class, the shared enums,
 how a property becomes a labelled field, the grid, links, dialogs and the services behind them.
@@ -135,6 +135,7 @@ back to the default, so an out-of-range cast never produces a class with no rule
 | `ComponentSize` | `Small`, `Medium`, `Large` | Button, Input, Select, MultiSelect, Combobox, DatePicker, DateRangePicker |
 | `ButtonVariant` | `Primary`, `Secondary`, `Destructive`, `Outline`, `Ghost`, `Link` | Button |
 | `AlertVariant` | `Default`, `Destructive`, `Success`, `Info`, `Warning` | Alert |
+| `DialogTone` | `Primary`, `Warning`, `Destructive` | the dialog service's confirm and prompt |
 | `CardVariant` | `Default`, `Elevated`, `Outlined`, `Interactive` | Card |
 | `TagSize`, `TagVariant` | | Tag |
 | `RadioGroupOrientation` | `Horizontal`, `Vertical` | RadioGroup |

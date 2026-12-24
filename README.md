@@ -106,6 +106,7 @@ WebAssembly and each Blazor Web App render mode.
 
 ```razor
 @using Vibe.UI.Components
+@using Vibe.UI.Enums
 
 <Card>
     <CardTitle>Hello Vibe.UI</CardTitle>
