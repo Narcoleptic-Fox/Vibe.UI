@@ -610,3 +610,32 @@ main .vibe-prose ol {
   outline: 2px solid var(--vibe-ring);
   outline-offset: 2px;
 }
+
+/* Out of sight until the first Tab reaches it, then above the sticky header. */
+.docs-skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 50;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--vibe-border);
+  background: var(--vibe-background);
+  color: var(--vibe-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.docs-skip-link:not(:focus) {
+  transform: translateY(-200%);
+}
+
+.docs-skip-link:focus {
+  outline: 2px solid var(--vibe-ring);
+  outline-offset: 2px;
+}
+
+/* Focus lands here from the skip link; a ring around the whole page would say nothing. */
+#main-content:focus {
+  outline: none;
+}

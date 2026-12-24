@@ -191,7 +191,8 @@ export function initializeOptionKeyGuard(input, ownsEnter) {
 
     const picksAnOption =
       input.getAttribute("aria-expanded") === "true" &&
-      Boolean(input.getAttribute("aria-activedescendant"));
+      (Boolean(input.getAttribute("aria-activedescendant")) ||
+        input.hasAttribute("data-option-highlighted"));
 
     if (ownsEnter || picksAnOption) {
       event.preventDefault();

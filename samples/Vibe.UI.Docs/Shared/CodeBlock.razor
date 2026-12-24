@@ -9,23 +9,23 @@
     - Dark/light theme support
 *@
 
-<div class="code-block vibe-rounded-lg vibe-border vibe-border-border vibe-overflow-hidden vibe-bg-card">
+<div @ref="root" data-language="@DisplayLanguage" class="code-block vibe-rounded-lg vibe-border vibe-border-border vibe-overflow-hidden vibe-bg-card">
     <!-- Header -->
     <div class="vibe-flex vibe-items-center vibe-justify-between vibe-px-4 vibe-py-2 vibe-bg-card vibe-border-b vibe-border-border">
         <span class="vibe-text-xs vibe-font-medium vibe-text-muted-foreground vibe-uppercase vibe-tracking-wider">@DisplayLanguage</span>
-        <CopyButton Text="@Code" Variant="CopyButton.CopyButtonVariant.Ghost" ShowText="false" />
+        <CopyButton Text="@Code" Label="@($"Copy {name}")" Variant="CopyButton.CopyButtonVariant.Ghost" ShowText="false" />
     </div>
 
     <!-- Code Content -->
     <div class="code-content vibe-overflow-x-auto">
         @if (!string.IsNullOrEmpty(highlightedHtml))
         {
-            @((MarkupString)highlightedHtml)
+            @((MarkupString)NameScrollArea(highlightedHtml))
         }
         else
         {
             <!-- Fallback while loading -->
-            <pre tabindex="0" class="vibe-p-4 vibe-text-sm vibe-leading-relaxed"><code class="vibe-font-mono vibe-text-foreground">@Code</code></pre>
+            <pre tabindex="0" role="group" aria-label="@name" class="vibe-p-4 vibe-text-sm vibe-leading-relaxed"><code class="vibe-font-mono vibe-text-foreground">@Code</code></pre>
         }
     </div>
 </div>
@@ -97,9 +97,19 @@
     [Parameter]
     public bool ShowLineNumbers { get; set; } = false;
 
+    private ElementReference root;
+    private string? sectionTitle;
     private string? highlightedHtml;
     private string? previousCode;
     private string? previousLanguage;
+
+    // "Basic Usage, C# code". The section's title comes from the page once it is there to be read.
+    private string name => sectionTitle is null ? $"{DisplayLanguage} code" : $"{sectionTitle}, {DisplayLanguage} code";
+
+    // The highlighter makes the scrolling block a tab stop. A tab stop with no name makes a
+    // screen reader read all the code out.
+    private string NameScrollArea(string html) =>
+        html.Replace("<pre ", $"<pre role=\"group\" aria-label=\"{System.Net.WebUtility.HtmlEncode(name)}\" ");
 
     private string DisplayLanguage => Language.ToLower() switch
     {
@@ -119,6 +129,7 @@
     {
         if (firstRender)
         {
+            await ReadSectionTitleAsync();
             await HighlightCode();
         }
     }
@@ -135,6 +146,19 @@
             {
                 await HighlightCode();
             }
+        }
+    }
+
+    private async Task ReadSectionTitleAsync()
+    {
+        try
+        {
+            sectionTitle = await JS.InvokeAsync<string?>("vibeDocs.sectionTitleFor", root);
+            StateHasChanged();
+        }
+        catch (JSException)
+        {
+            // The language alone still names the block.
         }
     }
 

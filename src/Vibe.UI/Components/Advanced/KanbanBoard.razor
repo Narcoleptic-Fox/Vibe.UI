@@ -73,7 +73,8 @@
                                     <div class="@GetCardCssClass(card)"
                                          role="@GetCardRole(card)"
                                          tabindex="@GetCardTabIndex(card)"
-                                         aria-label="@GetCardAriaLabel(card)"
+                                         aria-label="@(IsNamedByTitle(card) ? null : GetCardTitle(card))"
+                                         aria-labelledby="@(IsNamedByTitle(card) ? GetCardTitleId(card) : null)"
                                          aria-disabled="@GetCardAriaDisabled(card)"
                                          aria-keyshortcuts="@GetCardKeyboardShortcuts(card, column)"
                                          data-kanban-card-id="@card.Id"
@@ -91,7 +92,7 @@
                                             <div class="card-content">
                                                 @if (!string.IsNullOrWhiteSpace(card.Title))
                                                 {
-                                                    <h4 class="card-title">@card.Title</h4>
+                                                    <h4 id="@GetCardTitleId(card)" class="card-title">@card.Title</h4>
                                                 }
                                                 @if (!string.IsNullOrWhiteSpace(card.Description))
                                                 {
@@ -147,6 +148,7 @@
     private const string DefaultAriaLabel = "Kanban board";
     private const string UntitledColumn = "Untitled column";
     private const string UntitledCard = "Untitled card";
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<KanbanCard, string> _cardTitleIds = new();
     private KanbanCard? _draggedCard;
     private KanbanColumn? _sourceColumn;
     private string? _dragOverColumnId;
@@ -439,8 +441,21 @@
     private static string GetAddCardLabel(KanbanColumn column) =>
         $"Add card to {GetColumnTitle(column)}";
 
-    private static string GetCardAriaLabel(KanbanCard card) =>
-        GetCardTitle(card);
+    // A card that shows its title is named by it, not by a copy of its text. A screen reader can
+    // then tell that the name is already in the content.
+    private bool IsNamedByTitle(KanbanCard card) =>
+        CardTemplate is null && !string.IsNullOrWhiteSpace(card.Title);
+
+    private string GetCardTitleId(KanbanCard card)
+    {
+        if (!_cardTitleIds.TryGetValue(card, out var id))
+        {
+            id = $"vibe-kanban-card-title-{Guid.NewGuid():N}";
+            _cardTitleIds.Add(card, id);
+        }
+
+        return id;
+    }
 
     private string GetColumnCssClass(KanbanColumn column) =>
         CombineClasses(
