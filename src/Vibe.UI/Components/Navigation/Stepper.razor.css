@@ -170,8 +170,15 @@
 }
 
 /* Disabled State */
+/* A step that is only shown, because the stepper is not clickable, keeps its full color: it says
+   where the user is. Only a step that is itself disabled is faded, and its number, not the circle,
+   so the line behind stays hidden. */
 .vibe-stepper-indicator:disabled {
-    opacity: 0.5;
+    cursor: default;
+}
+
+.vibe-stepper-item-disabled .vibe-stepper-indicator {
+    color: color-mix(in srgb, var(--vibe-muted-foreground) 65%, var(--vibe-secondary));
     cursor: not-allowed;
 }
 
@@ -266,8 +273,8 @@
     font-weight: 600;
     color: var(--vibe-muted-foreground);
     transition: color 0.2s ease;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 /* Active Label */
@@ -293,8 +300,8 @@
     font-size: 0.75rem;
     color: var(--vibe-muted-foreground);
     line-height: 1.4;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 /* ----------------------------------------
@@ -407,5 +414,15 @@
 
     .vibe-stepper-vertical .vibe-stepper-connector {
         width: 3px;
+    }
+}
+
+/* Forced colors drops backgrounds, which show what is selected. */
+@media (forced-colors: active) {
+    .vibe-stepper-item-active .vibe-stepper-indicator {
+        forced-color-adjust: none;
+        background-color: Highlight;
+        border-color: Highlight;
+        color: HighlightText;
     }
 }

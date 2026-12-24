@@ -22,6 +22,8 @@
                Description="@toast.Description"
                Variant="@toast.Variant"
                Icon="@toast.Icon"
+               Role="@GetToastRole(toast.Variant)"
+               AriaLive="@GetToastAriaLive(toast.Variant)"
                Duration="@toast.Duration"
                ShowCloseButton="@(!ControlsDisabled)"
                ShowProgress="true"
@@ -83,6 +85,14 @@
     );
 
     private bool ControlsDisabled => Disabled || ReadOnly;
+
+    // Only a problem interrupts what a screen reader is saying. The rest waits for a pause.
+    private static bool IsUrgent(string? variant) =>
+        variant?.Trim().ToLowerInvariant() is "error" or "destructive" or "warning";
+
+    private static string GetToastRole(string? variant) => IsUrgent(variant) ? "alert" : "status";
+
+    private static string GetToastAriaLive(string? variant) => IsUrgent(variant) ? "assertive" : "polite";
 
     private string EffectiveRole => _role;
 

@@ -83,3 +83,11 @@
     outline-color: var(--vibe-destructive);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--vibe-destructive) 20%, transparent);
 }
+
+/* Forced colors (Windows high contrast) drops box-shadow, so focus is drawn as an outline there. */
+@media (forced-colors: active) {
+    .vibe-textarea:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+}

@@ -282,13 +282,15 @@
     [JSInvokable]
     public async Task HandleDialogEscape()
     {
-        if (CloseOnEscape)
+        if (!CloseOnEscape)
         {
-            await SetOpenAsync(false);
-
-            // Called by the script and not by an event, so nothing else draws the closed popover.
-            StateHasChanged();
+            return;
         }
+
+        await SetOpenAsync(false);
+
+        // JavaScript calls this, so nothing else renders the popover when no parent binds IsOpen.
+        await InvokeAsync(StateHasChanged);
     }
 
     /// <summary>

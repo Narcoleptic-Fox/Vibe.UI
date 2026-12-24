@@ -11,7 +11,8 @@
          aria-posinset="@NormalizedPositionInSet"
          aria-setsize="@NormalizedSetSize"
          tabindex="@TabIndex"
-         @onkeydown="HandleKeyDown">
+         @onkeydown="HandleKeyDown"
+         @onkeydown:stopPropagation="true">
         <div class="@ContentCssClass" @onclick="HandleClick">
             @if (HasChildren)
             {

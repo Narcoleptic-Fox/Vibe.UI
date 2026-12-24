@@ -50,7 +50,7 @@
             <div class="vibe-flex vibe-flex-col vibe-gap-3 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
                 <Skeleton Width="200px" Height="20px" />
                 <Skeleton Width="100%" Height="40px" />
-                <Skeleton Width="300px" Height="16px" />
+                <Skeleton Width="75%" Height="16px" />
             </div>
             <CodeBlock Code="@BasicCode" Language="razor" />
         </div>
@@ -84,7 +84,7 @@
             <p class="vibe-text-muted-foreground vibe-mb-4">
                 Different shapes for avatars, images, and other content.
             </p>
-            <div class="vibe-flex vibe-items-center vibe-gap-6 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
+            <div class="vibe-flex vibe-flex-wrap vibe-items-center vibe-gap-6 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
                 <div class="vibe-text-center">
                     <Skeleton Shape="SkeletonShape.Circle" Width="60px" Height="60px" />
                     <div class="vibe-mt-2 vibe-text-xs vibe-text-muted-foreground">Circle</div>
@@ -94,7 +94,7 @@
                     <div class="vibe-mt-2 vibe-text-xs vibe-text-muted-foreground">Rounded</div>
                 </div>
                 <div class="vibe-text-center">
-                    <Skeleton Shape="SkeletonShape.Rectangle" Width="200px" Height="50px" />
+                    <Skeleton Shape="SkeletonShape.Rectangle" Width="180px" Height="50px" />
                     <div class="vibe-mt-2 vibe-text-xs vibe-text-muted-foreground">Rectangle</div>
                 </div>
             </div>
@@ -254,15 +254,15 @@
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Related</h2>
         <div class="vibe-grid vibe-grid-cols-1 sm:vibe-grid-cols-3 vibe-gap-4">
             <a href="components/spinner" class="vibe-group vibe-p-4 vibe-rounded-lg vibe-border vibe-border-border hover:vibe-border-primary vibe-transition-colors">
-                <h4 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Spinner</h4>
+                <h3 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Spinner</h3>
                 <p class="vibe-text-sm vibe-text-muted-foreground">Loading spinner indicator</p>
             </a>
             <a href="components/progress" class="vibe-group vibe-p-4 vibe-rounded-lg vibe-border vibe-border-border hover:vibe-border-primary vibe-transition-colors">
-                <h4 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">ProgressBar</h4>
+                <h3 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">ProgressBar</h3>
                 <p class="vibe-text-sm vibe-text-muted-foreground">Progress indicator</p>
             </a>
             <a href="components/card" class="vibe-group vibe-p-4 vibe-rounded-lg vibe-border vibe-border-border hover:vibe-border-primary vibe-transition-colors">
-                <h4 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Card</h4>
+                <h3 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Card</h3>
                 <p class="vibe-text-sm vibe-text-muted-foreground">Content container</p>
             </a>
         </div>
@@ -272,7 +272,7 @@
 @code {
     private string BasicCode => @"<Skeleton Width=""200px"" Height=""20px"" />
 <Skeleton Width=""100%"" Height=""40px"" />
-<Skeleton Width=""300px"" Height=""16px"" />";
+<Skeleton Width=""75%"" Height=""16px"" />";
 
     private string VariantsCode => @"<Skeleton Variant=""SkeletonVariant.Pulse"" Width=""200px"" />
 <Skeleton Variant=""SkeletonVariant.Wave"" Width=""200px"" />
@@ -280,7 +280,7 @@
 
     private string ShapesCode => @"<Skeleton Shape=""SkeletonShape.Circle"" Width=""60px"" Height=""60px"" />
 <Skeleton Shape=""SkeletonShape.Rounded"" Width=""100px"" Height=""100px"" />
-<Skeleton Shape=""SkeletonShape.Rectangle"" Width=""200px"" Height=""50px"" />";
+<Skeleton Shape=""SkeletonShape.Rectangle"" Width=""180px"" Height=""50px"" />";
 
     private string CardCode => @"<div class=""card"">
     <Skeleton Shape=""SkeletonShape.Rectangle"" Width=""100%"" Height=""200px"" />

@@ -111,6 +111,8 @@
 }
 
 .tree-node-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
     flex: 1;
     font-size: 0.875rem;
     line-height: 1.25rem;
@@ -151,5 +153,12 @@
     .tree-node-toggle,
     .tree-node-toggle ::deep .tree-node-chevron {
         transition: none;
+    }
+}
+
+/* Forced colors drops backgrounds, which show the selected item. */
+@media (forced-colors: active) {
+    .tree-node-content.selected {
+        border: 1px solid Highlight;
     }
 }

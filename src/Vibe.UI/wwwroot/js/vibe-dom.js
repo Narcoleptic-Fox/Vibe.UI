@@ -7,6 +7,8 @@ const initializedGridNavigationGuards = new WeakSet();
 const initializedExpandedKeyGuards = new WeakSet();
 const initializedOptionKeyGuards = new WeakSet();
 const listScrollStates = new WeakMap();
+const initializedKeyGuards = new WeakSet();
+const initializedTreeNavigations = new WeakSet();
 let holdsFieldsDuringPress = false;
 
 /**
@@ -421,6 +423,116 @@ export function setScrollPosition(elementId, top, left) {
   if (element) {
     element.scrollTop = top;
     element.scrollLeft = left;
+  }
+}
+
+/**
+ * Stops the browser's own action (scrolling the page) for keys a widget handles itself, on the
+ * widget's focusable parts only. Other keys, Tab above all, and shortcuts keep their action.
+ * @param {HTMLElement} root - The widget
+ * @param {string} selector - Which elements in it, or the root itself, handle the keys
+ * @param {string[]} keys - KeyboardEvent.key values
+ */
+export function initializeKeyGuard(root, selector, keys) {
+  if (!root || initializedKeyGuards.has(root)) {
+    return;
+  }
+
+  root.addEventListener("keydown", (event) => {
+    const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
+    if (!hasModifier && keys.includes(event.key) && event.target.matches(selector)) {
+      event.preventDefault();
+    }
+  });
+
+  initializedKeyGuards.add(root);
+}
+
+/**
+ * Moves focus between the visible items of a tree with ArrowUp, ArrowDown, Home and End, and
+ * with ArrowLeft from an item to its parent and ArrowRight from an open item to its first child.
+ * Opening and closing items stays with the component.
+ * @param {HTMLElement} tree - The role="tree" element
+ */
+export function initializeTreeNavigation(tree) {
+  if (!tree || initializedTreeNavigations.has(tree)) {
+    return;
+  }
+
+  tree.addEventListener("keydown", (event) => {
+    const item = event.target;
+    if (item.getAttribute("role") !== "treeitem") return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const items = Array.from(
+      tree.querySelectorAll('[role="treeitem"]:not([aria-disabled="true"])'),
+    ).filter((candidate) => !candidate.parentElement.closest("[hidden]"));
+    const index = items.indexOf(item);
+    const expanded = item.getAttribute("aria-expanded");
+    let target;
+
+    switch (event.key) {
+      case "ArrowDown":
+        target = items[index + 1];
+        break;
+      case "ArrowUp":
+        target = items[index - 1];
+        break;
+      case "Home":
+        target = items[0];
+        break;
+      case "End":
+        target = items[items.length - 1];
+        break;
+      case "ArrowRight":
+        target = expanded === "true" ? items.find((other) => other !== item && item.contains(other)) : null;
+        break;
+      case "ArrowLeft":
+        target = expanded === "true" ? null : item.parentElement.closest('[role="treeitem"]');
+        break;
+      case " ":
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    target?.focus();
+  });
+
+  initializedTreeNavigations.add(tree);
+}
+
+/**
+ * Ties a tooltip to the control inside its trigger, which is what takes focus and what a screen
+ * reader reads.
+ * @param {HTMLElement} trigger - The element around the trigger content
+ * @param {string} tooltipId - The tooltip's id
+ * @returns {boolean} False when the content has no control, so the trigger itself must take focus
+ */
+export function describeTriggerControl(trigger, tooltipId) {
+  const control = trigger?.querySelector(
+    'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+  );
+  if (!control) {
+    return false;
+  }
+
+  const ids = (control.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+  if (!ids.includes(tooltipId)) {
+    control.setAttribute("aria-describedby", [...ids, tooltipId].join(" "));
+  }
+  return true;
+}
+
+/**
+ * Sets a checkbox's indeterminate state, which HTML has no attribute for.
+ * @param {HTMLInputElement} checkbox - The checkbox
+ * @param {boolean} indeterminate - Whether it is partly selected
+ */
+export function setIndeterminate(checkbox, indeterminate) {
+  if (checkbox) {
+    checkbox.indeterminate = indeterminate;
   }
 }
 

@@ -218,3 +218,13 @@
         padding: 0 var(--vibe-spacing-1);
     }
 }
+
+/* Forced colors drops backgrounds, which show what is selected. */
+@media (forced-colors: active) {
+    .pagination-button.active {
+        forced-color-adjust: none;
+        background-color: Highlight;
+        border-color: Highlight;
+        color: HighlightText;
+    }
+}
