@@ -127,6 +127,7 @@ Keyboard behavior follows the interaction model of the rendered role:
 - Buttons activate with Enter and Space.
 - Menus, tabs, listboxes, and composite widgets manage directional navigation.
 - Escape closes dismissible overlays when their `CloseOnEscape` option is enabled.
+- Escape in a list, calendar or tooltip inside a dialog closes that first, and the dialog next.
 - Tab order remains predictable; roving-tabindex widgets expose one active item.
 - Custom draggable or resizable controls provide keyboard alternatives where implemented.
 
