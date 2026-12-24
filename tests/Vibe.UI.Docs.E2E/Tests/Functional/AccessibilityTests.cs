@@ -17,6 +17,7 @@ public class AccessibilityTests : E2ETestBase
     [
         "/components/button",
         "/components/formfield",
+        "/components/propertyvalue",
         "/components/kanbanboard",
         "/components/sidebar",
         "/components/alertdialog",
@@ -42,6 +43,7 @@ public class AccessibilityTests : E2ETestBase
         "/components/multiselect",
         "/components/radiogroup",
         "/components/propertyinput",
+        "/components/propertyvalue",
         "/components/vibegrid",
         "/components/dialog",
         "/components/table",
