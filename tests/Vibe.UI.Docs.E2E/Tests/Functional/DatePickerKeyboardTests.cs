@@ -192,6 +192,29 @@ public class DatePickerKeyboardTests : E2ETestBase
     }
 
     [Theory]
+    [InlineData("/components/datepicker", ".date-input-wrapper input", " ", ".date-popup")]
+    [InlineData("/components/datepicker", ".date-icon", "ArrowDown", ".date-popup")]
+    [InlineData("/components/daterangepicker", ".daterange-input-wrapper button", "ArrowDown", ".daterange-popup")]
+    public async Task TheKeysThatOpenTheCalendarDoNotScrollThePage(
+        string route,
+        string controlSelector,
+        string key,
+        string popupSelector)
+    {
+        await NavigateAndWaitForBlazorAsync(route);
+        var preview = Page.Locator("main section").First;
+        await preview.Locator(controlSelector).First.FocusAsync();
+        var before = await Page.EvaluateAsync<double>("() => scrollY");
+
+        await Page.Keyboard.PressAsync(key);
+
+        await preview.Locator(popupSelector).WaitForAsync();
+        // Long enough for the browser's smooth scroll.
+        await Page.WaitForTimeoutAsync(400);
+        (await Page.EvaluateAsync<double>("() => scrollY")).ShouldBe(before);
+    }
+
+    [Theory]
     [InlineData("/components/datepicker", ".date-input-wrapper input", ".date-day[tabindex='0']")]
     [InlineData("/components/daterangepicker", ".daterange-inputs input", ".daterange-day[tabindex='0']")]
     public async Task VerticalDayGridArrowsDoNotScrollAndUnrelatedKeysRemainUnblocked(
