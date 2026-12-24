@@ -340,3 +340,21 @@
     min-height: 2.5rem;
   }
 }
+
+/* Forced colors (Windows high contrast) drops backgrounds, so the chosen days are filled again and
+   the days between them underlined. */
+@media (forced-colors: active) {
+  .daterange-day.in-range {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    border-color: Highlight;
+  }
+
+  .daterange-day.selected,
+  .daterange-day.range-start,
+  .daterange-day.range-end {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

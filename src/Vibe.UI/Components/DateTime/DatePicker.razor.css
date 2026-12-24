@@ -180,3 +180,12 @@
   padding: 0.4rem 0.6rem;
   cursor: pointer;
 }
+
+/* Forced colors (Windows high contrast) drops backgrounds, so the chosen day is filled again. */
+@media (forced-colors: active) {
+  .date-day.selected {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

@@ -8,8 +8,9 @@
             <li class="pagination-item">
                 <button type="button"
                     class="pagination-button pagination-first @(IsFirstPage ? "disabled" : "")"
-                    @onclick="() => OnPageChange(1)"
-                    disabled="@IsFirstPage"
+                    @onclick="@(() => StepAsync("first", 1))"
+                    disabled="@(IsFirstPage && _usedStep != "first")"
+                    @onblur="() => _usedStep = null"
                     aria-disabled="@AriaBool(IsFirstPage)"
                     aria-label="Go to first page">
                     <span class="pagination-icon" aria-hidden="true">
@@ -26,8 +27,9 @@
         <li class="pagination-item">
             <button type="button"
                 class="pagination-button pagination-prev @(IsFirstPage ? "disabled" : "")"
-                @onclick="() => OnPageChange(EffectiveCurrentPage - 1)"
-                disabled="@IsFirstPage"
+                @onclick="@(() => StepAsync("prev", EffectiveCurrentPage - 1))"
+                disabled="@(IsFirstPage && _usedStep != "prev")"
+                @onblur="() => _usedStep = null"
                 aria-disabled="@AriaBool(IsFirstPage)"
                 aria-label="Go to previous page">
                 <span class="pagination-icon" aria-hidden="true">
@@ -64,8 +66,9 @@
         <li class="pagination-item">
             <button type="button"
                 class="pagination-button pagination-next @(IsLastPage ? "disabled" : "")"
-                @onclick="() => OnPageChange(EffectiveCurrentPage + 1)"
-                disabled="@IsLastPage"
+                @onclick="@(() => StepAsync("next", EffectiveCurrentPage + 1))"
+                disabled="@(IsLastPage && _usedStep != "next")"
+                @onblur="() => _usedStep = null"
                 aria-disabled="@AriaBool(IsLastPage)"
                 aria-label="Go to next page">
                 <span class="pagination-icon" aria-hidden="true">
@@ -82,8 +85,9 @@
             <li class="pagination-item">
                 <button type="button"
                     class="pagination-button pagination-last @(IsLastPage ? "disabled" : "")"
-                    @onclick="() => OnPageChange(EffectiveTotalPages)"
-                    disabled="@IsLastPage"
+                    @onclick="@(() => StepAsync("last", EffectiveTotalPages))"
+                    disabled="@(IsLastPage && _usedStep != "last")"
+                    @onblur="() => _usedStep = null"
                     aria-disabled="@AriaBool(IsLastPage)"
                     aria-label="Go to last page">
                     <span class="pagination-icon" aria-hidden="true">
@@ -236,6 +240,16 @@
         }
 
         return pages;
+    }
+
+    // The arrow that was just pressed. A disabled button loses focus, so the one that reaches the
+    // first or last page only says that it is disabled until focus moves on by itself.
+    private string? _usedStep;
+
+    private Task StepAsync(string step, int page)
+    {
+        _usedStep = step;
+        return OnPageChange(page);
     }
 
     /// <summary>
