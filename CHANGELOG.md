@@ -71,8 +71,10 @@ about each.
 - `vibe update` no longer stops at a component of your own in the components folder.
 - `MultiSelect` draws only the options near view when more than 50 match, and its list scrolls to
   follow the arrow keys. Up with nothing highlighted goes to the last option.
-- `DropdownMenu` opens above the page, so a scrolling or clipping parent no longer cuts it off. It
-  opens on the opposite side when there is no room on its own.
+- `DropdownMenu`, `Popover`, `DatePicker`, `DateRangePicker`, and the lists of `Combobox` and
+  `MultiSelect` open above the page, so a scrolling or clipping parent, such as a dialog, no longer
+  cuts them off. They open on the opposite side when there is no room on their own.
+- Escape closes a `Popover` whose `IsOpen` is not bound.
 - `DateRangePicker` shows the range the page passes back, so a page that turns a range down keeps
   its own.
 - A click is no longer lost when leaving a field makes its message appear or go and the form moves.

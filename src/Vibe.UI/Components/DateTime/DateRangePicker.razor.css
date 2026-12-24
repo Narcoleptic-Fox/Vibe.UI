@@ -134,6 +134,18 @@
   margin: 0;
   max-height: var(--vibe-floating-max-height, none);
   overflow-y: auto;
+  /* Keeps a day reached with the keyboard clear of the footer below. */
+  scroll-padding-bottom: 4rem;
+}
+
+/* In a window too short for the calendars they scroll, and Apply stays in reach. */
+.daterange-popup[data-floating] .daterange-footer {
+  position: sticky;
+  bottom: -0.75rem;
+  margin-inline: -0.75rem;
+  margin-bottom: -0.75rem;
+  padding: 0.75rem;
+  background: var(--vibe-popover);
 }
 
 .daterange-backdrop {
@@ -294,6 +306,7 @@
     width: auto;
     height: auto;
     max-height: calc(100dvh - 2rem);
+    scroll-padding-bottom: 11rem;
     margin: 0;
     overflow-y: auto;
     overscroll-behavior: contain;

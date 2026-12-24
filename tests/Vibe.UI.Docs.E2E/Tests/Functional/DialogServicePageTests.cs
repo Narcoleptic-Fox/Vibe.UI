@@ -313,7 +313,7 @@ public class DialogServicePageTests : E2ETestBase
 
         await Page.Keyboard.PressAsync("Enter");
         await Assertions.Expect(fields.Locator(".date-popup")).ToHaveCountAsync(0);
-        await Assertions.Expect(fields.Locator("input.vibe-input-field, .date-input input").First).Not.ToHaveValueAsync("");
+        await Assertions.Expect(fields.Locator(".vibe-datepicker input")).Not.ToHaveValueAsync("");
         await Assertions.Expect(fields).ToBeVisibleAsync();
     }
 }
