@@ -229,6 +229,17 @@
             return;
         }
 
+        if (firstRender)
+        {
+            await FloatingPanel.WatchAsync(
+                JSRuntime, "./_content/Vibe.UI/js/vibe-floating.js", _popoverRef, ".popover-trigger", ".popover-content", ".popover-backdrop");
+
+            if (_disposed)
+            {
+                return;
+            }
+        }
+
         if (_isOpen && !_focusTrapActive)
         {
             try
@@ -269,7 +280,16 @@
     }
 
     [JSInvokable]
-    public Task HandleDialogEscape() => CloseOnEscape ? SetOpenAsync(false) : Task.CompletedTask;
+    public async Task HandleDialogEscape()
+    {
+        if (CloseOnEscape)
+        {
+            await SetOpenAsync(false);
+
+            // Called by the script and not by an event, so nothing else draws the closed popover.
+            StateHasChanged();
+        }
+    }
 
     /// <summary>
     /// Toggles the popover state.
