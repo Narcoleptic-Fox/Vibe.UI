@@ -44,4 +44,44 @@ public class FormValidatorsTests
 
         result.ShouldBe("Card number must be between 12 and 19 digits");
     }
+
+    [Theory]
+    [InlineData("name@example.com", true)]
+    [InlineData("first.last+tag@mail.example.co.uk", true)]
+    [InlineData("a@b.c", true)]
+    [InlineData("name@example", false)]
+    [InlineData("name@.com", false)]
+    [InlineData("name@example.", false)]
+    [InlineData("@example.com", false)]
+    [InlineData("name@@example.com", false)]
+    [InlineData("na me@example.com", false)]
+    [InlineData("name@example.com ", false)]
+    [InlineData("name", false)]
+    public void Email_ChecksTheShapeOfAnAddress(string value, bool valid)
+    {
+        (FormValidators.Email()(value) is null).ShouldBe(valid);
+    }
+
+    [Fact]
+    public void Email_AnswersAtOnceForVeryLongText()
+    {
+        var text = "a@" + new string('.', 500_000) + "@";
+
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        var result = FormValidators.Email("Email")(text);
+
+        result.ShouldBe("Email must be a valid email address");
+        elapsed.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task Pattern_StopsWhenThePatternTakesTooLong()
+    {
+        var validator = FormValidators.Pattern("^(a+)+$", "Letters only");
+
+        var result = await Task.Run(() => validator(new string('a', 40) + "!"))
+            .WaitAsync(TimeSpan.FromSeconds(20));
+
+        result.ShouldBe("Letters only");
+    }
 }
