@@ -101,9 +101,26 @@ public class KanbanBoardTests : TestBase
         var cards = cut.FindAll(".kanban-card");
         cards.Count.ShouldBe(2);
         cards[0].GetAttribute("role").ShouldBe("group");
-        cards[0].GetAttribute("aria-label").ShouldBe("Task 1");
+        cards[0].HasAttribute("aria-label").ShouldBeFalse();
+        cut.Find($"#{cards[0].GetAttribute("aria-labelledby")}").TextContent.ShouldBe("Task 1");
+        cards[1].GetAttribute("aria-labelledby").ShouldNotBe(cards[0].GetAttribute("aria-labelledby"));
         cut.Markup.ShouldContain("Task 1");
         cut.Markup.ShouldContain("Do something");
+    }
+
+    [Fact]
+    public void KanbanBoard_NamesACardByItsTitle_WhenATemplateDrawsIt()
+    {
+        var cut = Render<KanbanBoard>(parameters => parameters
+            .Add(p => p.Columns, new List<KanbanBoard.KanbanColumn>
+            {
+                new() { Id = "1", Title = "To Do", Cards = new() { new() { Id = "card1", Title = "Task 1" } } }
+            })
+            .Add(p => p.CardTemplate, card => $"<i>{card.Id}</i>"));
+
+        var card = cut.Find(".kanban-card");
+        card.GetAttribute("aria-label").ShouldBe("Task 1");
+        card.HasAttribute("aria-labelledby").ShouldBeFalse();
     }
 
     [Fact]

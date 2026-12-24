@@ -67,9 +67,9 @@
                 </a>
                 <div
                     class="vibe-flex vibe-items-center vibe-gap-2 vibe-max-w-full vibe-px-4 vibe-py-2.5 vibe-rounded-lg vibe-bg-secondary vibe-border vibe-border-border">
-                    <code tabindex="0"
+                    <code tabindex="0" role="group" aria-label="Install command"
                         class="docs-command vibe-text-sm vibe-font-mono vibe-text-muted-foreground">@InstallCommands.Cli</code>
-                    <CopyButton Code="@InstallCommands.Cli" ShowText="false"
+                    <CopyButton Code="@InstallCommands.Cli" Label="Copy the install command" ShowText="false"
                         Variant="CopyButton.CopyButtonVariant.Ghost" />
                 </div>
             </div>
@@ -229,7 +229,7 @@
                 </div>
 
                 <!-- Terminal Body -->
-                <div class="vibe-p-6 vibe-font-mono vibe-text-sm vibe-overflow-x-auto" tabindex="0">
+                <div class="vibe-p-6 vibe-font-mono vibe-text-sm vibe-overflow-x-auto" tabindex="0" role="group" aria-label="Try it from source">
                     <div class="vibe-text-muted-foreground vibe-mb-3 docs-terminal-line"># Install the CLI (needs the .NET 10 SDK)</div>
                     <div class="vibe-flex vibe-items-center vibe-gap-2 vibe-mb-3 docs-terminal-line">
                         <span class="vibe-text-green-400">$</span>

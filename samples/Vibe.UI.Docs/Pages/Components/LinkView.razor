@@ -24,7 +24,7 @@
         <div class="vibe-p-6 vibe-rounded-xl vibe-border vibe-border-border vibe-bg-card vibe-flex vibe-justify-center vibe-gap-4 vibe-flex-wrap">
             <Link href="getting-started">Internal Link</Link>
             <Link Href="https://github.com" Target="_blank">External Link</Link>
-            <Link Variant="Link.LinkVariant.Muted">Muted Link</Link>
+            <Link Href="getting-started" Variant="Link.LinkVariant.Muted">Muted Link</Link>
         </div>
     </section>
 
@@ -77,16 +77,16 @@
             <CodeBlock Code="@VariantsCode" Language="razor" />
             <div class="vibe-mt-4 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-space-y-3">
                 <div>
-                    <Link Variant="Link.LinkVariant.Default">Default Link (Primary color)</Link>
+                    <Link Href="getting-started" Variant="Link.LinkVariant.Default">Default Link (Primary color)</Link>
                 </div>
                 <div>
-                    <Link Variant="Link.LinkVariant.Primary">Primary Link</Link>
+                    <Link Href="getting-started" Variant="Link.LinkVariant.Primary">Primary Link</Link>
                 </div>
                 <div>
-                    <Link Variant="Link.LinkVariant.Secondary">Secondary Link</Link>
+                    <Link Href="getting-started" Variant="Link.LinkVariant.Secondary">Secondary Link</Link>
                 </div>
                 <div>
-                    <Link Variant="Link.LinkVariant.Muted">Muted Link</Link>
+                    <Link Href="getting-started" Variant="Link.LinkVariant.Muted">Muted Link</Link>
                 </div>
             </div>
         </div>
@@ -226,7 +226,7 @@
         <!-- Properties -->
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-4">Properties</h3>
-            <div class="vibe-overflow-x-auto" tabindex="0">
+            <div class="vibe-overflow-x-auto" tabindex="0" role="group" aria-label="Properties">
                 <table class="vibe-w-full vibe-text-sm">
                     <thead>
                         <tr class="vibe-border-b vibe-border-border">
@@ -287,7 +287,7 @@
         <!-- Events -->
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-4">Events</h3>
-            <div class="vibe-overflow-x-auto" tabindex="0">
+            <div class="vibe-overflow-x-auto" tabindex="0" role="group" aria-label="Events">
                 <table class="vibe-w-full vibe-text-sm">
                     <thead>
                         <tr class="vibe-border-b vibe-border-border">
@@ -405,10 +405,10 @@
     <Link Href=""users"" Match=""NavLinkMatch.Prefix"" Variant=""Link.LinkVariant.Nav"">Users</Link>
 </nav>";
 
-    private string VariantsCode => @"<Link Variant=""Link.LinkVariant.Default"">Default Link</Link>
-<Link Variant=""Link.LinkVariant.Primary"">Primary Link</Link>
-<Link Variant=""Link.LinkVariant.Secondary"">Secondary Link</Link>
-<Link Variant=""Link.LinkVariant.Muted"">Muted Link</Link>";
+    private string VariantsCode => @"<Link Href=""getting-started"" Variant=""Link.LinkVariant.Default"">Default Link</Link>
+<Link Href=""getting-started"" Variant=""Link.LinkVariant.Primary"">Primary Link</Link>
+<Link Href=""getting-started"" Variant=""Link.LinkVariant.Secondary"">Secondary Link</Link>
+<Link Href=""getting-started"" Variant=""Link.LinkVariant.Muted"">Muted Link</Link>";
 
     private string UnderlineCode => @"<Link Underline=""Link.LinkUnderline.Always"">Always Underlined</Link>
 <Link Underline=""Link.LinkUnderline.Hover"">Hover to Underline</Link>

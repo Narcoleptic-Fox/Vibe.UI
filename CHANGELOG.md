@@ -104,5 +104,12 @@ about each.
   its own.
 - A click is no longer lost when leaving a field makes its message appear or go and the form moves.
 - Enter that picks an option in `MultiSelect` or `Combobox` no longer submits the form around it.
+- Focus on a `Combobox` no longer marks an option as active, which made NVDA read that option in
+  place of the box's label and role. The list opens with nothing highlighted unless a value is selected, so Enter
+  right after focus picks nothing. Typing or an arrow key highlights an option.
+- A `TreeView` item is named by its label alone, and its expand button and checkbox are no longer
+  tab stops of their own. The arrow keys expand it and Space selects it.
+- `Pagination` no longer gives a screen reader "current page" twice, and the chosen star of a
+  `Rating` is named like "3.5 out of 5 stars". A `KanbanBoard` card is named by its visible title.
 - Refreshing a project that `1.0.0-alpha1` set up no longer leaves each service in it twice, which
   did not compile.
