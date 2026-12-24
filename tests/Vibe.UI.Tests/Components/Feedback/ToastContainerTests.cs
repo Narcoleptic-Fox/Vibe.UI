@@ -24,6 +24,22 @@ public class ToastContainerTests : TestBase
     }
 
     [Fact]
+    public async Task ToastContainer_TellsTheServiceOnceWhenAToastIsGone()
+    {
+        var service = Services.GetRequiredService<Vibe.UI.Services.Toast.IToastService>();
+        var removed = new List<string>();
+        service.OnToastRemoved += (_, toast) => removed.Add(toast.Title);
+        var cut = Render<ToastContainer>(parameters => parameters.Add(p => p.MaxToasts, 1));
+
+        await service.ShowAsync("Pushed out", duration: 0);
+        await service.ShowAsync("Closed", duration: 0);
+        removed.ShouldBe(["Pushed out"]);
+        cut.Find(".toast-close").Click();
+
+        cut.WaitForAssertion(() => removed.ShouldBe(["Pushed out", "Closed"]));
+    }
+
+    [Fact]
     public async Task ToastContainer_KeepsAToastThatSomeoneIsPointingAt()
     {
         // The service once ran a clock of its own and took the toast away regardless.
