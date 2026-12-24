@@ -162,6 +162,8 @@ Value controls are generic over the bound type, so a page binds its model's prop
   `<Input TValue="string" ... />`.
 - `Select<TValue>`, `Combobox<TValue>`, `RadioGroup<TValue>` and `ToggleGroup<TValue>` bind a
   typed value. Given an enum and no options, `Select` builds them from its members.
+  `Combobox` with `AllowFreeText` is a text box with suggestions: the text is the value on Enter
+  and when focus leaves the box.
 
 `InputVariant` and floating labels were removed. `Label` renders above the box.
 
@@ -169,7 +171,7 @@ Value controls are generic over the bound type, so a page binds its model's prop
 
 ## Property metadata
 
-`PropertyInput`, `FormField For=` and `VibeColumn` ask one service,
+`PropertyInput`, `PropertyValue`, `FormField For=` and `VibeColumn` ask one service,
 `IPropertyMetadataResolver` (`src/Vibe.UI/Metadata/`), for a property's label, description,
 placeholder, required marker, length and range limits, format, data type and control. The
 resolver asks every registered `IPropertyMetadataProvider` in `Order`, and each provider only
@@ -244,6 +246,10 @@ The form then renders once per committed change, so content that depends on anot
 stays current. `FormField For=` gives the same label, description, required marker and error
 around a control you write yourself.
 
+`PropertyValue<TValue>` is the read-only counterpart, for a page that shows a record:
+`<PropertyValue For="() => item.CreatedOn" />` writes the label and the value, formatted by the
+property's metadata. Child content draws the typed value in its place, such as a `Badge`.
+
 ---
 
 ## VibeGrid
@@ -265,6 +271,10 @@ the theme, a paginator and server paging. The columns are QuickGrid's own child 
   `SortBy` as a property name, `SortDescending`, `CancellationToken`) and returns a
   `VibeGridPage<T>` (`Items`, `TotalCount`). It is called once per different question; call
   `RefreshAsync()` when something outside the grid, such as a filter, changes the answer.
+- **No rows.** Until the first answer the rows are a skeleton; later the old rows stay, dimmed.
+  An answer with no rows shows `EmptyText` or `EmptyContent`. A provider that throws shows
+  `ErrorText` with a button to try again, or `ErrorContent` (given a `VibeGridError`); the
+  exception is logged under `Vibe.UI.VibeGrid` and does not reach an error boundary.
 - **Prerendering.** The page fetched while the server prerenders is kept as JSON and used by
   the interactive render, so the provider is not called twice. Two grids of one row type on a
   page need different `StateKey`s; `KeepPrerenderedPage="false"` turns it off.

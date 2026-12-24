@@ -170,6 +170,7 @@ public class InitCommand : AsyncCommand<InitCommand.Settings>
 
         string? csprojPath = null;
         var vibeCssConfigured = false;
+        string? backup = null;
 
         // Worked out before anything is written: a project the adapter cannot be added to
         // correctly (central package management without a Directory.Packages.props) is refused
@@ -194,7 +195,7 @@ public class InitCommand : AsyncCommand<InitCommand.Settings>
                     ctx.Status("Copying infrastructure files...");
 
                     // Copy infrastructure files (includes CSS foundation files)
-                    await CopyInfrastructureAsync(
+                    backup = await CopyInfrastructureAsync(
                         target.ProjectPath,
                         settings.NoTheme,
                         settings.WithCharts,
@@ -259,6 +260,7 @@ public class InitCommand : AsyncCommand<InitCommand.Settings>
         AnsiConsole.WriteLine(
             $"CSS foundation files copied to {Path.Combine(target.ProjectPath, "wwwroot", "css")}"
         );
+        InfrastructureUpdatePrompt.WriteBackupNote(backup);
         AnsiConsole.WriteLine(
             settings.ThemePath is null
                 ? $"Color scheme: {theme.Name}"
@@ -307,7 +309,7 @@ public class InitCommand : AsyncCommand<InitCommand.Settings>
     /// <see cref="InfrastructureInstaller.Plan"/> gives, the same list
     /// <c>vibe update --infrastructure</c> uses.
     /// </summary>
-    private static Task CopyInfrastructureAsync(
+    private static Task<string?> CopyInfrastructureAsync(
         string projectPath,
         bool noTheme,
         bool withCharts,

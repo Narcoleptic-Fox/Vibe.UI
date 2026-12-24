@@ -31,6 +31,7 @@ public static class InfrastructureInstaller
     /// </summary>
     public const string BaseStylesheet = "vibe-base.css";
 
+    private const string VibeDirectory = "Vibe";
     private const string ChartScript = "vibe-chart.js";
     private const string ThemeScript = "vibe-theme.js";
     private const string ChartDataBuilder = "ChartDataBuilder.cs";
@@ -48,7 +49,7 @@ public static class InfrastructureInstaller
             );
         }
 
-        var vibe = "Vibe";
+        var vibe = VibeDirectory;
         var files = new List<PlannedFile>();
 
         // Base classes, the types components share (FormFieldContext, DialogContext), theme
@@ -182,7 +183,74 @@ public static class InfrastructureInstaller
             IncludeBaseStylesheet: false
         );
 
-    public static async Task CopyAsync(string projectPath, IEnumerable<PlannedFile> files)
+    /// <summary>
+    /// Files an older CLI wrote one folder too deep, as in <c>Vibe/Services/Dialog/Dialog</c>, that
+    /// the plan now writes one level up. Both copies declare the same types, so a project that
+    /// keeps the old one does not compile. A file is named only when the plan has its replacement.
+    /// </summary>
+    public static IReadOnlyList<string> SupersededFiles(
+        string projectPath,
+        IEnumerable<PlannedFile> files
+    ) =>
+        files
+            .Where(file =>
+                file.Target.StartsWith(
+                    VibeDirectory + Path.DirectorySeparatorChar,
+                    StringComparison.Ordinal
+                )
+            )
+            .Select(file =>
+            {
+                var directory = Path.GetDirectoryName(file.Target) ?? string.Empty;
+                return Path.Combine(
+                    directory,
+                    Path.GetFileName(directory),
+                    Path.GetFileName(file.Target)
+                );
+            })
+            .Where(old => File.Exists(Path.Combine(projectPath, old)))
+            .ToList();
+
+    /// <summary>
+    /// Moves files into a new folder under <c>.vibe/backups</c>, keeping their paths, and removes
+    /// the folders that leaves empty. The build does not read folders whose name starts with a dot.
+    /// </summary>
+    /// <returns>The backup folder, relative to the project.</returns>
+    private static string MoveToBackup(string projectPath, IEnumerable<string> files)
+    {
+        var backup = Path.Combine(
+            ".vibe",
+            "backups",
+            $"infrastructure_{DateTime.Now:yyyyMMdd_HHmmss_fff}"
+        );
+        foreach (var file in files)
+        {
+            var source = Path.Combine(projectPath, file);
+            var target = Path.Combine(projectPath, backup, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Move(source, target);
+
+            var directory = Path.GetDirectoryName(source)!;
+            if (!Directory.EnumerateFileSystemEntries(directory).Any())
+            {
+                Directory.Delete(directory);
+            }
+        }
+
+        return backup;
+    }
+
+    /// <summary>
+    /// Copies the planned files, and moves the ones they supersede out of the build.
+    /// </summary>
+    /// <returns>
+    /// The folder the superseded files were moved to, relative to the project, or null when
+    /// there were none.
+    /// </returns>
+    public static async Task<string?> CopyAsync(
+        string projectPath,
+        IReadOnlyList<PlannedFile> files
+    )
     {
         foreach (var file in files)
         {
@@ -195,6 +263,9 @@ public static class InfrastructureInstaller
 
             await File.WriteAllTextAsync(target, await File.ReadAllTextAsync(file.Source));
         }
+
+        var superseded = SupersededFiles(projectPath, files);
+        return superseded.Count > 0 ? MoveToBackup(projectPath, superseded) : null;
     }
 
     public static string FindTemplatePath()

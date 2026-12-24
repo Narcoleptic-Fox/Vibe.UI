@@ -5,6 +5,8 @@
 
 const initializedGridNavigationGuards = new WeakSet();
 const initializedExpandedKeyGuards = new WeakSet();
+const initializedOptionKeyGuards = new WeakSet();
+const listScrollStates = new WeakMap();
 
 /**
  * Gets the bounding client rect for an element by ID
@@ -160,6 +162,34 @@ export function initializeExpandedKeyGuard(element) {
 }
 
 /**
+ * Keeps Enter in a combobox from also submitting the form around it when the key is the
+ * control's own. The key still reaches the component.
+ * @param {HTMLElement} input - The combobox's text box
+ * @param {boolean} ownsEnter - True when Enter always acts on the control, false when it does so
+ * only while an option is highlighted in the open list
+ */
+export function initializeOptionKeyGuard(input, ownsEnter) {
+  if (!input || initializedOptionKeyGuards.has(input)) {
+    return;
+  }
+
+  input.addEventListener("keydown", (event) => {
+    // During text composition Enter accepts the composed text, and submits nothing.
+    if (event.key !== "Enter" || event.isComposing) return;
+
+    const picksAnOption =
+      input.getAttribute("aria-expanded") === "true" &&
+      Boolean(input.getAttribute("aria-activedescendant"));
+
+    if (ownsEnter || picksAnOption) {
+      event.preventDefault();
+    }
+  });
+
+  initializedOptionKeyGuards.add(input);
+}
+
+/**
  * Scrolls an element into view
  * @param {string} elementId - The element ID
  * @param {object} options - ScrollIntoView options
@@ -170,6 +200,133 @@ export function scrollIntoView(
 ) {
   const element = document.getElementById(elementId);
   if (element) element.scrollIntoView(options);
+}
+
+/**
+ * Scrolls a listbox so that the option named by a combobox's aria-activedescendant is visible.
+ *
+ * A virtualized list may not have drawn that option yet, and may drop it again while it corrects
+ * its idea of how tall the options are. So the list is watched until the option has stayed put:
+ * each time it is missing the list moves closer to where it belongs, and each time it arrives
+ * aria-activedescendant is set again, because an id that matched nothing when it was set may
+ * never be announced.
+ * @param {HTMLElement} input - The combobox that holds focus
+ * @param {string} listId - The ID of the scrolling listbox
+ * @param {string} optionId - The ID of the option to show
+ * @param {number} index - The option's position in the whole list, from 0
+ * @param {number} count - How many options the list holds, drawn or not
+ */
+export function revealListOption(input, listId, optionId, index, count) {
+  const list = document.getElementById(listId);
+  if (!input || !list) return;
+
+  const state = getListScrollState(list);
+  state.stopReveal?.();
+  state.ignoreHover = true;
+
+  const showIfDrawn = () => {
+    const option = document.getElementById(optionId);
+    option?.scrollIntoView({ behavior: "auto", block: "nearest" });
+    return option !== null;
+  };
+
+  let missing = !showIfDrawn();
+  let movesLeft = 20;
+  let settled = 0;
+
+  const observer = new MutationObserver(() => {
+    // The highlight has moved on, or the list was filtered, so this option is not wanted.
+    if (input.getAttribute("aria-activedescendant") !== optionId) {
+      stop();
+    } else if (showIfDrawn()) {
+      if (missing) {
+        missing = false;
+        input.removeAttribute("aria-activedescendant");
+        input.setAttribute("aria-activedescendant", optionId);
+      }
+      settle();
+    } else {
+      missing = true;
+      clearTimeout(settled);
+      if (movesLeft-- > 0) scrollTowardOption(list, index, count);
+      else stop();
+    }
+  });
+  const settle = () => {
+    clearTimeout(settled);
+    settled = setTimeout(stop, 300);
+  };
+  const stop = () => {
+    clearTimeout(settled);
+    observer.disconnect();
+    takeoverEvents.forEach((name) => list.removeEventListener(name, stop));
+    state.stopReveal = null;
+  };
+
+  // Someone scrolling the list themselves must not be pulled back.
+  const takeoverEvents = ["wheel", "pointerdown", "touchstart"];
+  takeoverEvents.forEach((name) =>
+    list.addEventListener(name, stop, { passive: true }),
+  );
+  observer.observe(list, { subtree: true, childList: true });
+  state.stopReveal = stop;
+
+  if (missing) scrollTowardOption(list, index, count);
+  else settle();
+}
+
+/**
+ * Scrolls a virtualized list to about where an option it has not drawn will be, measured from the
+ * nearest option it has drawn.
+ */
+function scrollTowardOption(list, index, count) {
+  const drawn = list.querySelectorAll("[aria-posinset]");
+  if (drawn.length === 0) {
+    list.scrollTop = (list.scrollHeight / count) * index;
+    return;
+  }
+
+  const position = (option) => Number(option.getAttribute("aria-posinset")) - 1;
+  const first = drawn[0];
+  const last = drawn[drawn.length - 1];
+  const top = first.getBoundingClientRect().top;
+  const rowHeight =
+    (last.getBoundingClientRect().bottom - top) / drawn.length;
+  const nearest = index < position(first) ? first : last;
+  list.scrollTop +=
+    nearest.getBoundingClientRect().top -
+    list.getBoundingClientRect().top +
+    (index - position(nearest)) * rowHeight;
+}
+
+/**
+ * Scrolling a list under a pointer that is not moving makes the browser report that the pointer
+ * is over a new option, which would take the highlight away from the keyboard. Those events are
+ * stopped here until the pointer really moves.
+ */
+function getListScrollState(list) {
+  let state = listScrollStates.get(list);
+  if (state) return state;
+
+  state = { stopReveal: null, ignoreHover: false, x: null, y: null };
+  listScrollStates.set(list, state);
+
+  const onPointer = (event) => {
+    const moved =
+      state.x !== null &&
+      (event.screenX !== state.x || event.screenY !== state.y);
+    state.x = event.screenX;
+    state.y = event.screenY;
+
+    if (moved) state.ignoreHover = false;
+    if (state.ignoreHover && event.type === "mouseover") {
+      event.stopPropagation();
+    }
+  };
+
+  list.addEventListener("mousemove", onPointer, true);
+  list.addEventListener("mouseover", onPointer, true);
+  return state;
 }
 
 /**
@@ -203,7 +360,9 @@ window.VibeDom = {
   getParentBoundingRect,
   focusElement,
   initializeGridNavigationGuard,
+  initializeOptionKeyGuard,
   scrollIntoView,
+  revealListOption,
   getScrollPosition,
   setScrollPosition,
 };

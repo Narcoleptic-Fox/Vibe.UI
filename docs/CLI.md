@@ -23,7 +23,7 @@ The executable command is `vibe`.
 | `vibe theme apply <file>` | Write a theme file into `vibe-base.css`, with validation and a contrast report | `--path`                                                                     |
 | `vibe add [component]`    | Install a component and its declared dependencies          | `--path`, `--yes`, `--overwrite`, `--name`, `--output`                                     |
 | `vibe list`               | List registered components by category                     | none                                                                                       |
-| `vibe update [component]` | Refresh one component or all installed components          | `--path`, `--yes`                                                                          |
+| `vibe update [component]` | Refresh one component or all installed components, keeping the ones you edited | `--path`, `--yes`, `--force`, `--diff`                                                     |
 | `vibe css [path]`         | Scan or generate utility CSS                               | `--output`, `--with-base`, `--prefix`, `--watch`, `--verbose`, `--scan-only`, `--patterns`, `--fail-on-unknown`, `--ignore` |
 
 Use `vibe <command> --help` for the executable's current option descriptions.
@@ -98,9 +98,57 @@ Intentional component or theme hooks that use the `vibe-` prefix can be listed
 explicitly with `--ignore "vibe-theme-hook,vibe-app-shell"`. Strict generation
 returns a non-zero exit code before modifying the existing output file.
 
+## Theme files
+
+A theme file holds a team's own colors. It is one JSON file, kept in the team's
+repository and applied with either command:
+
+```bash
+vibe init --theme brand.json         # a new project
+vibe theme apply brand.json          # an initialised project
+```
+
+The format is that of the built-in themes in [`themes/`](../themes): a `name`,
+then `light` and `dark`, each mapping a token (the part after `--vibe-`) to an
+`hsl(H S% L%)` value:
+
+```json
+{
+  "name": "brand",
+  "light": { "background": "hsl(0 0% 100%)", "foreground": "hsl(220 20% 12%)" },
+  "dark": { "background": "hsl(220 20% 8%)", "foreground": "hsl(0 0% 96%)" }
+}
+```
+
+That example is shortened and would be refused: a file must define every token
+the built-in themes define, in both modes. Start from a copy of
+[`tide.json`](../themes/tide.json), change its `name` and remove
+`"default": true`.
+
+**What is written.** Only the lines between the `vibe:colors` markers in
+`wwwroot/css/vibe-base.css` change. Applying the same file twice gives the same
+stylesheet. `vibe update --infrastructure` leaves the stylesheet alone.
+
+**What is refused.** `vibe theme apply` writes nothing, and names the problem,
+when:
+
+- the file is missing, is not valid JSON, or has no `name`, `light` or `dark`;
+- a token is missing, appears twice, or is not lowercase letters, digits and
+  hyphens;
+- a value is not an `hsl(H S% L%)` color; or
+- the stylesheet is missing, has no markers, or still ends with a color block
+  that an older `vibe init` appended.
+
+**Contrast.** Token pairs under WCAG 2 AA (4.5:1 for text, 3:1 for control
+boundaries and the focus ring) are printed with their ratio. This is a warning;
+the theme is applied anyway.
+
+A `ThemeProvider` in the app writes its configured base color over the
+stylesheet, so leave it out when the colors come from a theme file.
+
 ## Component registry and templates
 
-`ComponentService.InitializeComponents()` is the registry for the 111 source
+`ComponentService.InitializeComponents()` is the registry for the source
 components. Each entry records:
 
 - the command name and Razor component name;
@@ -127,16 +175,43 @@ matching JavaScript files into the application's `wwwroot/js` directory.
 `--with-charts` copies the Vibe.UI chart interop module. The application must
 still load Chart.js itself; see [Charts](CHARTS.md).
 
+## Package references
+
+Some components need a package that is not Vibe.UI's own: `VibeGrid` and
+`VibeColumn` need `Microsoft.AspNetCore.Components.QuickGrid`. `vibe add` and
+`vibe update` add a missing reference to the project file, at the version Vibe.UI
+is built with. Under central package management the version goes into
+`Directory.Packages.props`. A reference or version the project already has is
+left alone. If the reference cannot be added, the command stops before it copies
+any component.
+
 ## Overwrite safety
 
-The CLI stores SHA-256 hashes in `.vibe/checksums.json`. When `--overwrite` or
-`vibe update` replaces a tracked file:
+The CLI records a SHA-256 hash of every component file it writes in
+`.vibe/checksums.json`, and compares the file with it to tell whether you edited
+it. Commit that file. Different line endings do not count as an edit.
 
-- unchanged generated files are replaced directly;
-- modified tracked files are copied to `.vibe/backups/` first; and
-- the new installed hash is recorded after the write.
+`vibe update` replaces components you have not edited. It skips one you have:
 
-No overwrite occurs by default when the destination already exists.
+- An edit to the markup or the stylesheet keeps both, since two versions of them
+  do not belong together. Neither packages nor components that only the new
+  version needs are added for it.
+- It shows how your file differs from this CLI's version, up to 40 lines a file.
+  `--diff` shows all of them. If this CLI has nothing newer than what you edited,
+  it says so in one line.
+- `vibe update <component> --force` replaces it. Your version is copied to
+  `.vibe/backups/` first. `vibe update --force` does this for every component.
+- A file that has no recorded hash and differs from this CLI's version is treated
+  as edited, because the CLI cannot tell.
+
+`--yes` answers the confirmation question; it does not replace edited files.
+
+The CLI does not merge your changes into a new version. A component that is
+updated can also need something new from one that was skipped, so build after an
+update that skipped any.
+
+`vibe add` leaves files that already exist alone. With `--overwrite` it replaces
+them, and copies edited ones to `.vibe/backups/` first.
 
 ## Architecture map
 
@@ -149,7 +224,7 @@ No overwrite occurs by default when the destination already exists.
 | Setup guidance                 | `src/Vibe.UI.CLI/Services/ProjectSetupGuidance.cs` |
 | Razor imports                  | `src/Vibe.UI.CLI/Services/RazorImportsService.cs`  |
 | Configuration                  | `src/Vibe.UI.CLI/Services/ConfigService.cs`        |
-| Change detection and backups   | `src/Vibe.UI.CLI/Services/FileChangeDetector.cs`   |
+| Change detection and backups   | `src/Vibe.UI.CLI/Services/FileChangeDetector.cs`, `ComponentEditCheck.cs` |
 | Packaged template definition   | `src/Vibe.UI.CLI/Vibe.UI.CLI.csproj`               |
 
 ## Development validation

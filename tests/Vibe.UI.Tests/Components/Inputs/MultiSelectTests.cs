@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components.Web.Virtualization;
+
 namespace Vibe.UI.Tests.Components.Inputs;
 
 public class MultiSelectTests : TestBase
@@ -319,21 +321,141 @@ public class MultiSelectTests : TestBase
         checkboxes[0].InnerHtml.ShouldContain("svg"); // First option has checkmark
     }
 
-    [Fact]
-    public void MultiSelect_LargeList_RendersAllItems()
-    {
-        // Arrange - Create 100 items
-        var items = Enumerable.Range(1, 100).Select(i => $"Option {i}").ToList();
+    private const string DomModule = "./_content/Vibe.UI/js/vibe-dom.js";
 
+    private static List<string> ManyOptions(int count) =>
+        Enumerable.Range(1, count).Select(i => $"Option {i}").ToList();
+
+    // bUnit has no layout: its Virtualize draws the first options and never scrolls. What a browser
+    // draws, and that a far option arrives when it is moved to, is covered by MultiSelectDocsTests.
+    [Theory]
+    [InlineData(50, false)]
+    [InlineData(51, true)]
+    [InlineData(300, true)]
+    public void MultiSelect_VirtualizesOnlyLongLists(int count, bool virtualized)
+    {
         // Act
         var cut = Render<MultiSelect<string>>(parameters => parameters
-            .Add(p => p.Items, items));
-
+            .Add(p => p.Items, ManyOptions(count)));
         cut.Find(".multiselect-container").Click();
 
         // Assert
-        var options = cut.FindAll(".multiselect-option");
-        options.Count.ShouldBe(100);
+        cut.HasComponent<Virtualize<(string Item, int Index)>>().ShouldBe(virtualized);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(300)]
+    public void MultiSelect_Options_StateTheirPositionInTheWholeList(int count)
+    {
+        // Act
+        var cut = Render<MultiSelect<string>>(parameters => parameters
+            .Add(p => p.Items, ManyOptions(count)));
+        cut.Find(".multiselect-container").Click();
+
+        // Assert
+        var third = cut.FindAll("[role='option']")[2];
+        third.TextContent.Trim().ShouldBe("Option 3");
+        third.GetAttribute("aria-posinset").ShouldBe("3");
+        third.GetAttribute("aria-setsize").ShouldBe(count.ToString());
+    }
+
+    [Fact]
+    public void MultiSelect_ArrowKeys_ScrollTheListToTheHighlightedOption()
+    {
+        // Arrange
+        var module = JSInterop.SetupModule(DomModule);
+        module.Mode = JSRuntimeMode.Loose;
+        var cut = Render<MultiSelect<string>>(parameters => parameters
+            .Add(p => p.Items, ManyOptions(300)));
+        cut.Find(".multiselect-container").Click();
+
+        // Act - Up from no highlight goes to the last option, which a browser has not drawn yet
+        cut.Find(".multiselect-input").KeyDown("ArrowUp");
+
+        // Assert
+        var active = cut.Find(".multiselect-input").GetAttribute("aria-activedescendant");
+        active.ShouldNotBeNull().ShouldEndWith("-option-299");
+        var reveal = module.VerifyInvoke("revealListOption");
+        reveal.Arguments[1].ShouldBe(cut.Find("[role='listbox']").Id);
+        reveal.Arguments[2].ShouldBe(active);
+        reveal.Arguments[3].ShouldBe(299);
+        reveal.Arguments[4].ShouldBe(300);
+
+        // Act - Down from the last option wraps to the first
+        cut.Find(".multiselect-input").KeyDown("ArrowDown");
+
+        // Assert
+        cut.Find(".multiselect-option.highlighted").TextContent.Trim().ShouldBe("Option 1");
+        module.VerifyInvoke("revealListOption", 2)[1].Arguments[3].ShouldBe(0);
+    }
+
+    [Fact]
+    public void MultiSelect_Hover_HighlightsWithoutScrolling()
+    {
+        // Arrange
+        var module = JSInterop.SetupModule(DomModule);
+        module.Mode = JSRuntimeMode.Loose;
+        var cut = Render<MultiSelect<string>>(parameters => parameters
+            .Add(p => p.Items, ManyOptions(300)));
+        cut.Find(".multiselect-container").Click();
+
+        // Act
+        cut.FindAll(".multiselect-option")[4].MouseOver();
+
+        // Assert
+        cut.Find(".multiselect-option.highlighted").TextContent.Trim().ShouldBe("Option 5");
+        module.VerifyNotInvoke("revealListOption");
+    }
+
+    [Fact]
+    public void MultiSelect_Reopening_ScrollsBackToTheHighlightedOption()
+    {
+        // Arrange
+        var module = JSInterop.SetupModule(DomModule);
+        module.Mode = JSRuntimeMode.Loose;
+        var cut = Render<MultiSelect<string>>(parameters => parameters
+            .Add(p => p.Items, ManyOptions(300)));
+        cut.Find(".multiselect-container").Click();
+        cut.Find(".multiselect-input").KeyDown("ArrowUp");
+
+        // Act - Escape closes the list and the arrow key only opens it again
+        cut.Find(".multiselect-input").KeyDown("Escape");
+        cut.Find(".multiselect-input").KeyDown("ArrowDown");
+
+        // Assert
+        module.VerifyInvoke("revealListOption", 2)[1].Arguments[3].ShouldBe(299);
+    }
+
+    [Fact]
+    public void MultiSelect_Searching_DropsTheHighlightAndReturnsToTheTop()
+    {
+        // Arrange - the highlight is on a position that also exists among the matches
+        List<string>? reported = null;
+        var module = JSInterop.SetupModule(DomModule);
+        module.Mode = JSRuntimeMode.Loose;
+        var cut = Render<MultiSelect<string>>(parameters => parameters
+            .Add(p => p.Items, ManyOptions(300))
+            .Add(p => p.SelectedItemsChanged, items => reported = items));
+        cut.Find(".multiselect-container").Click();
+        cut.Find(".multiselect-input").KeyDown("ArrowDown");
+
+        // Act
+        cut.Find(".multiselect-input").Input("25");
+        cut.Find(".multiselect-input").KeyDown("Enter");
+
+        // Assert - Enter does not pick an option the user never moved to
+        reported.ShouldBeNull();
+        cut.FindAll(".multiselect-option.highlighted").ShouldBeEmpty();
+        cut.Find(".multiselect-input").HasAttribute("aria-activedescendant").ShouldBeFalse();
+        module.VerifyInvoke("setScrollPosition");
+
+        // Act
+        cut.Find(".multiselect-input").KeyDown("ArrowDown");
+        cut.Find(".multiselect-input").KeyDown("Enter");
+
+        // Assert
+        reported.ShouldBe(new List<string> { "Option 25" });
     }
 
     [Fact]

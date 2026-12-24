@@ -120,6 +120,92 @@
 }
 
 /* ----------------------------------------
+   NO ROWS: LOADING, EMPTY AND FAILED
+   QuickGrid pads a page with blank rows up to the page size. While the first page loads they
+   are the skeleton, and hold the height the rows will take. When there is nothing to wait for
+   they would be a hole above the message, so they go.
+   ---------------------------------------- */
+
+/* The skeleton is not stale rows, so it is not dimmed as they are. */
+.vibe-grid ::deep .quickgrid[theme="vibe"].vibe-grid-skeleton.loading > tbody {
+  opacity: 1;
+}
+
+.vibe-grid
+  ::deep
+  .quickgrid[theme="vibe"].vibe-grid-skeleton
+  > tbody
+  > tr:not([aria-rowindex])
+  > td {
+  border-bottom-color: var(--vibe-border);
+}
+
+.vibe-grid
+  ::deep
+  .quickgrid[theme="vibe"].vibe-grid-skeleton
+  > tbody
+  > tr:not([aria-rowindex])
+  > td::before {
+  content: "";
+  display: block;
+  height: 1rem;
+  border-radius: var(--vibe-radius-sm);
+  background: var(--vibe-muted);
+  animation: vibe-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vibe-grid
+    ::deep
+    .quickgrid[theme="vibe"].vibe-grid-skeleton
+    > tbody
+    > tr:not([aria-rowindex])
+    > td::before {
+    animation: none;
+  }
+}
+
+.vibe-grid
+  ::deep
+  .quickgrid[theme="vibe"].vibe-grid-no-rows
+  > tbody
+  > tr:not([aria-rowindex]) {
+  display: none;
+}
+
+.vibe-grid-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 6rem;
+  padding: 1rem 0.75rem;
+  border-bottom: 1px solid var(--vibe-border);
+  color: var(--vibe-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+/* As the rows are while a newer answer is awaited. */
+.vibe-grid-message-stale {
+  opacity: 0.5;
+  transition: opacity 100ms linear 25ms;
+}
+
+/* For a screen reader only. */
+.vibe-grid-loading-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ----------------------------------------
    SORTABLE TITLES
    ---------------------------------------- */
 

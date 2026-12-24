@@ -18,6 +18,16 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
         [DefaultValue(false)]
         public bool SkipPrompts { get; init; }
 
+        [Description("Replace components you have edited too. Your version is copied to .vibe/backups first")]
+        [CommandOption("-f|--force")]
+        [DefaultValue(false)]
+        public bool Force { get; init; }
+
+        [Description("Show every line that differs in a component skipped because you edited it")]
+        [CommandOption("--diff")]
+        [DefaultValue(false)]
+        public bool WholeDiff { get; init; }
+
         [Description("Project directory path")]
         [CommandOption("-p|--path")]
         [DefaultValue(".")]
@@ -94,6 +104,18 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
         {
             // Update specific component
             AnsiConsole.MarkupLine($"[blue]Updating {settings.Component}...[/]");
+            if (!settings.Force
+                && await FindEditsAsync(componentService, projectPath, config, settings.Component) is { } edits)
+            {
+                SkippedComponentReport.Write([edits], settings.WholeDiff);
+                return 0;
+            }
+
+            if (!TryPlanPackages(componentService, [settings.Component], projectPath, out var packages))
+            {
+                return 1;
+            }
+
             await componentService.InstallComponentAsync(
                 projectPath,
                 config.ComponentsDirectory,
@@ -105,6 +127,7 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
                 config.ComponentsDirectory,
                 settings.Component);
             await RazorImportsService.EnsureVibeImportsAsync(projectPath, includeComponents: true);
+            await ComponentPackageInstaller.ApplyAsync(packages);
 
             AnsiConsole.MarkupLine($"[green]✓[/] {settings.Component} updated successfully!");
         }
@@ -119,9 +142,31 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
                 }
             }
 
-            var installedComponents = componentService.GetInstalledComponents(
-                projectPath,
-                config.ComponentsDirectory);
+            // The app's own components can sit in the same directory. The registry has no source
+            // for those, so there is nothing to update them from.
+            var installedComponents = componentService
+                .GetInstalledComponents(projectPath, config.ComponentsDirectory)
+                .Where(name => componentService.GetComponent(name) is not null)
+                .ToList();
+
+            var skipped = new List<SkippedComponent>();
+            if (!settings.Force)
+            {
+                foreach (var component in installedComponents)
+                {
+                    if (await FindEditsAsync(componentService, projectPath, config, component) is { } edits)
+                    {
+                        skipped.Add(edits);
+                    }
+                }
+
+                installedComponents.RemoveAll(name => skipped.Any(edits => edits.Name == name));
+            }
+
+            if (!TryPlanPackages(componentService, installedComponents, projectPath, out var packages))
+            {
+                return 1;
+            }
 
             await AnsiConsole.Progress()
                 .StartAsync(async ctx =>
@@ -149,7 +194,14 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
                 await RazorImportsService.EnsureVibeImportsAsync(projectPath, includeComponents: true);
             }
 
-            AnsiConsole.MarkupLine($"\n[green]✓[/] All components updated successfully!");
+            await ComponentPackageInstaller.ApplyAsync(packages);
+
+            SkippedComponentReport.Write(skipped, settings.WholeDiff);
+            AnsiConsole.MarkupLine(
+                skipped.Count == 0
+                    ? "\n[green]✓[/] All components updated successfully!"
+                    : $"\n[green]✓[/] {installedComponents.Count} updated, {skipped.Count} skipped: {Markup.Escape(string.Join(", ", skipped.Select(edits => edits.Name)))}"
+            );
         }
 
         return 0;
@@ -186,7 +238,7 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
             return 0;
         }
 
-        await InfrastructureInstaller.CopyAsync(projectPath, toWrite);
+        var backup = await InfrastructureInstaller.CopyAsync(projectPath, toWrite);
         if (adapterChanges is not null)
         {
             await FluentValidationAdapterInstaller.ApplyProjectChangesAsync(adapterChanges);
@@ -198,12 +250,69 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
         AnsiConsole.MarkupLine(
             $"[green]✓[/] Infrastructure refreshed from CLI {InfrastructureStamp.CurrentVersion}: {toWrite.Count} files."
         );
+        InfrastructureUpdatePrompt.WriteBackupNote(backup);
         if (adapterChanges is not null)
         {
             InitCommand.WriteFluentValidationSummary(adapterChanges);
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// The component and its edited files, or null when nothing would be lost by updating it.
+    /// Its markup and its stylesheet belong together, so an edit to either keeps both.
+    /// </summary>
+    private static async Task<SkippedComponent?> FindEditsAsync(
+        ComponentService componentService,
+        string projectPath,
+        Models.VibeConfig config,
+        string componentName)
+    {
+        if (componentService.GetComponent(componentName) is not { } component)
+        {
+            return null;
+        }
+
+        var files = await componentService.RenderComponentAsync(
+            projectPath,
+            config.ComponentsDirectory,
+            component.Name);
+        var edits = await ComponentEditCheck.FindAsync(projectPath, files);
+        return edits.Edited.Count > 0 ? new SkippedComponent(component.Name, edits) : null;
+    }
+
+    /// <summary>
+    /// A newer version of a component, or of something it brings with it, can need a package the
+    /// project does not reference yet. Worked out before anything is overwritten, so a project
+    /// that cannot be given the reference keeps the components it has.
+    /// </summary>
+    private static bool TryPlanPackages(
+        ComponentService componentService,
+        IReadOnlyCollection<string> componentNames,
+        string projectPath,
+        out IReadOnlyList<PackageReferencePlan> packages)
+    {
+        // Names the registry does not know are the user's own, and have no known requirements.
+        var updated = componentNames
+            .Where(name => componentService.GetComponent(name) is not null)
+            .ToList();
+        var required = updated
+            .SelectMany(componentService.GetRequiredComponents)
+            .Select(dependency => dependency.Name);
+
+        try
+        {
+            packages = ComponentPackageInstaller.Plan(componentService, updated.Concat(required), projectPath);
+            return true;
+        }
+        catch (InvalidOperationException error)
+        {
+            AnsiConsole.MarkupLine($"[red]Error:[/] {Markup.Escape(error.Message)}");
+            AnsiConsole.MarkupLine("[grey]Nothing was updated.[/]");
+            packages = [];
+            return false;
+        }
     }
 
     /// <summary>

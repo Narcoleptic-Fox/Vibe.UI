@@ -87,6 +87,87 @@ public class ComboboxDocsTests : E2ETestBase
         await ShouldShowAsync("combobox-city-value", "Value: null");
     }
 
+    [Fact]
+    public async Task FreeTextIsTheValueWhenTabLeavesTheBox()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/combobox");
+        var city = Page.Locator("#combobox-city");
+
+        await city.ClickAsync();
+        await city.PressSequentiallyAsync("Lis");
+        await city.PressAsync("Tab");
+
+        await ShouldShowAsync("combobox-city-value", "Value: Lis");
+        await Assertions.Expect(Page.Locator("#combobox-city-listbox")).ToHaveCountAsync(0);
+
+        var pageSize = Page.Locator("#combobox-page-size");
+        await pageSize.FillAsync("abc");
+        await pageSize.PressAsync("Tab");
+        await Assertions.Expect(pageSize).ToHaveValueAsync("25");
+    }
+
+    [Fact]
+    public async Task ASuggestionCanStillBePickedWithTheMouseAndTheListOpenedAgain()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/combobox");
+        var city = Page.Locator("#combobox-city");
+        await city.ClickAsync();
+        await city.PressSequentiallyAsync("Lis");
+
+        await Page.Locator("#combobox-city-listbox")
+            .GetByRole(AriaRole.Option, new() { Name = "Lisbon", Exact = true })
+            .ClickAsync();
+
+        await ShouldShowAsync("combobox-city-value", "Value: Lisbon");
+        await Assertions.Expect(city).ToBeFocusedAsync();
+        await city.ClickAsync();
+        await Assertions.Expect(Page.Locator("#combobox-city-listbox")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task OneClickOnSubmitSavesTheTextStillInTheBox()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/combobox");
+        var owner = Page.Locator("#combobox-item-owner");
+        await owner.ClickAsync();
+        await owner.PressSequentiallyAsync("Dana");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Save item" }).ClickAsync();
+
+        await ShouldShowAsync("combobox-item-saved", "Saved owner: Dana");
+    }
+
+    [Fact]
+    public async Task EnterInAFormSavesTheTextAndNotTheSuggestionItStarts()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/combobox");
+        var owner = Page.Locator("#combobox-item-owner");
+        await owner.ClickAsync();
+        await owner.PressSequentiallyAsync("Ann");
+        await owner.PressAsync("Enter");
+
+        await ShouldShowAsync("combobox-item-saved", "Saved owner: Ann");
+    }
+
+    [Fact]
+    public async Task EnterThatPicksASuggestionDoesNotSubmitTheForm()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/combobox");
+        var saved = (await Page.Locator("#combobox-item-saved").InnerTextAsync()).Trim();
+        var owner = Page.Locator("#combobox-item-owner");
+        await owner.ClickAsync();
+        await owner.PressAsync("ArrowDown");
+        var highlighted = Page.Locator("#combobox-item-owner-listbox .combobox-option.highlighted");
+        var name = (await highlighted.InnerTextAsync()).Trim();
+        await owner.PressAsync("Enter");
+
+        await Assertions.Expect(owner).ToHaveValueAsync(name);
+        await ShouldShowAsync("combobox-item-saved", saved);
+
+        // With the list closed, Enter is the form's again.
+        await owner.PressAsync("Enter");
+        await ShouldShowAsync("combobox-item-saved", $"Saved owner: {name}");
+    }
+
     private async Task PickAsync(string comboboxId, string optionLabel)
     {
         await Page.Locator($"#{comboboxId}").ClickAsync();
