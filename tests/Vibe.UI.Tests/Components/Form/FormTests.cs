@@ -153,6 +153,7 @@ public class FormTests : TestBase
         // Act
         var cut = Render<Vibe.UI.Components.Form<TestModel>>(parameters => parameters
             .Add(p => p.Model, model)
+            .Add(p => p.ShowValidationSummary, true)
             .AddChildContent("<button type='submit'>Submit</button>"));
 
         var form = cut.Find("form");
@@ -235,6 +236,7 @@ public class FormTests : TestBase
 
         var cut = Render<Vibe.UI.Components.Form<TestModel>>(parameters => parameters
             .Add(p => p.Model, model)
+            .Add(p => p.ShowValidationSummary, true)
             .AddChildContent("<button type='submit'>Submit</button>"));
 
         // Act
@@ -259,6 +261,7 @@ public class FormTests : TestBase
 
         var cut = Render<Vibe.UI.Components.Form<TestModel>>(parameters => parameters
             .Add(p => p.Model, model)
+            .Add(p => p.ShowValidationSummary, true)
             .AddChildContent("<button type='submit'>Submit</button>"));
 
         // Act
@@ -315,6 +318,7 @@ public class FormTests : TestBase
 
         var cut = Render<Vibe.UI.Components.Form<ExtendedTestModel>>(parameters => parameters
             .Add(p => p.Model, model)
+            .Add(p => p.ShowValidationSummary, true)
             .AddChildContent("<button type='submit'>Submit</button>"));
 
         // Act
@@ -339,6 +343,7 @@ public class FormTests : TestBase
 
         var cut = Render<Vibe.UI.Components.Form<ExtendedTestModel>>(parameters => parameters
             .Add(p => p.Model, model)
+            .Add(p => p.ShowValidationSummary, true)
             .AddChildContent("<button type='submit'>Submit</button>"));
 
         // Act
@@ -363,6 +368,7 @@ public class FormTests : TestBase
 
         var cut = Render<Vibe.UI.Components.Form<ExtendedTestModel>>(parameters => parameters
             .Add(p => p.Model, model)
+            .Add(p => p.ShowValidationSummary, true)
             .AddChildContent("<button type='submit'>Submit</button>"));
 
         // Act
@@ -387,6 +393,7 @@ public class FormTests : TestBase
 
         var cut = Render<Vibe.UI.Components.Form<ExtendedTestModel>>(parameters => parameters
             .Add(p => p.Model, model)
+            .Add(p => p.ShowValidationSummary, true)
             .AddChildContent("<button type='submit'>Submit</button>"));
 
         // Act
@@ -463,6 +470,7 @@ public class FormTests : TestBase
 
         var cut = Render<Vibe.UI.Components.Form<TestModel>>(parameters => parameters
             .Add(p => p.Model, model)
+            .Add(p => p.ShowValidationSummary, true)
             .AddChildContent("<button type='submit'>Submit</button>"));
 
         // Act - Update model
@@ -658,6 +666,7 @@ public class FormTests : TestBase
 
         var cut = Render<Vibe.UI.Components.Form<TestModel>>(parameters => parameters
             .Add(p => p.Model, model)
+            .Add(p => p.ShowValidationSummary, true)
             .AddChildContent("<button type='submit'>Submit</button>"));
 
         // Act
@@ -681,6 +690,7 @@ public class FormTests : TestBase
 
         var cut = Render<Vibe.UI.Components.Form<TestModel>>(parameters => parameters
             .Add(p => p.Model, model)
+            .Add(p => p.ShowValidationSummary, true)
             .AddChildContent("<button type='submit'>Submit</button>"));
 
         // Act
@@ -692,4 +702,40 @@ public class FormTests : TestBase
     }
 
     #endregion
+
+    [Fact]
+    public void Form_ShowsNoSummaryUnlessAsked()
+    {
+        // A field shows its own message. The list at the top would say each one twice, and
+        // every form in this repository had switched it off.
+        var cut = Render<Vibe.UI.Components.Form<TestModel>>(parameters => parameters
+            .Add(p => p.Model, new TestModel())
+            .AddChildContent("<button type='submit'>Submit</button>"));
+
+        cut.Find("form").Submit();
+
+        cut.FindAll(".validation-summary").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Form_TurnsOffTheBrowsersOwnChecksUnlessAsked()
+    {
+        // A required field carries the required attribute. With the browser's checks on, an
+        // empty submit is stopped by the browser's bubble and the validator's messages never show.
+        var byDefault = Render<Vibe.UI.Components.Form<TestModel>>(parameters => parameters
+            .Add(p => p.Model, new TestModel()));
+        byDefault.Find("form").HasAttribute("novalidate").ShouldBeTrue();
+
+        var asked = Render<Vibe.UI.Components.Form<TestModel>>(parameters => parameters
+            .Add(p => p.Model, new TestModel())
+            .Add(p => p.NativeValidation, true));
+        asked.Find("form").HasAttribute("novalidate").ShouldBeFalse();
+
+        // Other attributes the page gave the form are kept either way.
+        var withMore = Render<Vibe.UI.Components.Form<TestModel>>(parameters => parameters
+            .Add(p => p.Model, new TestModel())
+            .AddUnmatched("data-testid", "signup"));
+        withMore.Find("form").GetAttribute("data-testid").ShouldBe("signup");
+        withMore.Find("form").HasAttribute("novalidate").ShouldBeTrue();
+    }
 }

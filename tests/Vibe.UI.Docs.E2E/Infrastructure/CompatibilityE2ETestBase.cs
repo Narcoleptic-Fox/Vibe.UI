@@ -220,7 +220,14 @@ public abstract class CompatibilityE2ETestBase : IAsyncLifetime
         await navigationContent.WaitForAsync(new() { State = WaitForSelectorState.Detached });
     }
 
-    protected void AssertNoBrowserErrors()
+    /// <param name="navigatedTo">
+    /// Paths of pages the test went to by a navigation done in place. A request for one of
+    /// them that was aborted is not a failure: the framework drops a navigation's fetch when
+    /// another navigation starts and asks again, and the test has already said what the page
+    /// must show once it settles. Anything else aborted, and any other kind of failure for
+    /// these pages, still counts.
+    /// </param>
+    protected void AssertNoBrowserErrors(params string[] navigatedTo)
     {
         var criticalErrors = _consoleErrors
             .Where(error => !IsIgnorableBrowserError(error))
@@ -228,6 +235,7 @@ public abstract class CompatibilityE2ETestBase : IAsyncLifetime
 
         var criticalFailures = _failedRequests
             .Where(failure => !IsIgnorableNetworkFailure(failure))
+            .Where(failure => !IsAbortedNavigation(failure, navigatedTo))
             .ToList();
 
         var criticalResponses = _errorResponses
@@ -306,6 +314,19 @@ public abstract class CompatibilityE2ETestBase : IAsyncLifetime
         var path = new Uri(url).AbsolutePath;
         return path.EndsWith(".bundle.scp.css", StringComparison.Ordinal)
             && path.IndexOf("/_content/", StringComparison.Ordinal) > 0;
+    }
+
+    // Recorded as "[GET] http://host/path - net::ERR_ABORTED". Chromium says ERR_ABORTED,
+    // Firefox NS_BINDING_ABORTED, WebKit "cancelled".
+    private static bool IsAbortedNavigation(string failure, string[] navigatedTo)
+    {
+        string[] aborted = ["ERR_ABORTED", "NS_BINDING_ABORTED", "cancelled"];
+        if (!aborted.Any(word => failure.Contains(word, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        return navigatedTo.Any(path => failure.Contains($"{path} - ", StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool IsIgnorableNetworkFailure(string failure)

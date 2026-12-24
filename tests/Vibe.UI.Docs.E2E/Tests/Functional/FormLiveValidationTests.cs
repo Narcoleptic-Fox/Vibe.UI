@@ -1,4 +1,5 @@
 using Microsoft.Playwright;
+using Shouldly;
 using Vibe.UI.Docs.E2E.Infrastructure;
 using Xunit;
 
@@ -21,10 +22,8 @@ public class FormLiveValidationTests : E2ETestBase
     [Fact]
     public async Task AMessageAppearsAndClearsAsTheFieldIsLeft()
     {
-        // No submit here: the fields carry the required attribute, so the browser's own check
-        // stops an empty form before Blazor sees it (checked: with noValidate set on the form,
-        // the same click shows both messages). Every message below comes from the form being
-        // told a field changed.
+        // No submit until the end: every message before it comes from the form being told a
+        // field changed.
         await NavigateAndWaitForBlazorAsync("/components/form");
 
         await Name.ClickAsync();
@@ -38,12 +37,20 @@ public class FormLiveValidationTests : E2ETestBase
 
         await Name.ClickAsync();
         await Name.PressSequentiallyAsync("Grace", new() { Delay = 60 });
-        // Enter commits the text as leaving the field does.
-        await Page.Keyboard.PressAsync("Enter");
+        await Page.Keyboard.PressAsync("Tab");
         await Assertions.Expect(Error("name")).ToHaveCountAsync(0);
 
         // A field that was never touched has not been judged.
         await Assertions.Expect(Error("team-size")).ToHaveCountAsync(0);
+
+        // Enter submits the form, and a submit judges every field. The fields carry the required
+        // attribute; the form is written novalidate, so it is the form's own message that
+        // shows and not the browser's bubble, which would have stopped the submit unseen.
+        await Name.ClickAsync();
+        await Page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(Error("team-size")).ToBeVisibleAsync();
+        await Assertions.Expect(Error("name")).ToHaveCountAsync(0);
+        (await Page.Locator("form").First.EvaluateAsync<bool>("form => form.noValidate")).ShouldBeTrue();
     }
 
     [Fact]

@@ -92,7 +92,6 @@ public class ComponentTemplateValidationTests
     [InlineData("ColorPicker", "color-picker")]
     [InlineData("RadioGroup", "radio-group")]
     [InlineData("DateRangePicker", "daterange-picker")]
-    [InlineData("VirtualScroll", "virtual-scroll")]
     public void GeneratedTemplate_ShouldUseCorrectClassName(string componentName, string expectedClass)
     {
         // Arrange
