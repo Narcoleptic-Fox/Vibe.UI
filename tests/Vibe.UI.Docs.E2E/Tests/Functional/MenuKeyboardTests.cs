@@ -123,12 +123,12 @@ public class MenuKeyboardTests : E2ETestBase
         await trigger.EvaluateAsync(
             """
             e => {
+                // Clicked from here: Playwright's click can scroll the button to the middle first,
+                // where the menu has room below.
                 e.scrollIntoView({ block: 'end', behavior: 'instant' });
-                // Off the very edge, where the click would first scroll it to the middle.
-                window.scrollBy({ top: 10, behavior: 'instant' });
+                e.click();
             }
             """);
-        await trigger.ClickAsync();
 
         var menu = Page.Locator(".dropdown-content").First;
         await ExpectActiveTextAsync("Open");
