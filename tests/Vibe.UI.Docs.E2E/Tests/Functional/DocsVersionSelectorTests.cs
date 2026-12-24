@@ -76,10 +76,16 @@ public class DocsVersionSelectorTests : E2ETestBase
         await Page.Locator("main a[href$='components/button']").First.ClickAsync();
         await Page.WaitForURLAsync("**/components/button");
 
-        await HeaderSelector.Locator("summary").ClickAsync();
-
-        var older = HeaderSelector.GetByRole(AriaRole.Link, new() { Name = "1.0.0" });
-        (await older.GetAttributeAsync("href")).ShouldBe("/1.0.0/?docs-path=components%2Fbutton");
+        // Read in the same step as the click: the links must be right as soon as the list opens.
+        var older = await HeaderSelector.EvaluateAsync<string>(
+            """
+            selector => {
+                selector.querySelector("summary").click();
+                return selector.querySelector("li:last-child a").getAttribute("href");
+            }
+            """
+        );
+        older.ShouldBe("/1.0.0/?docs-path=components%2Fbutton");
         (await HeaderSelector.Locator("[aria-current]").TextContentAsync()).ShouldBe("2.0.0 Latest");
     }
 

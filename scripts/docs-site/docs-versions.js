@@ -72,7 +72,8 @@
     const list = element("ul", "", ...links.map((link) => element("li", "", link)));
     const details = element("details", "docs-version", summary, list);
 
-    details.addEventListener("toggle", () => {
+    // Not on "toggle", which comes after the list is already open to a click.
+    summary.addEventListener("click", () => {
       // The reader may have moved to another page since the links were made.
       const page = pageWithin(own);
       links.forEach((link, i) => (link.href = addressOf(versions[i], page)));
