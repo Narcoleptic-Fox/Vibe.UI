@@ -148,7 +148,7 @@ stylesheet, so leave it out when the colors come from a theme file.
 
 ## Component registry and templates
 
-`ComponentService.InitializeComponents()` is the registry for the 111 source
+`ComponentService.InitializeComponents()` is the registry for the source
 components. Each entry records:
 
 - the command name and Razor component name;
