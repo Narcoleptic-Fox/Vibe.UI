@@ -49,7 +49,6 @@
     private PendingFocus _pendingFocus;
     private bool _restoreTriggerFocus;
     private IJSObjectReference? _keyboardModule;
-    private IJSObjectReference? _floatingModule;
 
     /// <summary>
     /// Gets or sets the trigger content.
@@ -126,7 +125,8 @@
 
         if (firstRender)
         {
-            await WatchPanelAsync();
+            await FloatingPanel.WatchAsync(
+                JSRuntime, FloatingModulePath, _rootReference, ".dropdown-trigger", ".dropdown-content", ".dropdown-backdrop");
         }
 
         try
@@ -158,21 +158,6 @@
         catch (Exception ex) when (IsRecoverableJsInteropException(ex))
         {
             // JS interop is unavailable (prerendering, circuit teardown, or navigation).
-        }
-    }
-
-    // Asked once: the script then sees the panel come and go by itself. Without it the menu still
-    // opens and answers to the keyboard, placed by its styles.
-    private async Task WatchPanelAsync()
-    {
-        try
-        {
-            _floatingModule = await JSRuntime.InvokeAsync<IJSObjectReference>("import", FloatingModulePath);
-            await _floatingModule.InvokeVoidAsync(
-                "watchFloatingPanel", _rootReference, ".dropdown-trigger", ".dropdown-content", ".dropdown-backdrop");
-        }
-        catch (Exception ex) when (IsRecoverableJsInteropException(ex))
-        {
         }
     }
 
@@ -301,16 +286,11 @@
 
     public async ValueTask DisposeAsync()
     {
-        foreach (var module in new[] { _keyboardModule, _floatingModule })
+        if (_keyboardModule is not null)
         {
-            if (module is null)
-            {
-                continue;
-            }
-
             try
             {
-                await module.DisposeAsync();
+                await _keyboardModule.DisposeAsync();
             }
             catch (Exception ex) when (IsRecoverableJsInteropException(ex))
             {

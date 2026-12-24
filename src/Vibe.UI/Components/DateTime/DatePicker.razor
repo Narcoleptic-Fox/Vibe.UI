@@ -6,7 +6,7 @@
 @using System.Linq.Expressions
 @using Microsoft.AspNetCore.Components.Forms
 
-<div class="@CombinedClass" @attributes="AdditionalAttributes">
+<div class="@CombinedClass" @attributes="AdditionalAttributes" @ref="_rootReference">
     <div class="date-input-wrapper">
         <Input
             Id="@_inputId"
@@ -154,6 +154,7 @@
 
     private readonly string _componentId = $"datepicker-{Guid.NewGuid():N}";
     private IJSObjectReference? _domModule;
+    private ElementReference _rootReference;
     private ElementReference _gridReference;
     private DateTime? _focusedDate;
     private DateTime? _previousDate;
@@ -596,6 +597,12 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
+
+        if (firstRender)
+        {
+            await FloatingPanel.WatchAsync(
+                JSRuntime, "./_content/Vibe.UI/js/vibe-floating.js", _rootReference, ".date-input-wrapper", ".date-popup", ".date-backdrop");
+        }
 
         var elementId = _pendingFocusElementId;
         _pendingFocusElementId = null;

@@ -3,17 +3,14 @@ namespace Vibe.UI.Tests.Components.Overlay;
 public class PopoverTests : TestBase
 {
     [Fact]
-    public async Task Popover_ClosesOnEscape_WhenNoParentBindsIsOpen()
+    public async Task Popover_ClosesOnTheScriptsEscape_WithoutABinding()
     {
-        // A popover traps Tab, so Escape is how a keyboard user gets out. JavaScript reports the
-        // key, and no event of the component's own renders it afterwards.
-        var cut = Render<Popover>(parameters => parameters
-            .Add(p => p.Content, builder => builder.AddContent(0, "Details")));
+        var cut = Render<Popover>(parameters => parameters.Add(p => p.Content, "Content"));
         cut.Find(".popover-trigger").Click();
 
-        await cut.Instance.HandleDialogEscape();
+        await cut.InvokeAsync(cut.Instance.HandleDialogEscape);
 
-        cut.WaitForAssertion(() => cut.FindAll(".popover-content").ShouldBeEmpty());
+        cut.FindAll(".popover-content").ShouldBeEmpty();
     }
 
     [Fact]

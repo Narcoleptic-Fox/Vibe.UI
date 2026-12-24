@@ -122,6 +122,32 @@
             <CodeBlock Code="@ScrollableCode" Language="razor" />
         </div>
 
+        <!-- Fields that open a panel -->
+        <div class="vibe-mb-8">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Fields That Open a Panel</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-4">
+                Lists, calendars and popovers open above the dialog, so its edge does not cut them off.
+            </p>
+            <Button Variant="ButtonVariant.Outline" data-testid="dialog-fields-open" OnClick="@(() => showFieldsDialog = true)">Plan a task</Button>
+            <Dialog @bind-IsOpen="@showFieldsDialog">
+                <Header>
+                    <h2>Plan a task</h2>
+                </Header>
+                <ChildContent>
+                    <div class="vibe-space-y-4" data-testid="dialog-fields">
+                        <DatePicker @bind-SelectedDate="dueDate" Placeholder="Due date" />
+                        <DateRangePicker @bind-StartDate="workStart" @bind-EndDate="workEnd" StartDatePlaceholder="Work starts" EndDatePlaceholder="Work ends" />
+                        <MultiSelect Items="labels" @bind-SelectedItems="chosenLabels" Label="Labels" Placeholder="Any label" />
+                        <Popover Align="start" AriaLabel="About owners">
+                            <TriggerContent>Who can own a task?</TriggerContent>
+                            <Content>Anyone on the project. The owner gets the reminders.</Content>
+                        </Popover>
+                        <Combobox Options="people" @bind-Value="owner" AriaLabel="Owner" Placeholder="Owner" />
+                    </div>
+                </ChildContent>
+            </Dialog>
+        </div>
+
         <!-- Custom Size -->
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Custom Size</h3>
@@ -321,6 +347,15 @@
     private bool showBasicDialog = false;
     private bool showConfirmDialog = false;
     private bool showFormDialog = false;
+    private bool showFieldsDialog = false;
+    private DateTime? dueDate;
+    private DateTime? workStart;
+    private DateTime? workEnd;
+    private string? owner;
+    private List<string> chosenLabels = [];
+    private readonly List<string> labels = ["Bug", "Design", "Docs", "Research", "Testing", "Urgent"];
+    private readonly List<ComboboxOption<string>> people =
+        [.. new[] { "Amal", "Bea", "Chen", "Dara", "Eli", "Femi" }.Select(name => new ComboboxOption<string> { Value = name, Label = name })];
     private string formName = "";
     private string formEmail = "";
 

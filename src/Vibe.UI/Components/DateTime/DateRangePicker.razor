@@ -6,7 +6,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
 
-<div class="@CombinedClass" @attributes="AdditionalAttributes">
+<div class="@CombinedClass" @attributes="AdditionalAttributes" @ref="_rootReference">
     <div class="daterange-input-wrapper">
         @* Suppress the FormField cascade for the inner inputs so both do not claim the
            field's ControlId (which would duplicate the id). This component consumes the
@@ -286,6 +286,7 @@
     private readonly DateEntry _endEntry = new();
     private readonly string _componentId = $"daterangepicker-{Guid.NewGuid():N}";
     private IJSObjectReference? _domModule;
+    private ElementReference _rootReference;
     private ElementReference _startGridReference;
     private ElementReference _endGridReference;
     private DateTime? _focusedDate;
@@ -1184,6 +1185,12 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
+
+        if (firstRender)
+        {
+            await FloatingPanel.WatchAsync(
+                JSRuntime, "./_content/Vibe.UI/js/vibe-floating.js", _rootReference, ".daterange-input-wrapper", ".daterange-popup", ".daterange-backdrop");
+        }
 
         var elementId = _pendingFocusElementId;
         _pendingFocusElementId = null;

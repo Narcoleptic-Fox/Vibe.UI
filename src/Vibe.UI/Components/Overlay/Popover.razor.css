@@ -66,6 +66,11 @@
     inset: 0;
     z-index: 49;
     background-color: transparent;
+    /* The browser gives an element in the top layer a size, border, padding and color of its own. */
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
 }
 
 /* Position Variants */
@@ -117,6 +122,17 @@
 .popover-right.popover-center {
     top: 50%;
     translate: 0 -50%;
+}
+
+/* Opened above the page by vibe-floating.js, where no scrolling or clipping parent can cut it off.
+   The rules above place it until the script is there, or if it never is. */
+.vibe-popover .popover-content[data-floating] {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    margin: 0;
+    max-height: var(--vibe-floating-max-height, none);
+    translate: none;
 }
 
 /* Animations */
