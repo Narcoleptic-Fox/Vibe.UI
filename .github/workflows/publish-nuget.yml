@@ -14,6 +14,11 @@ on:
         required: true
         default: true
         type: boolean
+      tested_run_id:
+        description: 'Publish the packages an earlier run of this workflow tested from the tag of this version, without testing again. Needs main and dry_run off.'
+        required: false
+        default: ''
+        type: string
 
 env:
   DOTNET_VERSION: '10.0.x'
@@ -23,6 +28,7 @@ permissions:
 
 jobs:
   visual-regression:
+    if: ${{ inputs.tested_run_id == '' || inputs.tested_run_id == null }}
     runs-on: windows-latest
 
     steps:
@@ -354,28 +360,97 @@ jobs:
   promote:
     name: Promote packages to NuGet.org
     needs: publish
-    if: ${{ github.event_name == 'workflow_dispatch' && needs.publish.outputs.dry_run == 'false' && needs.publish.outputs.production_ref_allowed == 'true' }}
+    # Either this run tested the packages, or tested_run_id names the run that did. In the second
+    # case the jobs above are skipped, and the first step below checks that run.
+    if: >-
+      ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (
+      (needs.publish.result == 'success' && needs.publish.outputs.dry_run == 'false' && needs.publish.outputs.production_ref_allowed == 'true') ||
+      (inputs.tested_run_id != '' && needs.publish.result == 'skipped' && !inputs.dry_run && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     concurrency: nuget-production
     environment:
       name: nuget-production
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
 
     steps:
+    - name: Check the tested run
+      if: ${{ inputs.tested_run_id != '' }}
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PACKAGE_VERSION: ${{ inputs.version }}
+        TESTED_RUN_ID: ${{ inputs.tested_run_id }}
+      run: |
+        set -euo pipefail
+
+        if [[ ! "$TESTED_RUN_ID" =~ ^[0-9]+$ ]]; then
+          echo "::error::tested_run_id must be the number of a workflow run"
+          exit 1
+        fi
+
+        if [[ ! "$PACKAGE_VERSION" =~ ^1\.0\.0-beta(\.[0-9]+)?$ ]]; then
+          echo "::error::Refusing to publish an invalid beta version"
+          exit 1
+        fi
+
+        run="repos/${GITHUB_REPOSITORY}/actions/runs/${TESTED_RUN_ID}"
+        workflow="$(gh api "$run" --jq .path)"
+        tested_commit="$(gh api "$run" --jq .head_sha)"
+        tag_commit="$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs%2Ftags%2F${PACKAGE_VERSION}" --jq .sha)"
+        tests="$(gh api "${run}/jobs" --jq '[.jobs[] | select(.name == "publish") | .conclusion] | join(",")')"
+
+        if [[ "${workflow%%@*}" != ".github/workflows/publish-nuget.yml" ]]; then
+          echo "::error::Run ${TESTED_RUN_ID} is not a run of this workflow"
+          exit 1
+        fi
+
+        if [[ "$tested_commit" != "$tag_commit" ]]; then
+          echo "::error::Run ${TESTED_RUN_ID} tested ${tested_commit}, but tag ${PACKAGE_VERSION} is ${tag_commit}"
+          exit 1
+        fi
+
+        if [[ "$tests" != "success" ]]; then
+          echo "::error::Run ${TESTED_RUN_ID} did not pass its tests"
+          exit 1
+        fi
+
+        echo "Publishing the packages of run ${TESTED_RUN_ID}, commit ${tested_commit}"
+
     - name: Setup .NET
       uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
       with:
         dotnet-version: ${{ env.DOTNET_VERSION }}
 
     - name: Download validated packages
+      if: ${{ inputs.tested_run_id == '' }}
       uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
       with:
         name: nuget-packages
         path: ./packages
 
+    - name: Download the tested run's packages
+      if: ${{ inputs.tested_run_id != '' }}
+      uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      with:
+        name: nuget-packages
+        path: ./packages
+        run-id: ${{ inputs.tested_run_id }}
+        github-token: ${{ github.token }}
+
+    # Trusted Publishing: NuGet.org trusts this workflow file and environment, and gives the run a
+    # key that lasts an hour. No key is stored. The user is the NuGet.org account that made the policy.
+    - name: Sign in to NuGet.org
+      id: nuget
+      uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+      with:
+        user: ${{ vars.NUGET_USER || 'NarcolepticFox' }}
+
     - name: Push validated packages to NuGet.org
       env:
-        NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-        PACKAGE_VERSION: ${{ needs.publish.outputs.version }}
+        NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        PACKAGE_VERSION: ${{ needs.publish.outputs.version || inputs.version }}
       run: |
         set -euo pipefail
 
@@ -385,7 +460,7 @@ jobs:
         fi
 
         if [[ -z "$NUGET_API_KEY" ]]; then
-          echo "::error::NUGET_API_KEY is required in the nuget-production environment"
+          echo "::error::NuGet.org gave no key. Check the Trusted Publishing policy for this workflow"
           exit 1
         fi
 
