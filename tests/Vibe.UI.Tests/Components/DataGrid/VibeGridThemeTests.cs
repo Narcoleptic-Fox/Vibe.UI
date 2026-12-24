@@ -62,11 +62,16 @@ public partial class VibeGridThemeTests
             .Where(selector => selector.Contains(".quickgrid"))
             .ToArray();
         forTheTable.Length.ShouldBeGreaterThan(10);
-        // The second form is the same reach written to weigh nothing, for the one rule that
+        // The second form is the grid with a header that stays, whose rules start one step in. The
+        // third is the same reach written to weigh nothing, for the one rule that
         // must lose to any rule a control has of its own (the lift over a row's link).
         forTheTable.ShouldAllBe(selector =>
             selector.StartsWith(
                 ".vibe-grid ::deep .quickgrid[theme=\"vibe\"]",
+                StringComparison.Ordinal
+            )
+            || selector.StartsWith(
+                ".vibe-grid .vibe-grid-fixed-header ::deep .quickgrid[theme=\"vibe\"]",
                 StringComparison.Ordinal
             )
             || selector.StartsWith(
