@@ -14,7 +14,7 @@
         <h2>Option 1: CLI Tool (Recommended)</h2>
         <p>Install components as source code for full customization and control.</p>
 
-        <h3>Step 1: Build and Install the CLI Tool</h3>
+        <h3>Step 1: Install the CLI Tool</h3>
         <CodeBlock Code="@InstallCliCode" Language="bash" />
 
         <h3>Step 2: Initialize Your Project</h3>
@@ -47,10 +47,10 @@
     </section>
 
     <section>
-        <h2>Option 2: Reference the Library</h2>
-        <p>Reference the component library from a clone of the repository. A NuGet package will replace this step once the beta is published.</p>
+        <h2>Option 2: NuGet Package</h2>
+        <p>Reference the component library as a package, and update it by changing the version.</p>
 
-        <h3>Step 1: Add the Reference</h3>
+        <h3>Step 1: Add the Package</h3>
         <CodeBlock Code="@AddPackageCode" Language="bash" />
 
         <h3>Step 2: Configure Program.cs</h3>
@@ -193,7 +193,7 @@
     [Inject]
     private NavigationManager Navigation { get; set; } = default!;
 
-    private string InstallCliCode => InstallCommands.CliFromSource;
+    private string InstallCliCode => InstallCommands.Cli;
 
     private string InitCode => @"cd MyBlazorApp
 vibe init";
@@ -211,7 +211,7 @@ await builder.Build().RunAsync();";
 vibe add card
 vibe add input";
 
-    private string AddPackageCode => InstallCommands.ReferenceLibrary;
+    private string AddPackageCode => InstallCommands.Library;
 
     private string ImportsCode => @"@using Vibe.UI.Components
 @using Vibe.UI.Enums";
