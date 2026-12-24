@@ -94,6 +94,9 @@ not follow each other: `Background`, `Card`, `Popover` and `Muted` are four leve
 so set each one you want to change. `CustomThemeColors` has a property for each of the 19
 shadcn/ui tokens; the role tokens below cannot be set this way.
 
+The values are written into a `<style>` element, so each has to look like a CSS color or length.
+Anything else, such as a value with a semicolon or a brace, throws when the theme is rendered.
+
 Any other `BaseColor` throws with the list of accepted names. The earlier palettes (Slate, Gray,
 Zinc, Neutral, Stone, Blue) were removed.
 

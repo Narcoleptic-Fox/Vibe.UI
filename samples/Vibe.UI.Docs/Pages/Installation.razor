@@ -32,7 +32,12 @@
         <p>Add Vibe.UI services to your <code>Program.cs</code>:</p>
         <CodeBlock Code="@ProgramCsCode" Language="csharp" />
 
-        <h3>Step 4: Add Components</h3>
+        <h3>Step 4: Link the Stylesheets</h3>
+        <p>In the page's <code>&lt;head&gt;</code>: <code>wwwroot/index.html</code>, or <code>Components/App.razor</code> in a Blazor Web App.
+        <code>MyApp.styles.css</code> is your app's own bundle, named after your project. The Blazor templates already link it.</p>
+        <CodeBlock Code="@CliStylesCode" Language="html" />
+
+        <h3>Step 5: Add Components</h3>
         <p>Add individual components as needed:</p>
         <CodeBlock Code="@AddComponentCode" Language="bash" />
 
@@ -52,12 +57,17 @@
         <p>Add Vibe.UI services to your <code>Program.cs</code>:</p>
         <CodeBlock Code="@ProgramCsCode" Language="csharp" />
 
-        <h3>Step 3: Add Imports</h3>
+        <h3>Step 3: Link the Stylesheets</h3>
+        <p>In the page's <code>&lt;head&gt;</code>: <code>wwwroot/index.html</code>, or <code>Components/App.razor</code> in a Blazor Web App.
+        <code>MyApp.styles.css</code> is your app's own bundle, named after your project. It brings in the components' styles.</p>
+        <CodeBlock Code="@PackageStylesCode" Language="html" />
+
+        <h3>Step 4: Add Imports</h3>
         <p>Add to your <code>_Imports.razor</code>:</p>
         <CodeBlock Code="@ImportsCode" Language="razor" />
 
-        <h3>Step 4: Use Components</h3>
-        <p>Components are available immediately after installation:</p>
+        <h3>Step 5: Use Components</h3>
+        <p>Use them in any page:</p>
         <CodeBlock Code="@UseComponentCode" Language="razor" />
     </section>
 
@@ -131,7 +141,7 @@
                 </tr>
                 <tr>
                     <td>Dependencies</td>
-                    <td>✓ Zero</td>
+                    <td>None, except Microsoft's QuickGrid for <code>VibeGrid</code></td>
                     <td>Package reference</td>
                 </tr>
             </tbody>
@@ -203,10 +213,22 @@ vibe add input";
 
     private string AddPackageCode => InstallCommands.ReferenceLibrary;
 
-    private string ImportsCode => "@using Vibe.UI.Components";
+    private string ImportsCode => @"@using Vibe.UI.Components
+@using Vibe.UI.Enums";
+
+    private string CliStylesCode => """
+<link rel="stylesheet" href="css/vibe-base.css" />
+<link rel="stylesheet" href="css/vibe-utilities.css" />
+<link rel="stylesheet" href="MyApp.styles.css" />
+""";
+
+    private string PackageStylesCode => """
+<link rel="stylesheet" href="_content/Vibe.UI/css/vibe-base.css" />
+<link rel="stylesheet" href="_content/Vibe.UI/css/vibe-utilities.css" />
+<link rel="stylesheet" href="MyApp.styles.css" />
+""";
 
     private string UseComponentCode => @"@page ""/demo""
-@using Vibe.UI.Components
 
 <Button>Click Me</Button>
 <Card>Card Content</Card>";

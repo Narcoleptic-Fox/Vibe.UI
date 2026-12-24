@@ -81,15 +81,15 @@ MyProject/
 │   ├── Configuration/
 │   ├── Enums/
 │   ├── Metadata/
-│   ├── Services/
-│   └── Themes/
+│   └── Services/
 ├── Components/vibe/         ← Components (added via vibe add)
 │   ├── Button.razor         ← Flat structure (default)
 │   ├── Input.razor
 │   └── Card.razor
 ├── wwwroot/
-│   └── js/
-│       └── vibe-theme.js
+│   ├── css/                 ← vibe-base.css, vibe-utilities.css, vibe-preflight.css
+│   └── js/                  ← vibe-theme.js and the scripts components use
+├── vibe.json
 └── Program.cs
 ```
 
@@ -183,7 +183,7 @@ The file is the format of the built-in themes in `themes/*.json`: a `name`, then
 A `ThemeProvider` in the app writes its configured base color over the stylesheet, so leave it out when the colors come from a theme file.
 
 ### `vibe add <component>`
-Adds a component to the components directory recorded in `vibe.json` (`Components/vibe` unless you chose another at `vibe init`).
+Adds one component, and the components it needs, to the components directory recorded in `vibe.json` (`Components/vibe` unless you chose another at `vibe init`).
 
 Options:
 - `--name <name>` - Rename component
@@ -202,7 +202,10 @@ already has is left alone. If the reference cannot be added, the command stops b
 any component.
 
 ### `vibe list`
-Shows all available components.
+Shows all available components, by category.
+
+Options:
+- `--names` - Print only the names, one per line, for scripts
 
 ### `vibe update [component]`
 Updates one component, or every installed one after confirmation. A component you

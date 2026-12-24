@@ -27,7 +27,7 @@ This project adheres to a code of conduct. By participating, you are expected to
 ## Development Setup
 
 ### Prerequisites
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), at the version in `global.json`
 - Git
 - Your favorite code editor (VS Code, Visual Studio, Rider, etc.)
 
@@ -46,7 +46,7 @@ dotnet test
 # Run the documentation site locally
 cd samples/Vibe.UI.Docs
 dotnet run
-# Navigate to http://localhost:5000
+# Navigate to http://localhost:5125
 ```
 
 ### Project Structure
@@ -55,13 +55,17 @@ dotnet run
 Vibe.UI/
 ├── src/
 │   ├── Vibe.UI/              # Main component library
-│   └── Vibe.UI.CLI/          # CLI tool
+│   ├── Vibe.UI.CLI/          # CLI tool
+│   ├── Vibe.UI.CSS/          # Utility CSS generator
+│   └── Vibe.UI.FluentValidation/  # FluentValidation adapter
 ├── samples/
-│   ├── Vibe.UI.Demo/         # Demo application
+│   ├── Vibe.UI.Compatibility.WebApp/  # App that every render mode is tested in
 │   └── Vibe.UI.Docs/         # Documentation site
 ├── tests/
 │   ├── Vibe.UI.Tests/        # Unit tests for components
-│   └── Vibe.UI.CLI.Tests/    # CLI tests
+│   ├── Vibe.UI.CLI.Tests/    # CLI tests
+│   ├── Vibe.UI.CSS.Tests/    # CSS generator tests
+│   └── Vibe.UI.Docs.E2E/     # Browser tests
 └── .github/                  # GitHub configuration
 ```
 
@@ -115,7 +119,7 @@ public partial class Button : ComponentBase
 
 ### CSS/Styling
 - Use CSS custom properties for theming
-- Follow BEM-like naming: `vibe-component__element--modifier`
+- Name classes as in [Architecture](../docs/ARCHITECTURE.md#scoped-component-styles): `vibe-button-primary`
 - Keep styles scoped to components where possible
 - Use semantic color names from the theme
 
@@ -235,7 +239,7 @@ test(checkbox): add unit tests for indeterminate state
 
 5. **Add to CLI registry** (if applicable)
    ```
-   src/Vibe.UI.CLI/Services/ComponentRegistry.cs
+   src/Vibe.UI.CLI/Services/ComponentService.cs
    ```
 
 ### Component Checklist

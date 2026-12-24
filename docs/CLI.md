@@ -23,13 +23,12 @@ Vibe/
   Enums/
   Metadata/
   Services/
-  Themes/                 (not with --no-theme)
   ServiceCollectionExtensions.cs
 Components/vibe/
 wwwroot/css/vibe-base.css
 wwwroot/css/vibe-utilities.css
 wwwroot/css/vibe-preflight.css
-wwwroot/js/*.js
+wwwroot/js/*.js           (vibe-theme.js not with --no-theme)
 ```
 
 `vibe.json` records the project type, theme mode, component directory, CSS variable setting,
