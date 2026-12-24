@@ -278,6 +278,8 @@ the theme, a paginator and server paging. The columns are QuickGrid's own child 
 - **Prerendering.** The page fetched while the server prerenders is kept as JSON and used by
   the interactive render, so the provider is not called twice. Two grids of one row type on a
   page need different `StateKey`s; `KeepPrerenderedPage="false"` turns it off.
+  All public properties of a row are kept, shown or not, and with the WebAssembly and Auto render
+  modes the browser can read them. Use a row type that holds only what the user may see.
 - **Columns.** `VibeColumn<TGridItem, TProp>` is QuickGrid's `PropertyColumn` with its title and
   format taken from the property metadata when the call site sets none. `Href` makes the cell a
   real link that covers its row: click, keyboard, middle click and "open in new tab" all work.

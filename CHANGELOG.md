@@ -28,6 +28,9 @@ about each.
 - The built-in color schemes are Tide (the default), Ink and Dune. Slate, Gray, Zinc, Neutral, Stone
   and Blue are removed.
 - `Sidebar.Open`, `Close` and `Toggle` return a `Task`.
+- `RichTextEditor` shows its content as text unless `RenderTrustedHtml` is set.
+- A custom theme color or `BorderRadius` that is not a CSS color or length throws.
+- `vibe add --name` takes only a valid component name.
 
 ### Removed (breaking)
 
