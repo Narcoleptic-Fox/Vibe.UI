@@ -133,6 +133,18 @@
     background-color: var(--vibe-popover);
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
     animation: vibe-combobox-slideIn 0.15s ease-out;
+    padding: 0;
+    color: var(--vibe-popover-foreground);
+}
+
+/* Opened above the page by vibe-floating.js, where no scrolling or clipping parent can cut it off.
+   The rule before this one places it until the script is there, or if it never is. */
+.combobox-content[data-floating] {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    margin: 0;
+    max-height: min(15rem, var(--vibe-floating-max-height, 15rem));
 }
 
 /* Custom scrollbar for dropdown */

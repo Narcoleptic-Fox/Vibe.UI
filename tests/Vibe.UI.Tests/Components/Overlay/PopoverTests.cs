@@ -3,6 +3,17 @@ namespace Vibe.UI.Tests.Components.Overlay;
 public class PopoverTests : TestBase
 {
     [Fact]
+    public async Task Popover_ClosesOnTheScriptsEscape_WithoutABinding()
+    {
+        var cut = Render<Popover>(parameters => parameters.Add(p => p.Content, "Content"));
+        cut.Find(".popover-trigger").Click();
+
+        await cut.InvokeAsync(cut.Instance.HandleDialogEscape);
+
+        cut.FindAll(".popover-content").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Popover_RendersTriggerAndBaseClass()
     {
         var cut = Render<Popover>(parameters => parameters
