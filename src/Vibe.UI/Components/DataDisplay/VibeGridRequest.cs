@@ -41,3 +41,13 @@ public sealed record VibeGridSnapshot<TItem>(
     bool SortDescending,
     VibeGridPage<TItem> Page
 );
+
+/// <summary>Why a <see cref="VibeGrid{TGridItem}"/> has no rows to show, and a way to try again.</summary>
+/// <param name="Exception">
+/// What the provider threw. Its message is written for developers: show it to users only when you
+/// know that it is fit for them.
+/// </param>
+/// <param name="RetryAsync">
+/// Moves focus to the table and asks the provider the same question again. Call it from a click.
+/// </param>
+public sealed record VibeGridError(Exception Exception, Func<Task> RetryAsync);
