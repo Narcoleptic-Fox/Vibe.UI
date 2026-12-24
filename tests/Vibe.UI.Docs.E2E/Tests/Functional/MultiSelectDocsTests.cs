@@ -132,6 +132,75 @@ public class MultiSelectDocsTests : E2ETestBase
         await Assertions.Expect(allLists).ToHaveCountAsync(0);
     }
 
+    [Fact]
+    public async Task ALongListDrawsOnlyWhatIsNearViewAndKeepsTheKeyboardWorking()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/multiselect");
+
+        var parts = Select("multiselect-parts");
+        var input = Page.Locator("#multiselect-parts");
+        var options = parts.GetByRole(AriaRole.Option);
+        await input.FocusAsync();
+        await Assertions.Expect(options.First).ToHaveTextAsync("Part 001");
+        await Assertions.Expect(options.First).ToHaveAttributeAsync("aria-setsize", "500");
+        (await options.CountAsync()).ShouldBeLessThan(60, "Options drawn for a list of 500");
+
+        // Up from the top goes to the far end, which has not been drawn yet.
+        await input.PressAsync("ArrowUp");
+        await ExpectHighlightedInViewAsync("Part 500");
+        (await options.CountAsync()).ShouldBeLessThan(60, "Options drawn at the end of the list");
+
+        // And Down wraps back to the start.
+        await input.PressAsync("ArrowDown");
+        await ExpectHighlightedInViewAsync("Part 001");
+
+        // Holding Down, faster than the list is redrawn. A pointer resting on the list must not
+        // take the highlight when options scroll under it.
+        var list = await parts.GetByRole(AriaRole.Listbox).BoundingBoxAsync();
+        list.ShouldNotBeNull();
+        await Page.Mouse.MoveAsync(list.X + 40, list.Y + 14);
+        await Page.Mouse.MoveAsync(list.X + 42, list.Y + 16);
+        await ExpectHighlightedInViewAsync("Part 001");
+        for (var i = 0; i < 40; i++)
+        {
+            await input.PressAsync("ArrowDown");
+        }
+
+        await ExpectHighlightedInViewAsync("Part 041");
+        await input.PressAsync("Enter");
+        await Assertions
+            .Expect(Page.Locator("#multiselect-parts-value"))
+            .ToHaveTextAsync("Value: 41");
+
+        // Search covers options that were never drawn, and starts from the top of the matches.
+        await input.PressSequentiallyAsync("49");
+        await Assertions.Expect(options.First).ToHaveTextAsync("Part 049");
+        await input.PressAsync("ArrowDown");
+        await ExpectHighlightedInViewAsync("Part 049");
+        await input.FillAsync("499");
+        await Assertions.Expect(options).ToHaveCountAsync(1);
+        await options.First.ClickAsync();
+        await Assertions
+            .Expect(Page.Locator("#multiselect-parts-value"))
+            .ToHaveTextAsync("Value: 41, 499");
+
+        // aria-activedescendant has to name an option that is on the page, and in view.
+        async Task ExpectHighlightedInViewAsync(string text) =>
+            await Page.WaitForFunctionAsync(
+                """
+                ([inputId, text]) => {
+                  const id = document.getElementById(inputId).getAttribute('aria-activedescendant');
+                  const option = id && document.getElementById(id);
+                  if (!option || option.textContent.trim() !== text) return false;
+                  const row = option.getBoundingClientRect();
+                  const list = option.closest('[role=listbox]').getBoundingClientRect();
+                  return row.top >= list.top - 1 && row.bottom <= list.bottom + 1;
+                }
+                """,
+                new[] { "multiselect-parts", text }
+            );
+    }
+
     private ILocator Select(string inputId) =>
         Page.Locator(".vibe-multiselect").Filter(new() { Has = Page.Locator($"#{inputId}") });
 
