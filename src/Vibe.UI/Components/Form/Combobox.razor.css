@@ -389,3 +389,17 @@
         min-height: 2.75rem;
     }
 }
+
+/* Forced colors drops backgrounds and box-shadow, which show the focused box and the option the
+   arrow keys are on. */
+@media (forced-colors: active) {
+    .combobox-trigger:focus-within {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+
+    .combobox-option.highlighted {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}

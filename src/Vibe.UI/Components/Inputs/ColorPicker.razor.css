@@ -296,3 +296,12 @@
     transition: none;
   }
 }
+
+/* Forced colors (Windows high contrast) drops box-shadow, so focus is drawn as an outline there. */
+@media (forced-colors: active) {
+    .vibe-color-picker-preview:focus-visible,
+    .vibe-color-picker-slider:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+}

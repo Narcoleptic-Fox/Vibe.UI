@@ -67,7 +67,7 @@
                 Arrange items in a horizontal row.
             </p>
             <div class="vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
-                <Stack Direction="Stack.StackDirection.Horizontal" Spacing="1rem">
+                <Stack Direction="Stack.StackDirection.Horizontal" Spacing="1rem" Wrap="true">
                     <Button>Button 1</Button>
                     <Button Variant="ButtonVariant.Outline">Button 2</Button>
                     <Button Variant="ButtonVariant.Ghost">Button 3</Button>
@@ -306,15 +306,15 @@
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Related</h2>
         <div class="vibe-grid vibe-grid-cols-1 sm:vibe-grid-cols-3 vibe-gap-4">
             <a href="components/grid" class="vibe-group vibe-p-4 vibe-rounded-lg vibe-border vibe-border-border hover:vibe-border-primary vibe-transition-colors">
-                <h4 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Grid</h4>
+                <h3 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Grid</h3>
                 <p class="vibe-text-sm vibe-text-muted-foreground">CSS Grid layout system</p>
             </a>
             <a href="components/container" class="vibe-group vibe-p-4 vibe-rounded-lg vibe-border vibe-border-border hover:vibe-border-primary vibe-transition-colors">
-                <h4 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Container</h4>
+                <h3 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Container</h3>
                 <p class="vibe-text-sm vibe-text-muted-foreground">Centered content container</p>
             </a>
             <a href="components/separator" class="vibe-group vibe-p-4 vibe-rounded-lg vibe-border vibe-border-border hover:vibe-border-primary vibe-transition-colors">
-                <h4 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Separator</h4>
+                <h3 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Separator</h3>
                 <p class="vibe-text-sm vibe-text-muted-foreground">Visual content separator</p>
             </a>
         </div>
@@ -328,7 +328,7 @@
     <Card>Item 3</Card>
 </Stack>";
 
-    private string HorizontalCode => @"<Stack Direction=""Stack.StackDirection.Horizontal"" Spacing=""1rem"">
+    private string HorizontalCode => @"<Stack Direction=""Stack.StackDirection.Horizontal"" Spacing=""1rem"" Wrap=""true"">
     <Button>Button 1</Button>
     <Button>Button 2</Button>
     <Button>Button 3</Button>

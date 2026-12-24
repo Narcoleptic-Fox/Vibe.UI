@@ -2,6 +2,28 @@ namespace Vibe.UI.Tests.Components.Feedback;
 
 public class ToastTests : TestBase
 {
+    [Theory]
+    [InlineData("onmouseenter", "onmouseleave")]
+    [InlineData("onfocusin", "onfocusout")]
+    public async Task Toast_WaitsWhileThePointerOrFocusIsOnIt(string enter, string leave)
+    {
+        var closed = false;
+        var cut = Render<Toast>(parameters => parameters
+            .Add(p => p.Description, "Saved")
+            .Add(p => p.Duration, 400)
+            .Add(p => p.OnClose, () => closed = true));
+
+        cut.Find(".vibe-toast").TriggerEvent(enter, new EventArgs());
+        await Task.Delay(700);
+
+        closed.ShouldBeFalse();
+        cut.Find(".vibe-toast").ClassList.ShouldContain("toast-paused");
+
+        cut.Find(".vibe-toast").TriggerEvent(leave, new EventArgs());
+
+        cut.WaitForAssertion(() => closed.ShouldBeTrue());
+    }
+
     [Fact]
     public void Toast_Renders_WithAccessibleDefaultProps()
     {

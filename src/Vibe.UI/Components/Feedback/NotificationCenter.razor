@@ -4,6 +4,7 @@
 <div @attributes="AdditionalAttributes" class="@CombinedClass">
     <button type="button"
             class="notification-trigger"
+            @ref="_triggerReference"
             @onclick="TogglePanel"
             disabled="@Disabled"
             aria-label="@EffectiveAriaLabel"
@@ -27,6 +28,7 @@
 
         <section id="@_panelId"
                  class="notification-panel"
+                 @ref="_panelReference"
                  role="dialog"
                  aria-modal="false"
                  aria-labelledby="@_titleId"
@@ -172,6 +174,9 @@
     private readonly string _panelId = $"notification-panel-{Guid.NewGuid():N}";
     private readonly string _titleId = $"notification-title-{Guid.NewGuid():N}";
     private bool _isOpen;
+    private bool _focusPanel;
+    private ElementReference _triggerReference;
+    private ElementReference _panelReference;
     private string _activeFilter = AllFilter;
     private List<NotificationItem> _notifications = [];
     private List<string> _filters = [];
@@ -287,6 +292,7 @@
         }
 
         _isOpen = !_isOpen;
+        _focusPanel = _isOpen;
     }
 
     private void ClosePanel()
@@ -302,11 +308,34 @@
         }
     }
 
-    private void HandlePanelKeyDown(KeyboardEventArgs e)
+    private async Task HandlePanelKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Escape")
         {
             _isOpen = false;
+
+            // The element that has focus goes away with the panel.
+            await FocusAsync(_triggerReference);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusPanel && _isOpen)
+        {
+            _focusPanel = false;
+            await FocusAsync(_panelReference);
+        }
+    }
+
+    private static async Task FocusAsync(ElementReference element)
+    {
+        try
+        {
+            await element.FocusAsync();
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+        {
         }
     }
 

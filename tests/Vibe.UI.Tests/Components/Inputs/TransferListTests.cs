@@ -3,6 +3,20 @@ namespace Vibe.UI.Tests.Components.Inputs;
 public class TransferListTests : TestBase
 {
     [Fact]
+    public void TransferList_LeavesTabToTheBrowser()
+    {
+        // Preventing every key's default on an option kept Tab from leaving the list.
+        var cut = Render<TransferList<string>>(parameters => parameters
+            .Add(p => p.SourceItems, new List<string> { "Alpha" })
+            .Add(p => p.TargetItems, new List<string> { "Beta" }));
+
+        cut.FindAll("[role='option']")
+            .ShouldAllBe(option => !option.HasAttribute("blazor:onkeydown:preventDefault"));
+        JSInterop.Invocations["initializeKeyGuard"].Single().Arguments[2]
+            .ShouldBeOfType<string[]>().ShouldNotContain("Tab");
+    }
+
+    [Fact]
     public void TransferList_Renders_WithDefaultProps()
     {
         // Act

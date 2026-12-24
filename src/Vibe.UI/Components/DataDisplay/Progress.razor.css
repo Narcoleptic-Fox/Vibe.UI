@@ -75,3 +75,32 @@
         transform: translateX(250%);
     }
 }
+
+/* The bar still has to say that something is going on, so it fades instead of sliding. */
+@media (prefers-reduced-motion: reduce) {
+    .progress-indicator {
+        transition: none;
+    }
+
+    .vibe-progress.animate .progress-indicator {
+        animation: indeterminate-progress-still 2s infinite ease-in-out;
+    }
+}
+
+@keyframes indeterminate-progress-still {
+    50% {
+        opacity: 0.4;
+    }
+}
+
+/* Forced colors drops backgrounds and box-shadow, which draw the whole bar. */
+@media (forced-colors: active) {
+    .vibe-progress {
+        border: 1px solid CanvasText;
+    }
+
+    .vibe-progress .progress-indicator {
+        forced-color-adjust: none;
+        background-color: Highlight;
+    }
+}

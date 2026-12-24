@@ -62,6 +62,21 @@ about each.
 - `vibe update` no longer stops at a component of your own in the components folder.
 - `MultiSelect` draws only the options near view when more than 50 match, and its list scrolls to
   follow the arrow keys. Up with nothing highlighted goes to the last option.
+- Tab leaves a `TransferList`, and Escape closes a `Popover` whose `IsOpen` is not bound. Both held
+  keyboard users in place.
+- The close button on a toast from `IToastService` works with the mouse. The toast waits while it is
+  pointed at or has focus, and only errors and warnings interrupt a screen reader. A duration of 0
+  keeps it open until it is closed.
+- `Calendar` and `TreeView` move with the arrow keys, Home and End, and take one press of Tab.
+  Enter on a nested tree item no longer selects its parent too.
+- `Tooltip` adds no tab stop of its own around a button or link, describes that control to a screen
+  reader, stays while the pointer is on it, and wraps long text.
+- `NotificationCenter` takes focus when it opens and gives it back on Escape.
+- Windows high contrast themes show focus and which option is on, checked or selected, in every
+  input, `Tabs`, `Stepper`, `Progress` and `Pagination`. More components follow the reduced motion
+  setting.
+- An indeterminate `Checkbox` shows its dash natively, and `Tag` text has enough contrast.
+- `EmptyState` has the styles its title, description, icon and action were missing.
 - Enter that picks an option in `MultiSelect` or `Combobox` no longer submits the form around it.
 - Refreshing a project that `1.0.0-alpha1` set up no longer leaves each service in it twice, which
   did not compile.

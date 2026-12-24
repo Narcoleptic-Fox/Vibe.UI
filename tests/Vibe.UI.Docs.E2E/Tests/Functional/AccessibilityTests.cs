@@ -24,6 +24,13 @@ public class AccessibilityTests : E2ETestBase
         "/components/combobox",
         "/components/multiselect",
         "/components/vibegrid",
+        "/components/calendar",
+        "/components/checkbox",
+        "/components/progress",
+        "/components/stepper",
+        "/components/tag",
+        "/components/togglegroup",
+        "/components/tooltip",
         "/why-vibe-ui",
         "/theme-editor",
     ];
