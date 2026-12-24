@@ -7,6 +7,7 @@ const initializedGridNavigationGuards = new WeakSet();
 const initializedExpandedKeyGuards = new WeakSet();
 const initializedOptionKeyGuards = new WeakSet();
 const listScrollStates = new WeakMap();
+let holdsFieldsDuringPress = false;
 
 /**
  * Gets the bounding client rect for an element by ID
@@ -187,6 +188,66 @@ export function initializeOptionKeyGuard(input, ownsEnter) {
   });
 
   initializedOptionKeyGuards.add(input);
+}
+
+/**
+ * Keeps form fields from changing height while a mouse button or finger is down.
+ *
+ * Pressing on something takes focus from the field being edited, and the form judges that field
+ * there and then. Its message comes or goes, everything below moves, and the button is no longer
+ * under the pointer when it is released, so the browser reports no click. The fields keep the
+ * height they had until the click is over; a message that arrives meanwhile hangs over the edge.
+ *
+ * Listens on the document once, however many fields ask.
+ */
+export function holdFieldsDuringPress() {
+  if (holdsFieldsDuringPress) {
+    return;
+  }
+
+  holdsFieldsDuringPress = true;
+  let held = [];
+
+  const letGo = () => {
+    for (const { field, height, alignContent } of held) {
+      field.style.height = height;
+      field.style.alignContent = alignContent;
+    }
+    held = [];
+  };
+
+  // Mouse events and not pointer events: on a touch screen focus moves at the mousedown the
+  // browser sends after the finger has left, just before its mouseup and click.
+  window.addEventListener(
+    "mousedown",
+    () => {
+      letGo();
+      if (!document.activeElement?.closest(".form-field-container")) {
+        return;
+      }
+
+      // Every field, because one field's value can decide another's message. All are measured
+      // before any is changed, so the page is laid out once.
+      held = Array.from(document.querySelectorAll(".form-field-container"), (field) => ({
+        field,
+        size: field.getBoundingClientRect().height,
+        height: field.style.height,
+        alignContent: field.style.alignContent,
+      }));
+      for (const { field, size } of held) {
+        field.style.height = `${size}px`;
+        field.style.alignContent = "start";
+      }
+    },
+    true,
+  );
+
+  // The click is sent right after mouseup, from the same task, so a timer comes after both.
+  window.addEventListener("mouseup", () => setTimeout(letGo, 0), true);
+
+  // A drag ends the press without a mouseup.
+  window.addEventListener("dragstart", letGo, true);
+  window.addEventListener("blur", letGo);
 }
 
 /**

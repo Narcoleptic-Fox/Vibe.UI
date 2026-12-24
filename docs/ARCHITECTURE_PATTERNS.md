@@ -321,8 +321,8 @@ composed parts `DialogRoot`, `DialogTrigger`, `DialogContent`, `DialogHeader`, `
 | Method | Returns |
 | --- | --- |
 | `ShowAlertAsync(title, message)` | when closed |
-| `ShowConfirmAsync(title, message)` | `true` only for OK |
-| `ShowPromptAsync(title, message, defaultValue)` | the text, or null when dismissed |
+| `ShowConfirmAsync(title, message, okText, cancelText, tone)` | `true` only for OK |
+| `ShowPromptAsync(title, message, defaultValue, okText, cancelText, required, tone)` | the text, or null when dismissed |
 | `ShowAsync<TDialog, TResult>(title, parameters)` | `DialogResult<TResult>` |
 | `ShowAsync<TResult>(title, RenderFragment<DialogHandle<TResult>>)` | `DialogResult<TResult>` |
 

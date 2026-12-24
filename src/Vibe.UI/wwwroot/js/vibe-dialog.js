@@ -47,7 +47,12 @@ function focusInitial(container) {
     // What the dialog is for, if its content says so: a prompt's text box and not the close
     // button, which is merely first.
     const preferred = focusables.find((el) => el.hasAttribute('data-autofocus'));
-    (preferred ?? focusables[0]).focus();
+    if (preferred) {
+      preferred.focus();
+    } else {
+      // Under a long text the first control can be far down, and a dialog opens at its beginning.
+      focusables[0].focus({ preventScroll: true });
+    }
     return;
   }
 
