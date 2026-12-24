@@ -153,12 +153,12 @@
 
             <h4>Options</h4>
             <ul>
-                <li><code>--all</code> - Update all installed components</li>
-                <li><code>--force</code> - Force update even if customized</li>
+                <li><code>--force</code> - Replace components you have edited too</li>
+                <li><code>--diff</code> - Show every line that differs in a skipped component</li>
             </ul>
 
-            <Alert Variant="AlertVariant.Warning">
-                <strong>Warning:</strong> Updating overwrites any customizations you’ve made to the component.
+            <Alert>
+                A component you have edited is skipped, and the lines that differ are shown. With <code>--force</code> it is replaced, and your version is copied to <code>.vibe/backups</code> first.
             </Alert>
         </div>
     </section>
@@ -321,12 +321,12 @@ vibe list --category Form
 # List installed components
 vibe list --installed";
 
-    private string UpdateComponentCode => @"vibe update <component> [options]
+    private string UpdateComponentCode => @"vibe update [component] [options]
 
 # Examples
 vibe update button           # Update button component
-vibe update --all            # Update all components
-vibe update button --force   # Force update (ignore customizations)";
+vibe update                  # Update all components
+vibe update button --force   # Replace it even if you edited it";
 
     private string ConfigCode => @"{
   ""componentsDirectory"": ""Components/vibe"",
@@ -367,7 +367,7 @@ vibe list --installed
 vibe update button
 
 # Update all components
-vibe update --all";
+vibe update";
 
     private Dictionary<string, List<string>> ComponentCategories => new()
     {
