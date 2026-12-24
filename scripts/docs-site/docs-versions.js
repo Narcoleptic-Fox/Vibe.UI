@@ -97,12 +97,16 @@
     bar.setAttribute("aria-label", "Documentation version");
     if (own !== latest) {
       bar.classList.add("docs-version-bar-notice");
-      const text =
-        own.kind === "next"
-          ? "These docs describe changes that aren't released yet. "
-          : `These docs describe version ${own.id}. `;
-      const link = linkTo(latest, `See the latest release, ${latest.id}`);
-      bar.append(element("p", "", text, link));
+      const link = linkTo(latest, `${own.kind === "next" ? "see" : "See"} the latest release, ${latest.id}`);
+      if (own.kind === "next") {
+        const changes = element("a", "", "See what's new");
+        changes.href = `${root}${own.path}whats-new`;
+        bar.append(
+          element("p", "", "These docs describe changes that aren't released yet. ", changes, " or ", link),
+        );
+      } else {
+        bar.append(element("p", "", `These docs describe version ${own.id}. `, link));
+      }
     }
     return bar;
   };
