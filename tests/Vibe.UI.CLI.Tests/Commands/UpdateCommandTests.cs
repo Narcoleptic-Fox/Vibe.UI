@@ -56,7 +56,7 @@ public class UpdateCommandTests : IDisposable
         await InitializeProjectWithComponent("button");
 
         var componentPath = Path.Combine(_testProjectPath, "Components", "Button.razor");
-        await File.WriteAllTextAsync(componentPath, "old version");
+        await OlderInstall.WriteAsync(_testProjectPath, componentPath, "old version");
 
         var settings = new UpdateCommand.Settings
         {
@@ -90,7 +90,7 @@ public class UpdateCommandTests : IDisposable
         var clientPath = await CreateWebAppProjectsAsync();
         await InitializeProjectWithComponent("button", clientPath);
         var componentPath = Path.Combine(clientPath, "Components", "Button.razor");
-        await File.WriteAllTextAsync(componentPath, "old version");
+        await OlderInstall.WriteAsync(clientPath, componentPath, "old version");
 
         var settings = new UpdateCommand.Settings
         {
@@ -121,8 +121,8 @@ public class UpdateCommandTests : IDisposable
 
         var buttonPath = Path.Combine(_testProjectPath, "Components", "Button.razor");
         var checkboxPath = Path.Combine(_testProjectPath, "Components", "Checkbox.razor");
-        await File.WriteAllTextAsync(buttonPath, "old button");
-        await File.WriteAllTextAsync(checkboxPath, "old checkbox");
+        await OlderInstall.WriteAsync(_testProjectPath, buttonPath, "old button");
+        await OlderInstall.WriteAsync(_testProjectPath, checkboxPath, "old checkbox");
 
         var settings = new UpdateCommand.Settings
         {
@@ -181,7 +181,7 @@ public class UpdateCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecuteAsync_OverwritesExistingFiles()
+    public async Task ExecuteAsync_WithForce_OverwritesEditedFiles()
     {
         // Arrange
         await InitializeProjectWithComponent("button");
@@ -193,6 +193,7 @@ public class UpdateCommandTests : IDisposable
         {
             Component = "button",
             SkipPrompts = true,
+            Force = true,
             ProjectPath = _testProjectPath
         };
 
@@ -305,7 +306,7 @@ public class UpdateCommandTests : IDisposable
         await InitializeProjectWithComponent("button");
         var components = Path.Combine(_testProjectPath, "Components");
         var buttonPath = Path.Combine(components, "Button.razor");
-        await File.WriteAllTextAsync(buttonPath, "old version");
+        await OlderInstall.WriteAsync(_testProjectPath, buttonPath, "old version");
         foreach (var own in new[] { "AppHeader.razor", "ZoneMap.razor" })
         {
             await File.WriteAllTextAsync(Path.Combine(components, own), "the app's own");

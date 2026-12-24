@@ -23,7 +23,7 @@ The executable command is `vibe`.
 | `vibe theme apply <file>` | Write a theme file into `vibe-base.css`, with validation and a contrast report | `--path`                                                                     |
 | `vibe add [component]`    | Install a component and its declared dependencies          | `--path`, `--yes`, `--overwrite`, `--name`, `--output`                                     |
 | `vibe list`               | List registered components by category                     | none                                                                                       |
-| `vibe update [component]` | Refresh one component or all installed components          | `--path`, `--yes`                                                                          |
+| `vibe update [component]` | Refresh one component or all installed components, keeping the ones you edited | `--path`, `--yes`, `--force`, `--diff`                                                     |
 | `vibe css [path]`         | Scan or generate utility CSS                               | `--output`, `--with-base`, `--prefix`, `--watch`, `--verbose`, `--scan-only`, `--patterns`, `--fail-on-unknown`, `--ignore` |
 
 Use `vibe <command> --help` for the executable's current option descriptions.
@@ -187,14 +187,31 @@ any component.
 
 ## Overwrite safety
 
-The CLI stores SHA-256 hashes in `.vibe/checksums.json`. When `--overwrite` or
-`vibe update` replaces a tracked file:
+The CLI records a SHA-256 hash of every component file it writes in
+`.vibe/checksums.json`, and compares the file with it to tell whether you edited
+it. Commit that file. Different line endings do not count as an edit.
 
-- unchanged generated files are replaced directly;
-- modified tracked files are copied to `.vibe/backups/` first; and
-- the new installed hash is recorded after the write.
+`vibe update` replaces components you have not edited. It skips one you have:
 
-No overwrite occurs by default when the destination already exists.
+- An edit to the markup or the stylesheet keeps both, since two versions of them
+  do not belong together. Neither packages nor components that only the new
+  version needs are added for it.
+- It shows how your file differs from this CLI's version, up to 40 lines a file.
+  `--diff` shows all of them. If this CLI has nothing newer than what you edited,
+  it says so in one line.
+- `vibe update <component> --force` replaces it. Your version is copied to
+  `.vibe/backups/` first. `vibe update --force` does this for every component.
+- A file that has no recorded hash and differs from this CLI's version is treated
+  as edited, because the CLI cannot tell.
+
+`--yes` answers the confirmation question; it does not replace edited files.
+
+The CLI does not merge your changes into a new version. A component that is
+updated can also need something new from one that was skipped, so build after an
+update that skipped any.
+
+`vibe add` leaves files that already exist alone. With `--overwrite` it replaces
+them, and copies edited ones to `.vibe/backups/` first.
 
 ## Architecture map
 
@@ -207,7 +224,7 @@ No overwrite occurs by default when the destination already exists.
 | Setup guidance                 | `src/Vibe.UI.CLI/Services/ProjectSetupGuidance.cs` |
 | Razor imports                  | `src/Vibe.UI.CLI/Services/RazorImportsService.cs`  |
 | Configuration                  | `src/Vibe.UI.CLI/Services/ConfigService.cs`        |
-| Change detection and backups   | `src/Vibe.UI.CLI/Services/FileChangeDetector.cs`   |
+| Change detection and backups   | `src/Vibe.UI.CLI/Services/FileChangeDetector.cs`, `ComponentEditCheck.cs` |
 | Packaged template definition   | `src/Vibe.UI.CLI/Vibe.UI.CLI.csproj`               |
 
 ## Development validation

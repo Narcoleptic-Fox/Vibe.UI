@@ -18,6 +18,16 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
         [DefaultValue(false)]
         public bool SkipPrompts { get; init; }
 
+        [Description("Replace components you have edited too. Your version is copied to .vibe/backups first")]
+        [CommandOption("-f|--force")]
+        [DefaultValue(false)]
+        public bool Force { get; init; }
+
+        [Description("Show every line that differs in a component skipped because you edited it")]
+        [CommandOption("--diff")]
+        [DefaultValue(false)]
+        public bool WholeDiff { get; init; }
+
         [Description("Project directory path")]
         [CommandOption("-p|--path")]
         [DefaultValue(".")]
@@ -94,6 +104,13 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
         {
             // Update specific component
             AnsiConsole.MarkupLine($"[blue]Updating {settings.Component}...[/]");
+            if (!settings.Force
+                && await FindEditsAsync(componentService, projectPath, config, settings.Component) is { } edits)
+            {
+                SkippedComponentReport.Write([edits], settings.WholeDiff);
+                return 0;
+            }
+
             if (!TryPlanPackages(componentService, [settings.Component], projectPath, out var packages))
             {
                 return 1;
@@ -132,6 +149,20 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
                 .Where(name => componentService.GetComponent(name) is not null)
                 .ToList();
 
+            var skipped = new List<SkippedComponent>();
+            if (!settings.Force)
+            {
+                foreach (var component in installedComponents)
+                {
+                    if (await FindEditsAsync(componentService, projectPath, config, component) is { } edits)
+                    {
+                        skipped.Add(edits);
+                    }
+                }
+
+                installedComponents.RemoveAll(name => skipped.Any(edits => edits.Name == name));
+            }
+
             if (!TryPlanPackages(componentService, installedComponents, projectPath, out var packages))
             {
                 return 1;
@@ -165,7 +196,12 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
 
             await ComponentPackageInstaller.ApplyAsync(packages);
 
-            AnsiConsole.MarkupLine($"\n[green]✓[/] All components updated successfully!");
+            SkippedComponentReport.Write(skipped, settings.WholeDiff);
+            AnsiConsole.MarkupLine(
+                skipped.Count == 0
+                    ? "\n[green]✓[/] All components updated successfully!"
+                    : $"\n[green]✓[/] {installedComponents.Count} updated, {skipped.Count} skipped: {Markup.Escape(string.Join(", ", skipped.Select(edits => edits.Name)))}"
+            );
         }
 
         return 0;
@@ -220,6 +256,29 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// The component and its edited files, or null when nothing would be lost by updating it.
+    /// Its markup and its stylesheet belong together, so an edit to either keeps both.
+    /// </summary>
+    private static async Task<SkippedComponent?> FindEditsAsync(
+        ComponentService componentService,
+        string projectPath,
+        Models.VibeConfig config,
+        string componentName)
+    {
+        if (componentService.GetComponent(componentName) is not { } component)
+        {
+            return null;
+        }
+
+        var files = await componentService.RenderComponentAsync(
+            projectPath,
+            config.ComponentsDirectory,
+            component.Name);
+        var edits = await ComponentEditCheck.FindAsync(projectPath, files);
+        return edits.Edited.Count > 0 ? new SkippedComponent(component.Name, edits) : null;
     }
 
     /// <summary>
