@@ -98,6 +98,54 @@ Intentional component or theme hooks that use the `vibe-` prefix can be listed
 explicitly with `--ignore "vibe-theme-hook,vibe-app-shell"`. Strict generation
 returns a non-zero exit code before modifying the existing output file.
 
+## Theme files
+
+A theme file holds a team's own colors. It is one JSON file, kept in the team's
+repository and applied with either command:
+
+```bash
+vibe init --theme brand.json         # a new project
+vibe theme apply brand.json          # an initialised project
+```
+
+The format is that of the built-in themes in [`themes/`](../themes): a `name`,
+then `light` and `dark`, each mapping a token (the part after `--vibe-`) to an
+`hsl(H S% L%)` value:
+
+```json
+{
+  "name": "brand",
+  "light": { "background": "hsl(0 0% 100%)", "foreground": "hsl(220 20% 12%)" },
+  "dark": { "background": "hsl(220 20% 8%)", "foreground": "hsl(0 0% 96%)" }
+}
+```
+
+That example is shortened and would be refused: a file must define every token
+the built-in themes define, in both modes. Start from a copy of
+[`tide.json`](../themes/tide.json), change its `name` and remove
+`"default": true`.
+
+**What is written.** Only the lines between the `vibe:colors` markers in
+`wwwroot/css/vibe-base.css` change. Applying the same file twice gives the same
+stylesheet. `vibe update --infrastructure` leaves the stylesheet alone.
+
+**What is refused.** `vibe theme apply` writes nothing, and names the problem,
+when:
+
+- the file is missing, is not valid JSON, or has no `name`, `light` or `dark`;
+- a token is missing, appears twice, or is not lowercase letters, digits and
+  hyphens;
+- a value is not an `hsl(H S% L%)` color; or
+- the stylesheet is missing, has no markers, or still ends with a color block
+  that an older `vibe init` appended.
+
+**Contrast.** Token pairs under WCAG 2 AA (4.5:1 for text, 3:1 for control
+boundaries and the focus ring) are printed with their ratio. This is a warning;
+the theme is applied anyway.
+
+A `ThemeProvider` in the app writes its configured base color over the
+stylesheet, so leave it out when the colors come from a theme file.
+
 ## Component registry and templates
 
 `ComponentService.InitializeComponents()` is the registry for the 111 source
@@ -126,6 +174,16 @@ matching JavaScript files into the application's `wwwroot/js` directory.
 
 `--with-charts` copies the Vibe.UI chart interop module. The application must
 still load Chart.js itself; see [Charts](CHARTS.md).
+
+## Package references
+
+Some components need a package that is not Vibe.UI's own: `VibeGrid` and
+`VibeColumn` need `Microsoft.AspNetCore.Components.QuickGrid`. `vibe add` and
+`vibe update` add a missing reference to the project file, at the version Vibe.UI
+is built with. Under central package management the version goes into
+`Directory.Packages.props`. A reference or version the project already has is
+left alone. If the reference cannot be added, the command stops before it copies
+any component.
 
 ## Overwrite safety
 
