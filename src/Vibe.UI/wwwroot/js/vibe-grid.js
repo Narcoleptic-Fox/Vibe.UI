@@ -134,7 +134,8 @@ export function enableColumnResizing(box, layer, label) {
       handle.setAttribute("aria-valuenow", String(Math.round(bounds.width)));
     });
 
-    // Only when it is needed: a box that scrolls sideways cuts a row's menu off at the bottom.
+    // Only when it is needed: a box that scrolls sideways also cuts off, at its bottom, what
+    // opens inside a row. A DropdownMenu opens above the page and is safe; a date picker is not.
     const overflows = widths.size > 0 && table.offsetWidth > box.clientWidth;
     box.toggleAttribute("data-overflows", overflows);
   };
