@@ -130,8 +130,26 @@
                         </Badge>
                     </VibeColumn>
                     <PropertyColumn Property="part => part.Id" Title="Number" Align="Align.End" />
+                    <TemplateColumn Title="Actions" Align="Align.End">
+                        <DropdownMenu Position="bottom" Align="end" TriggerAriaLabel="@($"Actions for {context.Name}")">
+                            <TriggerContent><Icon Name="more-horizontal" Size="16" /></TriggerContent>
+                            <Content>
+                                <button type="button" class="dropdown-item" role="menuitem"
+                                        @onclick="@(() => listAction = $"Reordered {context.Name}")">
+                                    <span>Reorder</span>
+                                </button>
+                                <button type="button" class="dropdown-item" role="menuitem"
+                                        @onclick="@(() => listAction = $"Retired {context.Name}")">
+                                    <span>Retire</span>
+                                </button>
+                            </Content>
+                        </DropdownMenu>
+                    </TemplateColumn>
                 </ChildContent>
             </VibeGrid>
+            <p class="vibe-text-sm vibe-text-muted-foreground vibe-mt-4" data-testid="grid-list-action">
+                Last action: @(listAction ?? "none").
+            </p>
         </div>
         <CodeBlock Code="@ListCode" Language="razor" />
         <ul class="vibe-space-y-2 vibe-text-muted-foreground vibe-mt-4">
@@ -498,6 +516,7 @@
 
     private VibeGrid<Part>? listGrid;
     private string listFilter = string.Empty;
+    private string? listAction;
 
     private ValueTask<VibeGridPage<Part>> ProvideList(VibeGridRequest request)
     {

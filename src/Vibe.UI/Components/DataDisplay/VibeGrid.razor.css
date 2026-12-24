@@ -21,11 +21,10 @@
    Cells do not wrap, so on a narrow screen the table is wider than the grid. It scrolls in
    here. The paginator is outside, and stays where it is while the table moves.
 
-   Only on a narrow screen. A box that scrolls one way cuts off the other way too, so a menu
-   that opens out of the last row is cut off at the table's edge, and on a wide screen, where
-   the table fits, that would be a loss for nothing. On a narrow one such a menu scrolls
-   inside the box. It stays so until this library's menus open above the page and not inside
-   their parent.
+   Only on a narrow screen. A box that scrolls one way cuts off the other way too, so a panel
+   that opens inside the last row, such as a date picker's, is cut off at the table's edge, and
+   on a wide screen, where the table fits, that would be a loss for nothing. On a narrow one
+   such a panel scrolls inside the box. A DropdownMenu opens above the page and is never cut off.
    ---------------------------------------- */
 
 @media (max-width: 640px) {
@@ -494,7 +493,7 @@
 }
 
 /* Text that no longer fits ends in an ellipsis. Not in a cell with something to use in it: its
-   focus ring, or a menu that opens out of it, would be cut off. */
+   focus ring, or a panel that opens inside it, would be cut off. */
 .vibe-grid
   ::deep
   .quickgrid[theme="vibe"][data-resized]
