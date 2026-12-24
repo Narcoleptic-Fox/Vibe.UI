@@ -32,6 +32,59 @@ public class KeyboardAndDisplayModeTests : E2ETestBase
     }
 
     [Fact]
+    public async Task FocusOnAComboboxNamesNoOptionUntilAnArrowKeyMovesToOne()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/combobox");
+        var box = Page.GetByRole(AriaRole.Combobox, new() { Name = "Framework", Exact = true });
+
+        await box.FocusAsync();
+        await Assertions.Expect(box).ToHaveAttributeAsync("aria-expanded", "true");
+        (await box.GetAttributeAsync("aria-activedescendant")).ShouldBeNull(
+            "A screen reader would read the option and never the box.");
+
+        await box.PressAsync("ArrowDown");
+        await Assertions.Expect(box).ToHaveAttributeAsync("aria-activedescendant", "combobox-framework-option-0");
+    }
+
+    [Fact]
+    public async Task ATreeItemIsNamedOnceAndItsExpandButtonIsNoTabStop()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/treeview");
+        var documents = Page.GetByRole(AriaRole.Treeitem, new() { Name = "Documents", Exact = true }).First;
+
+        await documents.FocusAsync();
+        await Page.Keyboard.PressAsync("Tab");
+
+        (await FocusIsOnAsync(".tree-node-toggle")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task TheSkipLinkMovesFocusToThePage()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/button");
+        var skip = Page.GetByRole(AriaRole.Link, new() { Name = "Skip to content", Exact = true });
+
+        await skip.FocusAsync();
+        await Assertions.Expect(skip).ToBeInViewportAsync();
+        await Page.Keyboard.PressAsync("Enter");
+
+        await Assertions.Expect(Page.Locator("main")).ToBeFocusedAsync();
+        Page.Url.ShouldEndWith("/components/button");
+    }
+
+    [Fact]
+    public async Task EveryCodeBlockAndCopyButtonSaysWhichExampleItIs()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/button");
+        await Assertions.Expect(Page.Locator("main .code-block pre[aria-label='Sizes, RAZOR code']")).ToHaveCountAsync(1);
+
+        var names = await Page.Locator("main .code-block button").EvaluateAllAsync<string[]>(
+            "buttons => buttons.map(button => button.getAttribute('aria-label'))");
+        names.ShouldContain("Copy Sizes, RAZOR code");
+        names.ShouldBeUnique();
+    }
+
+    [Fact]
     public async Task TabLeavesATransferList()
     {
         await NavigateAndWaitForBlazorAsync("/components/transferlist");

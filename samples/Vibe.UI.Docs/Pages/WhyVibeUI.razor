@@ -75,8 +75,8 @@
             <li>
                 <Badge Variant="success">Available</Badge> The metadata layer that resolves those
                 sources, and a FluentValidation adapter whose <code>&lt;FluentValidator /&gt;</code>
-                writes errors into the form's <code>EditContext</code>. The adapter is in the
-                repository and is not on NuGet yet.
+                writes errors into the form's <code>EditContext</code>. The adapter is its
+                own package, <code>Vibe.UI.FluentValidation</code>.
             </li>
             <li>
                 <Badge Variant="success">Available</Badge> Components that read it:
@@ -108,14 +108,13 @@
         <p>
             The <code>vibe</code> command line tool copies a component's source into your project,
             where you can read and change it like your own code. If you would rather take updates
-            than own the code, reference the library instead.
+            than own the code, reference the package instead.
         </p>
         <ul>
             <li>
-                <Badge Variant="success">Available</Badge> The CLI and the library reference, both
-                built from the repository.
+                <Badge Variant="success">Available</Badge> The CLI and the
+                <code>Vibe.UI</code> package, both on NuGet as a beta.
             </li>
-            <li><Badge Variant="outline">Planned</Badge> A beta package on NuGet.</li>
         </ul>
         <PreReleaseNotice />
     </section>

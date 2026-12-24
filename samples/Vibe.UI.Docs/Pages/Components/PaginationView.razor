@@ -23,7 +23,7 @@
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Preview</h2>
         <div class="vibe-p-6 vibe-rounded-xl vibe-border vibe-border-border vibe-bg-card vibe-space-y-8">
             <div>
-                <h4 class="vibe-text-sm vibe-font-medium vibe-text-foreground vibe-mb-3">Basic Pagination</h4>
+                <h3 class="vibe-text-sm vibe-font-medium vibe-text-foreground vibe-mb-3">Basic Pagination</h3>
                 <Pagination CurrentPage="@currentPage1"
                            TotalPages="10"
                            PageChanged="@((page) => currentPage1 = page)" />
@@ -31,7 +31,7 @@
             </div>
 
             <div>
-                <h4 class="vibe-text-sm vibe-font-medium vibe-text-foreground vibe-mb-3">With First/Last Buttons</h4>
+                <h3 class="vibe-text-sm vibe-font-medium vibe-text-foreground vibe-mb-3">With First/Last Buttons</h3>
                 <Pagination CurrentPage="@currentPage2"
                            TotalPages="15"
                            ShowFirstLast="true"
@@ -40,7 +40,7 @@
             </div>
 
             <div>
-                <h4 class="vibe-text-sm vibe-font-medium vibe-text-foreground vibe-mb-3">Many Pages (with ellipsis)</h4>
+                <h3 class="vibe-text-sm vibe-font-medium vibe-text-foreground vibe-mb-3">Many Pages (with ellipsis)</h3>
                 <Pagination CurrentPage="@currentPage3"
                            TotalPages="50"
                            MaxVisiblePages="7"
@@ -108,7 +108,7 @@
         <!-- Properties -->
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-4">Properties</h3>
-            <div class="vibe-overflow-x-auto" tabindex="0">
+            <div class="vibe-overflow-x-auto" tabindex="0" role="group" aria-label="Properties">
                 <table class="vibe-w-full vibe-text-sm">
                     <thead>
                         <tr class="vibe-border-b vibe-border-border">
@@ -169,7 +169,7 @@
         <!-- Events -->
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-4">Events</h3>
-            <div class="vibe-overflow-x-auto" tabindex="0">
+            <div class="vibe-overflow-x-auto" tabindex="0" role="group" aria-label="Events">
                 <table class="vibe-w-full vibe-text-sm">
                     <thead>
                         <tr class="vibe-border-b vibe-border-border">
