@@ -442,6 +442,12 @@
             await _inputReference.FocusAsync();
         }
 
+        if (firstRender)
+        {
+            // Enter opens the list or picks an option, so it must not submit a form as well.
+            await InvokeDomAsync("initializeOptionKeyGuard", _inputReference, true);
+        }
+
         if (reveal || scrollToTop)
             await ScrollListAsync(reveal ? HighlightedIndex : null, FilteredItems.Count);
     }
@@ -451,7 +457,12 @@
     /// </summary>
     /// <param name="optionIndex">The option to show, or null for the top of the list.</param>
     /// <param name="optionCount">How many options the list holds, drawn or not.</param>
-    private async Task ScrollListAsync(int? optionIndex, int optionCount)
+    private Task ScrollListAsync(int? optionIndex, int optionCount) =>
+        optionIndex is { } index
+            ? InvokeDomAsync("revealListOption", _inputReference, DropdownId, GetOptionId(index), index, optionCount)
+            : InvokeDomAsync("setScrollPosition", DropdownId, 0, 0);
+
+    private async Task InvokeDomAsync(string function, params object?[] arguments)
     {
         try
         {
@@ -460,13 +471,8 @@
                 "import", "./_content/Vibe.UI/js/vibe-dom.js").AsTask();
             var module = await _domModuleTask;
 
-            if (_disposed)
-                return;
-
-            if (optionIndex is { } index)
-                await module.InvokeVoidAsync("revealListOption", _inputReference, DropdownId, GetOptionId(index), index, optionCount);
-            else
-                await module.InvokeVoidAsync("setScrollPosition", DropdownId, 0, 0);
+            if (!_disposed)
+                await module.InvokeVoidAsync(function, arguments);
         }
         catch (Exception exception) when (IsRecoverableJsInteropException(exception))
         {

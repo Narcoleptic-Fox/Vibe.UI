@@ -201,6 +201,53 @@ public class MultiSelectDocsTests : E2ETestBase
             );
     }
 
+    [Fact]
+    public async Task EnterActsOnTheListAndDoesNotSubmitTheFormAroundIt()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/multiselect");
+
+        // The page has no form, so one is put around the live example, with the submit button that
+        // makes a browser submit on Enter.
+        await Page.EvaluateAsync(
+            """
+            () => {
+              const select = document.getElementById('multiselect-owners').closest('.vibe-multiselect');
+              const form = document.createElement('form');
+              form.innerHTML = '<input id="plain-text" aria-label="Plain" /><button>Save</button>';
+              form.dataset.submits = '0';
+              form.id = 'enter-form';
+              form.addEventListener('submit', event => {
+                event.preventDefault();
+                form.dataset.submits = String(Number(form.dataset.submits) + 1);
+              });
+              select.before(form);
+              form.append(select);
+            }
+            """
+        );
+        var form = Page.Locator("#enter-form");
+
+        // The form does submit on Enter from an ordinary text box.
+        await Page.Locator("#plain-text").PressAsync("Enter");
+        await Assertions.Expect(form).ToHaveAttributeAsync("data-submits", "1");
+
+        var input = Page.Locator("#multiselect-owners");
+        await input.FocusAsync();
+        await input.PressAsync("ArrowDown");
+        await input.PressAsync("Enter");
+        await Assertions
+            .Expect(Page.Locator("#multiselect-owners-value"))
+            .ToHaveTextAsync("Value: 101");
+
+        // Enter also opens a closed list.
+        await input.PressAsync("Escape");
+        await Assertions.Expect(Page.GetByRole(AriaRole.Listbox)).ToHaveCountAsync(0);
+        await input.PressAsync("Enter");
+        await Assertions.Expect(Page.GetByRole(AriaRole.Listbox)).ToHaveCountAsync(1);
+
+        await Assertions.Expect(form).ToHaveAttributeAsync("data-submits", "1");
+    }
+
     private ILocator Select(string inputId) =>
         Page.Locator(".vibe-multiselect").Filter(new() { Has = Page.Locator($"#{inputId}") });
 
