@@ -169,6 +169,7 @@ public static partial class DocsCatalog
         new("Theming", "theming"),
         new("Colors", "colors"),
         new("CLI", "cli"),
+        new("What's new", "whats-new"),
     ];
 
     /// <summary>

@@ -369,6 +369,7 @@ public class DocsShellTests : E2ETestBase
     [InlineData("/components/table")]
     [InlineData("/getting-started")]
     [InlineData("/why-vibe-ui")]
+    [InlineData("/whats-new")]
     [InlineData("/cli")]
     [InlineData("/no/such/page")]
     public async Task PhoneWidthPagesDoNotScrollSideways(string path)
