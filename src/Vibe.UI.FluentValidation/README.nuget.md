@@ -47,5 +47,6 @@ A rule under `When`, `Unless` or a rule set is not read, because it does not alw
   `ValidationSummary` shows it.
 - Validation is synchronous. A validator with async rules throws
   `AsyncValidatorInvokedSynchronouslyException`.
-- This package works with the Vibe.UI package or project reference. Projects that copied Vibe.UI's
-  source with `vibe init` cannot use it yet.
+- This package works with the Vibe.UI package or project reference. A project that copied Vibe.UI's
+  source with the CLI copies the adapter too, with
+  `vibe update --infrastructure --with-fluentvalidation`, and does not reference this package.
