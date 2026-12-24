@@ -81,15 +81,19 @@ about each.
   reader, stays while the pointer is on it, and wraps long text.
 - `NotificationCenter` takes focus when it opens and gives it back on Escape.
 - Windows high contrast themes show focus and which option is on, checked or selected, in every
-  input, `Tabs`, `Stepper`, `Progress` and `Pagination`. More components follow the reduced motion
-  setting.
+  input, both calendars, `Tabs`, `Stepper`, `Progress`, `Pagination` and the sort arrow of
+  `VibeGrid`. More components follow the reduced motion setting.
 - An indeterminate `Checkbox` shows its dash natively, and a `Checkbox` without a label is easier to
   hit: its target is 24 pixels wide. `Tag` text has enough contrast.
 - `EmptyState` has the styles its title, description, icon and action were missing.
-- `DropdownMenu`, `Popover`, `DatePicker`, `DateRangePicker`, `ColorPicker`, and the lists of
-  `Combobox`, `MultiSelect` and `Mentions` open above the page, so a scrolling or clipping parent,
-  such as a dialog, no longer cuts them off. They open on the opposite side when there is no room on
-  their own.
+- `DropdownMenu`, `Popover`, `DatePicker`, `DateRangePicker`, `ColorPicker`, `Tooltip`, `HoverCard`,
+  and the lists of `Combobox`, `MultiSelect`, `Mentions` and `TagInput` open above the page, so a
+  scrolling or clipping parent, such as a dialog, no longer cuts them off. They open on the opposite
+  side when there is no room on their own, and stay inside the window.
+- The suggestions of `TagInput` match what is typed, follow the arrow keys, and close on Escape and
+  when focus leaves. Enter in it no longer submits the form, and the separator is not left in the box.
+- `Pagination` keeps focus on the arrow that reaches the first or last page. Focus went back to the
+  top of the page.
 - Escape in an open list, calendar or menu inside a dialog, sheet or popover closes only that. It
   closed the whole dialog, with what had been typed in it.
 - The suggestions of `Mentions` stay closed after Escape when the page around it renders.

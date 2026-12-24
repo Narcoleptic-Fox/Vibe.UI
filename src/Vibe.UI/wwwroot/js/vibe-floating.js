@@ -17,6 +17,8 @@ const watchedRoots = new WeakSet();
  * @param {string|null} backdropSelector - Finds the backdrop among the root's children, if any
  * @param {number} gap - The space between the trigger and the panel, in pixels
  * @param {boolean} matchWidth - Whether the panel is as wide as the trigger
+ * @param {boolean} staysInDocument - Whether the panel is hidden by a class, not taken away. The
+ *   selector then has to match it only while it is shown.
  */
 export function watchFloatingPanel(
   root,
@@ -25,6 +27,7 @@ export function watchFloatingPanel(
   backdropSelector = null,
   gap = 8,
   matchWidth = false,
+  staysInDocument = false,
 ) {
   if (!root || watchedRoots.has(root)) {
     return;
@@ -50,7 +53,10 @@ export function watchFloatingPanel(
     }
   };
 
-  new MutationObserver(update).observe(root, { childList: true });
+  new MutationObserver(update).observe(
+    root,
+    staysInDocument ? { childList: true, subtree: true, attributeFilter: ["class"] } : { childList: true },
+  );
   watchedRoots.add(root);
   update();
 }
@@ -79,7 +85,14 @@ function float(trigger, panel, backdrop, gap, matchWidth) {
     frame = requestAnimationFrame(follow);
   });
 
-  return () => cancelAnimationFrame(frame);
+  return () => {
+    cancelAnimationFrame(frame);
+    // Still there when it was hidden and not taken away: it gives up its place above the page.
+    if (panel.isConnected) {
+      panel.removeAttribute("popover");
+      panel.removeAttribute("data-floating");
+    }
+  };
 }
 
 // Everything the position depends on, and the position itself, which a render that writes the
@@ -152,6 +165,12 @@ function place(trigger, panel, gap, matchWidth) {
   panel.style.setProperty("--vibe-floating-max-height", `${maxHeight}px`);
   panel.style.left = `${left}px`;
   panel.style.top = `${top}px`;
+  // For an arrow: which edge it is on, and where along it the middle of the trigger is.
+  panel.setAttribute("data-side", side);
+  panel.style.setProperty(
+    "--vibe-floating-arrow",
+    `${vertical ? anchor.left + anchor.width / 2 - left : anchor.top + anchor.height / 2 - top}px`,
+  );
   // Only if it moved: setting it at all would stop a scroll that is under way.
   if (panel.scrollTop !== scrolled) {
     panel.scrollTop = scrolled;
@@ -163,10 +182,10 @@ function place(trigger, panel, gap, matchWidth) {
   }
 }
 
-// The placement a menu or popover asks for by its class. Other panels open below, from the left.
+// The placement a panel asks for by its class. Without one it opens below, from the left.
 function placement(panel, names) {
-  return names.find(
-    (name) => panel.classList.contains(`dropdown-${name}`) || panel.classList.contains(`popover-${name}`),
+  return names.find((name) =>
+    ["dropdown", "popover", "hovercard", "tooltip"].some((kind) => panel.classList.contains(`${kind}-${name}`)),
   );
 }
 
