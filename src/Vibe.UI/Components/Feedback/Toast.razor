@@ -9,7 +9,11 @@
      aria-live="@EffectiveAriaLive"
      aria-atomic="true"
      aria-label="@EffectiveAriaLabel"
-     data-state="@StateName">
+     data-state="@StateName"
+     @onmouseenter="() => SetHovered(true)"
+     @onmouseleave="() => SetHovered(false)"
+     @onfocusin="() => SetFocused(true)"
+     @onfocusout="() => SetFocused(false)">
     <div class="toast-content">
         @if (!string.IsNullOrWhiteSpace(_icon))
         {
@@ -75,6 +79,10 @@
     private CancellationTokenSource? _autoDismissCancellation;
     private Task? _autoDismissTask;
     private string? _autoDismissSnapshot;
+    private TimeSpan _autoDismissRemaining;
+    private long _autoDismissStarted;
+    private bool _hovered;
+    private bool _focused;
 
     /// <summary>
     /// Gets or sets the title of the toast.
@@ -155,7 +163,10 @@
     protected override string ComponentClass => CombineClasses(
         "vibe-toast",
         $"toast-{_variant}",
-        _isVisible ? "visible toast-visible" : "toast-hidden");
+        _isVisible ? "visible toast-visible" : "toast-hidden",
+        IsPaused ? "toast-paused" : null);
+
+    private bool IsPaused => _hovered || _focused;
 
     private bool HasMessageContent =>
         !string.IsNullOrWhiteSpace(_title) ||
@@ -221,10 +232,16 @@
 
         if (_isVisible && _effectiveDuration > 0)
         {
-            if (_autoDismissCancellation == null ||
-                !string.Equals(_autoDismissSnapshot, snapshot, StringComparison.Ordinal))
+            if (!string.Equals(_autoDismissSnapshot, snapshot, StringComparison.Ordinal))
             {
-                StartAutoDismiss(snapshot);
+                CancelAutoDismiss();
+                _autoDismissSnapshot = snapshot;
+                _autoDismissRemaining = TimeSpan.FromMilliseconds(_effectiveDuration);
+            }
+
+            if (_autoDismissCancellation == null && !IsPaused)
+            {
+                StartAutoDismiss();
             }
         }
         else
@@ -256,11 +273,42 @@
         }
     }
 
-    private void StartAutoDismiss(string snapshot)
+    private void SetHovered(bool hovered)
     {
-        CancelAutoDismiss();
+        _hovered = hovered;
+        UpdatePause();
+    }
+
+    private void SetFocused(bool focused)
+    {
+        _focused = focused;
+        UpdatePause();
+    }
+
+    // Whoever is reading the toast or about to press its button gets the time to do it.
+    private void UpdatePause()
+    {
+        if (_autoDismissSnapshot == null || !_isVisible)
+        {
+            return;
+        }
+
+        if (IsPaused && _autoDismissCancellation != null)
+        {
+            var remaining = _autoDismissRemaining - System.Diagnostics.Stopwatch.GetElapsedTime(_autoDismissStarted);
+            _autoDismissRemaining = remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+            StopAutoDismissTimer();
+        }
+        else if (!IsPaused && _autoDismissCancellation == null)
+        {
+            StartAutoDismiss();
+        }
+    }
+
+    private void StartAutoDismiss()
+    {
         _autoDismissCancellation = new CancellationTokenSource();
-        _autoDismissSnapshot = snapshot;
+        _autoDismissStarted = System.Diagnostics.Stopwatch.GetTimestamp();
         _autoDismissTask = AutoDismissAsync(_autoDismissCancellation.Token);
     }
 
@@ -268,7 +316,7 @@
     {
         try
         {
-            await Task.Delay(_effectiveDuration, cancellationToken);
+            await Task.Delay(_autoDismissRemaining, cancellationToken);
             await InvokeAsync(CloseAsync);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -285,6 +333,12 @@
 
     private void CancelAutoDismiss()
     {
+        StopAutoDismissTimer();
+        _autoDismissSnapshot = null;
+    }
+
+    private void StopAutoDismissTimer()
+    {
         if (_autoDismissCancellation == null)
         {
             return;
@@ -293,7 +347,6 @@
         _autoDismissCancellation.Cancel();
         _autoDismissCancellation.Dispose();
         _autoDismissCancellation = null;
-        _autoDismissSnapshot = null;
     }
 
     public void Dispose()

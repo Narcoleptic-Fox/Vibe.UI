@@ -1,30 +1,32 @@
 .vibe-tag {
     display: inline-flex;
     align-items: center;
+    max-width: 100%;
     gap: var(--vibe-spacing-2);
     border-radius: calc(var(--vibe-radius) * 0.75);
     border: 1px solid var(--vibe-border);
     background: var(--vibe-secondary);
     color: var(--vibe-foreground);
     font-family: var(--vibe-font);
-    line-height: 1;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
     user-select: none;
 }
 
 .vibe-tag-small {
-    height: 1.5rem;
+    min-height: 1.5rem;
     padding: 0 var(--vibe-spacing-2);
     font-size: 0.75rem;
 }
 
 .vibe-tag-medium {
-    height: 1.75rem;
+    min-height: 1.75rem;
     padding: 0 var(--vibe-spacing-3);
     font-size: 0.875rem;
 }
 
 .vibe-tag-large {
-    height: 2rem;
+    min-height: 2rem;
     padding: 0 var(--vibe-spacing-4);
     font-size: 0.875rem;
 }
@@ -42,15 +44,15 @@
 }
 
 .vibe-tag-success {
-    background: hsl(142 76% 36%);
-    color: hsl(0 0% 100%);
-    border-color: hsl(142 76% 36%);
+    background: var(--vibe-success);
+    color: var(--vibe-success-foreground);
+    border-color: var(--vibe-success);
 }
 
 .vibe-tag-warning {
-    background: hsl(45 93% 47%);
-    color: hsl(20 14.3% 4.1%);
-    border-color: hsl(45 93% 47%);
+    background: var(--vibe-warning);
+    color: var(--vibe-warning-foreground);
+    border-color: var(--vibe-warning);
 }
 
 .vibe-tag-danger {
@@ -60,15 +62,16 @@
 }
 
 .vibe-tag-info {
-    background: hsl(199 89% 48%);
-    color: hsl(0 0% 100%);
-    border-color: hsl(199 89% 48%);
+    background: var(--vibe-info);
+    color: var(--vibe-info-foreground);
+    border-color: var(--vibe-info);
 }
 
 .vibe-tag-remove {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     min-width: 1.5rem;
     min-height: 1.5rem;
     border-radius: calc(var(--vibe-radius) * 0.5);

@@ -14,9 +14,14 @@ namespace Vibe.UI.Services.Toast
         public event EventHandler<ToastEventArgs>? OnToastAdded;
 
         /// <summary>
-        /// Event raised when a toast notification is removed.
+        /// Lets a service of your own dismiss a toast early. This one never raises it: a toast times
+        /// itself, because only the toast knows that someone is still pointing at it or reading it.
         /// </summary>
-        public event EventHandler<ToastEventArgs>? OnToastRemoved;
+        public event EventHandler<ToastEventArgs>? OnToastRemoved
+        {
+            add { }
+            remove { }
+        }
 
         /// <summary>
         /// Shows a default toast notification.
@@ -77,30 +82,7 @@ namespace Vibe.UI.Services.Toast
 
             OnToastAdded?.Invoke(this, args);
 
-            // Schedule removal of the toast after the duration
-            _ = RemoveAfterDelayAsync(args, safeDuration);
-
             return Task.CompletedTask;
-        }
-
-        private async Task RemoveAfterDelayAsync(ToastEventArgs args, int duration)
-        {
-            try
-            {
-                await Task.Delay(duration).ConfigureAwait(false);
-                try
-                {
-                    OnToastRemoved?.Invoke(this, args);
-                }
-                catch
-                {
-                    // Swallow event handler exceptions to avoid unobserved task exceptions.
-                }
-            }
-            catch
-            {
-                // Ignore: Task.Delay can throw for cancellation, etc. (none expected here).
-            }
         }
     }
 }

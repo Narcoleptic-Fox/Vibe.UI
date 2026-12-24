@@ -74,7 +74,21 @@ about each.
 - `DropdownMenu`, `Popover`, `DatePicker`, `DateRangePicker`, and the lists of `Combobox` and
   `MultiSelect` open above the page, so a scrolling or clipping parent, such as a dialog, no longer
   cuts them off. They open on the opposite side when there is no room on their own.
-- Escape closes a `Popover` whose `IsOpen` is not bound.
+- Tab leaves a `TransferList`, and Escape closes a `Popover` whose `IsOpen` is not bound. Both held
+  keyboard users in place.
+- The close button on a toast from `IToastService` works with the mouse. The toast waits while it is
+  pointed at or has focus, and only errors and warnings interrupt a screen reader. A duration of 0
+  keeps it open until it is closed.
+- `Calendar` and `TreeView` move with the arrow keys, Home and End, and take one press of Tab.
+  Enter on a nested tree item no longer selects its parent too.
+- `Tooltip` adds no tab stop of its own around a button or link, describes that control to a screen
+  reader, stays while the pointer is on it, and wraps long text.
+- `NotificationCenter` takes focus when it opens and gives it back on Escape.
+- Windows high contrast themes show focus and which option is on, checked or selected, in every
+  input, `Tabs`, `Stepper`, `Progress` and `Pagination`. More components follow the reduced motion
+  setting.
+- An indeterminate `Checkbox` shows its dash natively, and `Tag` text has enough contrast.
+- `EmptyState` has the styles its title, description, icon and action were missing.
 - `DateRangePicker` shows the range the page passes back, so a page that turns a range down keeps
   its own.
 - A click is no longer lost when leaving a field makes its message appear or go and the form moves.
