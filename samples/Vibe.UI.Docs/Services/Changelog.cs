@@ -10,7 +10,7 @@ namespace Vibe.UI.Docs.Services;
 /// </summary>
 public static class Changelog
 {
-    private const string RepositoryFiles = InstallCommands.RepositoryUrl + "/blob/main/";
+    private const string RepositoryFiles = "https://github.com/Narcoleptic-Fox/Vibe.UI/blob/main/";
 
     /// <summary>The versions in the order the changelog lists them, newest first.</summary>
     public static IReadOnlyList<ChangelogVersion> Versions { get; } = Parse(Read());
