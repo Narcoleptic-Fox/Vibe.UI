@@ -53,6 +53,7 @@
    ---------------------------------------- */
 
 .vibe-dialog-body ::deep .vibe-dialog-message {
+  overflow-wrap: anywhere;
   color: var(--vibe-muted-foreground);
   font-size: 0.875rem;
   line-height: 1.5;
@@ -68,7 +69,7 @@
   padding: 0 0.75rem;
   border: 1px solid var(--vibe-input, var(--vibe-border));
   border-radius: var(--vibe-radius-sm);
-  background: var(--vibe-background);
+  background: var(--vibe-card);
   color: var(--vibe-foreground);
   font: inherit;
   /* 16px on a phone, so that focusing the box does not zoom the page. */
@@ -111,6 +112,30 @@
 
 .vibe-dialog-body ::deep .vibe-dialog-button-primary:hover {
   background: color-mix(in srgb, var(--vibe-primary) 90%, black);
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-button-warning {
+  background: var(--vibe-warning);
+  color: var(--vibe-warning-foreground);
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-button-warning:hover {
+  background: color-mix(in srgb, var(--vibe-warning) 90%, black);
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-button-destructive {
+  background: var(--vibe-destructive);
+  color: var(--vibe-destructive-foreground);
+}
+
+.vibe-dialog-body ::deep .vibe-dialog-button-destructive:hover {
+  background: color-mix(in srgb, var(--vibe-destructive) 90%, black);
+}
+
+/* As a disabled Button looks. */
+.vibe-dialog-body ::deep .vibe-dialog-button:disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .vibe-dialog-body ::deep .vibe-dialog-button-secondary {

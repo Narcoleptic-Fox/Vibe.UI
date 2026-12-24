@@ -45,7 +45,7 @@ public class VibeGridPageTests : E2ETestBase
     {
         await OpenAsync();
 
-        await Page.Locator(".vibe-grid-pager").GetByText("2", new() { Exact = true }).ClickAsync();
+        await Page.Locator("[data-testid='grid-preview'] .vibe-grid-pager").GetByText("2", new() { Exact = true }).ClickAsync();
         await Assertions.Expect(FirstCell).ToHaveTextAsync("Part 011");
         await Assertions.Expect(Requests).ToHaveTextAsync("Requests to the provider: 2");
 
@@ -66,7 +66,7 @@ public class VibeGridPageTests : E2ETestBase
         await Assertions.Expect(Requests).ToHaveTextAsync("Requests to the provider: 4");
 
         // Six rows are one page: the paginator has nothing to offer and is not drawn.
-        await Assertions.Expect(Page.Locator(".vibe-grid-pager")).ToHaveCountAsync(0);
+        await Assertions.Expect(Page.Locator("[data-testid='grid-preview'] .vibe-grid-pager")).ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -245,8 +245,8 @@ public class VibeGridPageTests : E2ETestBase
         await second.ScrollIntoViewIfNeededAsync();
 
         // The grid lifts controls in a linked row above the link. It must not move the ones a
-        // component has placed on purpose: a checkbox's hidden input is absolute, and so is a
-        // menu's panel. Lifted with a rule that outweighed theirs, both would be put back in
+        // component has placed on purpose: a checkbox's hidden input is absolute, and a menu's
+        // panel is fixed. Lifted with a rule that outweighed theirs, both would be put back in
         // the flow.
         var input = second.Locator("input[type='checkbox']");
         (await input.EvaluateAsync<string>("e => getComputedStyle(e).position")).ShouldBe("absolute");
@@ -263,7 +263,7 @@ public class VibeGridPageTests : E2ETestBase
         await Assertions.Expect(panel).ToBeVisibleAsync();
         var placed = await panel.EvaluateAsync<string[]>(
             "e => [getComputedStyle(e).position, getComputedStyle(e).zIndex]");
-        placed[0].ShouldBe("absolute");
+        placed[0].ShouldBe("fixed");
         placed[1].ShouldBe("50");
 
         // The panel hangs over the row below. Its item must get the click, not that row's link.

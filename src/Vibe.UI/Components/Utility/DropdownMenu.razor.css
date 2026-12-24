@@ -127,6 +127,22 @@
 }
 
 /* ----------------------------------------
+   ABOVE THE PAGE
+   vibe-floating.js opens the panel in the browser's top layer, where no scrolling or clipping
+   parent can cut it off, and sets its left and top. The rules above place it until the script
+   is there, or if it never is.
+   ---------------------------------------- */
+
+.dropdown-content[data-floating] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-height: var(--vibe-floating-max-height, none);
+    overflow-y: auto;
+    transform: none;
+}
+
+/* ----------------------------------------
    DROPDOWN BACKDROP
    ---------------------------------------- */
 
@@ -134,6 +150,11 @@
     position: fixed;
     inset: 0;
     z-index: 40;
+    /* The browser gives an element in the top layer a size, border and padding of its own. */
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
     background-color: transparent;
 }
 
@@ -283,4 +304,15 @@
 .dropdown-content:focus-visible {
     outline: 2px solid var(--vibe-ring);
     outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dropdown-content {
+        animation: none;
+    }
+
+    .dropdown-trigger,
+    ::deep .dropdown-item {
+        transition: none;
+    }
 }

@@ -98,6 +98,12 @@ public class AddCommand : AsyncCommand<AddCommand.Settings>
             return 1;
         }
 
+        if (!string.IsNullOrEmpty(settings.Name) && !ComponentService.IsComponentName(settings.Name))
+        {
+            AnsiConsole.MarkupLine($"[red]Error:[/] {Markup.Escape(ComponentService.InvalidNameMessage(settings.Name))}");
+            return 1;
+        }
+
         AnsiConsole.MarkupLine($"[blue]Adding {component.Name} component...[/]\n");
 
         // Everything the component needs in order to compile, worked out from its source.

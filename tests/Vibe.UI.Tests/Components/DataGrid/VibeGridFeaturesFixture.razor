@@ -1,0 +1,70 @@
+@* The grid with what a list page asks of it: a choice of page size, a toolbar, a header that
+   stays, columns the user can resize, and a cell drawn by the page. VibeGridFeaturesTests
+   drives this. *@
+@using Microsoft.AspNetCore.Components.QuickGrid
+
+<VibeGrid @ref="Grid" TGridItem="Row" ItemsProvider="Provide" ItemKey="row => row.Id"
+          PageSize="PageSize" PageSizeChanged="RememberSize" PageSizeOptions="PageSizeOptions"
+          MaxHeight="@MaxHeight" ResizableColumns="ResizableColumns" ResizeLabel="@ResizeLabel"
+          Toolbar="@(WithToolbar ? Bar : null)">
+    <ChildContent>
+        <VibeColumn Property="row => row.Name" Sortable="true" Href="@NameHref">
+            <strong>@context.Name (@context.Id)</strong>
+        </VibeColumn>
+        <VibeColumn Property="row => row.Stock" />
+    </ChildContent>
+</VibeGrid>
+
+<button id="poke" type="button" @onclick="() => pokes++">Poked @pokes</button>
+
+@code {
+    public sealed record Row(int Id, string Name, int Stock);
+
+    private static readonly RenderFragment Bar = @<button id="add" type="button">Add</button>;
+
+    private int pokes;
+
+    [Parameter] public int PageSize { get; set; } = 10;
+
+    /// <summary>Whether the page takes the size the user chose and gives it back, as @bind does.</summary>
+    [Parameter] public bool Bound { get; set; }
+
+    [Parameter] public int[]? PageSizeOptions { get; set; }
+
+    [Parameter] public string? MaxHeight { get; set; }
+
+    [Parameter] public bool ResizableColumns { get; set; }
+
+    [Parameter] public string ResizeLabel { get; set; } = "Resize {0}";
+
+    [Parameter] public bool WithToolbar { get; set; }
+
+    [Parameter] public Func<Row, string?>? NameHref { get; set; }
+
+    public VibeGrid<Row> Grid { get; private set; } = default!;
+
+    public List<VibeGridRequest> Requests { get; } = [];
+
+    public List<int> ChosenSizes { get; } = [];
+
+    private void RememberSize(int size)
+    {
+        ChosenSizes.Add(size);
+        if (Bound)
+        {
+            PageSize = size;
+        }
+    }
+
+    // Answers with a query, as a server contract whose items are an IEnumerable does.
+    private ValueTask<VibeGridPage<Row>> Provide(VibeGridRequest request)
+    {
+        Requests.Add(request);
+        IEnumerable<Row> page = Enumerable
+            .Range(1, 95)
+            .Skip(request.Page * request.PageSize)
+            .Take(request.PageSize)
+            .Select(i => new Row(i, $"Row {i}", i % 7));
+        return ValueTask.FromResult(new VibeGridPage<Row>(page, 95));
+    }
+}

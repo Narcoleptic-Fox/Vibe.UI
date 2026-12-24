@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Vibe.UI.Components;
 
 /// <summary>
@@ -21,7 +23,18 @@ public readonly record struct VibeGridRequest(
 /// <typeparam name="TItem">The type of a row.</typeparam>
 /// <param name="Items">The items on this page.</param>
 /// <param name="TotalCount">The number of items on every page together.</param>
-public sealed record VibeGridPage<TItem>(IReadOnlyCollection<TItem> Items, int TotalCount);
+[method: JsonConstructor]
+public sealed record VibeGridPage<TItem>(IReadOnlyCollection<TItem> Items, int TotalCount)
+{
+    /// <summary>
+    /// A page from any sequence, such as a server contract's <c>IEnumerable</c>. It is read once,
+    /// here, so a query that fails does so in the provider and is shown as any failure is.
+    /// </summary>
+    /// <param name="items">The items on this page.</param>
+    /// <param name="totalCount">The number of items on every page together.</param>
+    public VibeGridPage(IEnumerable<TItem> items, int totalCount)
+        : this(items as IReadOnlyCollection<TItem> ?? items.ToList(), totalCount) { }
+}
 
 /// <summary>
 /// A page together with the question it answered. It is what a <see cref="VibeGrid{TGridItem}"/>

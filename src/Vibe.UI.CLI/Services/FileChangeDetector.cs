@@ -101,10 +101,17 @@ public class FileChangeDetector
 
         var fileName = Path.GetFileName(filePath);
         var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-        var backupFileName = $"{Path.GetFileNameWithoutExtension(fileName)}_{timestamp}{Path.GetExtension(fileName)}";
-        var backupPath = Path.Combine(backupDir, backupFileName);
+        var name = $"{Path.GetFileNameWithoutExtension(fileName)}_{timestamp}";
+        var extension = Path.GetExtension(fileName);
+        var backupPath = Path.Combine(backupDir, name + extension);
 
-        File.Copy(filePath, backupPath, true);
+        // An earlier copy from the same second is somebody's work too.
+        for (var copy = 2; File.Exists(backupPath); copy++)
+        {
+            backupPath = Path.Combine(backupDir, $"{name}_{copy}{extension}");
+        }
+
+        File.Copy(filePath, backupPath);
         return backupPath;
     }
 

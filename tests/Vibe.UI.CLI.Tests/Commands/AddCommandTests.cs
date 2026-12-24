@@ -330,4 +330,27 @@ public class AddCommandTests : IDisposable
             Directory.Delete(_testProjectPath, true);
         }
     }
+
+    [Fact]
+    public async Task ExecuteAsync_WithANameThatIsNotAComponentName_WritesNothing()
+    {
+        var infrastructure = Path.Combine(_testProjectPath, "Vibe", "Base");
+        Directory.CreateDirectory(infrastructure);
+        await File.WriteAllTextAsync(Path.Combine(infrastructure, "ClassBuilder.cs"), "");
+        await File.WriteAllTextAsync(Path.Combine(infrastructure, "VibeComponent.cs"), "");
+        await new ConfigService().SaveConfigAsync(_testProjectPath, new VibeConfig { ComponentsDirectory = "Components" });
+
+        var result = await _command.ExecuteAsync(
+            new CommandContext(Array.Empty<string>(), new TestRemainingArguments(), "add", null),
+            new AddCommand.Settings
+            {
+                Component = "dialog",
+                Name = "../[Outside]",
+                SkipPrompts = true,
+                ProjectPath = _testProjectPath
+            });
+
+        result.Should().Be(1);
+        Directory.Exists(Path.Combine(_testProjectPath, "Components")).Should().BeFalse();
+    }
 }

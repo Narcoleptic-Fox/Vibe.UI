@@ -28,6 +28,11 @@ about each.
 - The built-in color schemes are Tide (the default), Ink and Dune. Slate, Gray, Zinc, Neutral, Stone
   and Blue are removed.
 - `Sidebar.Open`, `Close` and `Toggle` return a `Task`.
+- `RichTextEditor` shows its content as text unless `RenderTrustedHtml` is set.
+- A custom theme color or `BorderRadius` that is not a CSS color or length throws.
+- `vibe add --name` takes only a valid component name.
+- Clicking a date box of `DateRangePicker`, or pressing Enter in it, no longer opens the calendar,
+  because the boxes take typing. The calendar button and the down arrow open it.
 
 ### Removed (breaking)
 
@@ -39,7 +44,8 @@ about each.
 
 - `VibeGrid` and `VibeColumn`: a data grid over Microsoft's QuickGrid that pages and sorts through a
   provider. It draws a skeleton while the first page loads, and has messages for no rows and for a
-  provider that throws, with a button to try again.
+  provider that throws, with a button to try again. Optional: a choice of page size, a toolbar, a
+  header that stays while the rows scroll, and columns the user can resize.
 - `PropertyInput`: one form field from one model property. The control, label, required marker and
   limits come from the property.
 - `PropertyValue`: a property's label and value in one line, from the same metadata as
@@ -49,6 +55,9 @@ about each.
 - `Select` binds typed values, and the bound inputs tell the form's `EditContext` when they change.
 - `Size` on `Select`, `Combobox`, `DatePicker` and `MultiSelect`. Single-line inputs are 32, 40 or
   48 pixels high at Small, Medium and Large.
+- `DateRangePicker` takes typed dates, and tells the form around it when a date changes.
+- `ShowConfirmAsync` and `ShowPromptAsync` take a `DialogTone` for the color of the OK button.
+  `ShowPromptAsync` can require an answer, and Enter gives it.
 - `Link` marks itself as the current page with `Match`.
 - CLI: `vibe theme apply`, `vibe init --theme` and `--with-fluentvalidation`, and
   `vibe update --infrastructure`.
@@ -77,6 +86,11 @@ about each.
   setting.
 - An indeterminate `Checkbox` shows its dash natively, and `Tag` text has enough contrast.
 - `EmptyState` has the styles its title, description, icon and action were missing.
+- `DropdownMenu` opens above the page, so a scrolling or clipping parent no longer cuts it off. It
+  opens on the opposite side when there is no room on its own.
+- `DateRangePicker` shows the range the page passes back, so a page that turns a range down keeps
+  its own.
+- A click is no longer lost when leaving a field makes its message appear or go and the form moves.
 - Enter that picks an option in `MultiSelect` or `Combobox` no longer submits the form around it.
 - Refreshing a project that `1.0.0-alpha1` set up no longer leaves each service in it twice, which
   did not compile.

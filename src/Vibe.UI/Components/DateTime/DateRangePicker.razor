@@ -1,4 +1,6 @@
 @using System.Globalization
+@using System.Linq.Expressions
+@using Microsoft.AspNetCore.Components.Forms
 @namespace Vibe.UI.Components
 @inherits Base.VibeComponent
 @implements IAsyncDisposable
@@ -16,20 +18,18 @@
                     Id="@_startInputId"
                     class="daterange-start-input"
                     type="text"
-                    Value="@FormattedStartDate"
-                    ReadOnly="true"
+                    Value="@(_startEntry.Text ?? FormattedStartDate)"
+                    ValueChanged="@((string? text) => _startEntry.Text = text)"
                     Placeholder="@StartDatePlaceholder"
                     Disabled="@Disabled"
                     Size="@EffectiveSize"
+                    autocomplete="off"
                     aria-label="@StartDatePlaceholder"
-                    aria-haspopup="dialog"
-                    aria-expanded="@AriaBool(IsOpen)"
-                    aria-controls="@_popupId"
-                    aria-invalid="@FieldAriaInvalid"
-                    aria-describedby="@FieldDescribedBy"
-                    aria-errormessage="@FieldErrorId"
+                    aria-invalid="@(_startEntry.Error is null ? FieldAriaInvalid : "true")"
+                    aria-describedby="@DescribedBy(_startEntry, _startErrorId)"
+                    aria-errormessage="@(ShowsError(_startEntry) ? _startErrorId : FieldErrorId)"
                     aria-required="@FieldAriaRequired"
-                    @onclick="() => ToggleCalendar(true, _startInputId)"
+                    @onchange="e => CommitTextAsync(e, true)"
                     @onkeydown="e => HandleInputKeyDown(e, true, _startInputId)" />
 
                 <div class="daterange-separator" aria-hidden="true">
@@ -40,19 +40,17 @@
                     Id="@_endInputId"
                     class="daterange-end-input"
                     type="text"
-                    Value="@FormattedEndDate"
-                    ReadOnly="true"
+                    Value="@(_endEntry.Text ?? FormattedEndDate)"
+                    ValueChanged="@((string? text) => _endEntry.Text = text)"
                     Placeholder="@EndDatePlaceholder"
                     Disabled="@Disabled"
                     Size="@EffectiveSize"
+                    autocomplete="off"
                     aria-label="@EndDatePlaceholder"
-                    aria-haspopup="dialog"
-                    aria-expanded="@AriaBool(IsOpen)"
-                    aria-controls="@_popupId"
-                    aria-invalid="@FieldAriaInvalid"
-                    aria-describedby="@FieldDescribedBy"
-                    aria-errormessage="@FieldErrorId"
-                    @onclick="() => ToggleCalendar(false, _endInputId)"
+                    aria-invalid="@(_endEntry.Error is null ? FieldAriaInvalid : "true")"
+                    aria-describedby="@DescribedBy(_endEntry, _endErrorId)"
+                    aria-errormessage="@(ShowsError(_endEntry) ? _endErrorId : FieldErrorId)"
+                    @onchange="e => CommitTextAsync(e, false)"
                     @onkeydown="e => HandleInputKeyDown(e, false, _endInputId)" />
             </div>
         </CascadingValue>
@@ -87,6 +85,15 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
         </button>
     </div>
+
+    @if (ShowsError(_startEntry))
+    {
+        <div class="daterange-error" id="@_startErrorId" role="alert">@_startEntry.Error</div>
+    }
+    @if (ShowsError(_endEntry))
+    {
+        <div class="daterange-error" id="@_endErrorId" role="alert">@_endEntry.Error</div>
+    }
 
     @if (IsOpen)
     {
@@ -249,6 +256,34 @@
         public bool IsToday { get; init; }
     }
 
+    /// <summary>What is in one of the boxes when it is not the date the picker holds.</summary>
+    private sealed class DateEntry
+    {
+        /// <summary>The text being typed, or typed and refused. Null while the box shows the date.</summary>
+        public string? Text { get; set; }
+
+        /// <summary>Why the text was refused, once the box was left.</summary>
+        public string? Error { get; set; }
+
+        /// <summary>The box's link to the form.</summary>
+        public EditContextField FormField { get; } = new();
+
+        public void Refuse(string error)
+        {
+            Error = error;
+            FormField.SetParsingError(error);
+        }
+
+        public void Reset()
+        {
+            Text = null;
+            Error = null;
+            FormField.SetParsingError(null);
+        }
+    }
+
+    private readonly DateEntry _startEntry = new();
+    private readonly DateEntry _endEntry = new();
     private readonly string _componentId = $"daterangepicker-{Guid.NewGuid():N}";
     private IJSObjectReference? _domModule;
     private ElementReference _startGridReference;
@@ -256,16 +291,24 @@
     private DateTime? _focusedDate;
     private DateTime? _previousStartDate;
     private DateTime? _previousEndDate;
+    private DateTime? _appliedStartDate;
+    private DateTime? _appliedEndDate;
+    private bool _hasAppliedRange;
     private string? _pendingFocusElementId;
     private string? _restoreFocusElementId;
 
     [CascadingParameter]
     private FormFieldContext? FieldContext { get; set; }
 
+    [CascadingParameter]
+    private EditContext? EditContext { get; set; }
+
     private string _popupId => $"{_componentId}-popup";
     private string _startInputId => FieldContext?.ControlId ?? $"{_componentId}-start-input";
     private string _endInputId => $"{_componentId}-end-input";
     private string _triggerId => $"{_componentId}-trigger";
+    private string _startErrorId => $"{_componentId}-start-error";
+    private string _endErrorId => $"{_componentId}-end-error";
 
     // Field ARIA applied explicitly to the inner inputs (their own FormField cascade is
     // suppressed so they do not both claim the field ControlId).
@@ -274,11 +317,28 @@
     private string? FieldDescribedBy => FieldContext?.DescribedBy;
     private string? FieldErrorId => FieldContext?.ErrorId;
 
+    // Inside a FormField that shows this date's messages, the form's own message area says it:
+    // saying it here too would print it twice.
+    private bool ShowsError(DateEntry entry) =>
+        entry.Error is not null
+        && !(entry.FormField.Field is { } bound && FieldContext?.ValidatedField is { } shown && bound.Equals(shown));
+
+    private string? DescribedBy(DateEntry entry, string errorId) =>
+        !ShowsError(entry) ? FieldDescribedBy
+        : FieldDescribedBy is null ? errorId
+        : $"{FieldDescribedBy} {errorId}";
+
     [Parameter]
     public DateTime? StartDate { get; set; }
 
     [Parameter]
     public EventCallback<DateTime?> StartDateChanged { get; set; }
+
+    /// <summary>
+    /// Names the bound start date to the form. <c>@bind-StartDate</c> supplies it.
+    /// </summary>
+    [Parameter]
+    public Expression<Func<DateTime?>>? StartDateExpression { get; set; }
 
     [Parameter]
     public DateTime? EndDate { get; set; }
@@ -287,13 +347,32 @@
     public EventCallback<DateTime?> EndDateChanged { get; set; }
 
     /// <summary>
-    /// Gets or sets the compatibility callback invoked when the range is applied.
+    /// Names the bound end date to the form. <c>@bind-EndDate</c> supplies it.
+    /// </summary>
+    [Parameter]
+    public Expression<Func<DateTime?>>? EndDateExpression { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback invoked with both dates when the range changes: applied from the
+    /// calendar, typed or cleared.
     /// </summary>
     [Parameter]
     public EventCallback<(DateTime? StartDate, DateTime? EndDate)> OnChange { get; set; }
 
+    /// <summary>
+    /// Gets or sets how the dates are written, as a .NET date format. A typed date is read the same
+    /// way round, with or without leading zeros, with a two or four digit year, and with any of
+    /// slash, dash, dot or space between the parts. <c>yyyy-MM-dd</c> is always read as well.
+    /// </summary>
     [Parameter]
     public string Format { get; set; } = "MM/dd/yyyy";
+
+    /// <summary>
+    /// Gets or sets the message shown when a typed text is not a date. Defaults to a short English
+    /// sentence with today's date as the example.
+    /// </summary>
+    [Parameter]
+    public string? ParsingErrorMessage { get; set; }
 
     [Parameter]
     public string StartDatePlaceholder { get; set; } = "Start Date";
@@ -346,7 +425,21 @@
 
     private ComponentSize EffectiveSize => Enum.IsDefined(typeof(ComponentSize), Size) ? Size : ComponentSize.Medium;
 
-    private bool ShowClear => Clearable && (StartDate.HasValue || EndDate.HasValue);
+    // The range shown. A date with a binding callback attached belongs to the parent: it is shown
+    // as the parent last passed it, so a parent that refuses or adjusts a change is believed. A
+    // date nobody is bound to has no one to pass it back, so the range applied here is shown
+    // until the parent sets one.
+    private DateTime? CurrentStartDate =>
+        _hasAppliedRange && !StartDateChanged.HasDelegate ? _appliedStartDate : StartDate;
+
+    private DateTime? CurrentEndDate =>
+        _hasAppliedRange && !EndDateChanged.HasDelegate ? _appliedEndDate : EndDate;
+
+    // Text that was refused can be cleared as well, not only a date.
+    private bool ShowClear => Clearable
+        && (HasRange || _startEntry.Error is not null || _endEntry.Error is not null);
+
+    private bool HasRange => CurrentStartDate.HasValue || CurrentEndDate.HasValue;
 
     private bool IsOpen { get; set; }
     private int CurrentStartMonth { get; set; }
@@ -367,8 +460,8 @@
 
     private bool IsPreviousMonthDisabled => !CanShiftPairedCalendars(-1);
     private bool IsNextMonthDisabled => !CanShiftPairedCalendars(1);
-    private string FormattedStartDate => StartDate.HasValue ? StartDate.Value.ToString(Format, CultureInfo.CurrentCulture) : string.Empty;
-    private string FormattedEndDate => EndDate.HasValue ? EndDate.Value.ToString(Format, CultureInfo.CurrentCulture) : string.Empty;
+    private string FormattedStartDate => CurrentStartDate?.ToString(Format, CultureInfo.CurrentCulture) ?? string.Empty;
+    private string FormattedEndDate => CurrentEndDate?.ToString(Format, CultureInfo.CurrentCulture) ?? string.Empty;
     private string[] DayNames => GetDayNames();
     private List<List<CalendarDay>> StartCalendarDays => GenerateCalendar(CurrentStartYear, CurrentStartMonth);
     private List<List<CalendarDay>> EndCalendarDays => GenerateCalendar(CurrentEndYear, CurrentEndMonth);
@@ -378,8 +471,8 @@
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        TempStartDate = StartDate;
-        TempEndDate = EndDate;
+        TempStartDate = CurrentStartDate;
+        TempEndDate = CurrentEndDate;
         InitializeCalendars();
         _previousStartDate = StartDate;
         _previousEndDate = EndDate;
@@ -390,10 +483,30 @@
         base.OnParametersSet();
 
         var parametersChanged = StartDate != _previousStartDate || EndDate != _previousEndDate;
+        if (parametersChanged)
+        {
+            // The parent has set a range of its own, which replaces one applied here unheard.
+            _hasAppliedRange = false;
+        }
+
+        _startEntry.FormField.Update(EditContext, StartDateExpression);
+        _endEntry.FormField.Update(EditContext, EndDateExpression);
+
+        // A date the parent sets replaces what was typed in its own box, and leaves the other's.
+        if (StartDate != _previousStartDate)
+        {
+            _startEntry.Reset();
+        }
+
+        if (EndDate != _previousEndDate)
+        {
+            _endEntry.Reset();
+        }
+
         if (!IsOpen || parametersChanged)
         {
-            TempStartDate = StartDate;
-            TempEndDate = EndDate;
+            TempStartDate = CurrentStartDate;
+            TempEndDate = CurrentEndDate;
         }
 
         if (!IsOpen && parametersChanged)
@@ -408,8 +521,8 @@
     private void InitializeCalendars()
     {
         var today = DateTime.Today;
-        var startView = StartDate ?? today;
-        var endView = EndDate ?? startView.AddMonths(1);
+        var startView = CurrentStartDate ?? today;
+        var endView = CurrentEndDate ?? startView.AddMonths(1);
 
         SetCalendarMonth(startView, true);
         SetCalendarMonth(endView, false);
@@ -434,8 +547,8 @@
     private void OpenCalendar(bool focusStartDate, string restoreFocusElementId)
     {
         _restoreFocusElementId = restoreFocusElementId;
-        TempStartDate = StartDate;
-        TempEndDate = EndDate;
+        TempStartDate = CurrentStartDate;
+        TempEndDate = CurrentEndDate;
         InitializeCalendars();
         StartDateFocused = focusStartDate;
         _focusedDate = GetInitialFocusDate(focusStartDate);
@@ -457,9 +570,10 @@
 
     private void HandleInputKeyDown(KeyboardEventArgs args, bool focusStartDate, string restoreFocusElementId)
     {
-        if (args.Key is "Enter" or " " or "ArrowDown")
+        // Space and Enter belong to the text being typed; the calendar button answers to them.
+        if (args.Key == "ArrowDown")
         {
-            if (!IsOpen)
+            if (!IsOpen && !Disabled)
             {
                 OpenCalendar(focusStartDate, restoreFocusElementId);
             }
@@ -641,11 +755,147 @@
         _focusedDate = date.Date;
     }
 
-    private Task ApplySelection()
+    private async Task ApplySelection()
     {
         CloseCalendar();
-        return CommitRange(TempStartDate?.Date, TempEndDate?.Date);
+        _startEntry.Reset();
+        _endEntry.Reset();
+        await CommitRange(TempStartDate?.Date, TempEndDate?.Date);
+        _startEntry.FormField.NotifyChanged();
+        _endEntry.FormField.NotifyChanged();
     }
+
+    // A box was left, or Enter was pressed in it. Until then the text is on its way to being a
+    // date and nobody is told about it.
+    private async Task CommitTextAsync(ChangeEventArgs args, bool isStart)
+    {
+        if (Disabled)
+        {
+            return;
+        }
+
+        var entry = isStart ? _startEntry : _endEntry;
+        entry.Text = args.Value?.ToString() ?? string.Empty;
+
+        var start = CurrentStartDate;
+        var end = CurrentEndDate;
+
+        if (!TryReadDate(entry.Text, out var date, out var error)
+            || (!isStart && IsBefore(date, start, out error)))
+        {
+            entry.Refuse(error!);
+            return;
+        }
+
+        entry.Reset();
+
+        if (isStart)
+        {
+            start = date;
+
+            // As in the calendar: a start after the end leaves the end to be chosen again.
+            if (IsBefore(end, start, out _))
+            {
+                end = null;
+            }
+
+            // An end that was refused may only have been waiting for this start.
+            if (_endEntry.Error is not null
+                && TryReadDate(_endEntry.Text!, out var waitingEnd, out _)
+                && !IsBefore(waitingEnd, start, out _))
+            {
+                _endEntry.Reset();
+                end = waitingEnd;
+            }
+        }
+        else
+        {
+            end = date;
+        }
+
+        if (start?.Date != CurrentStartDate?.Date || end?.Date != CurrentEndDate?.Date)
+        {
+            await CommitRange(start, end);
+        }
+
+        entry.FormField.NotifyChanged();
+
+        // A rule about the other date can depend on this one. An empty one is not judged before
+        // its own box has been visited.
+        if ((isStart ? end : start) is not null)
+        {
+            (isStart ? _endEntry : _startEntry).FormField.NotifyChanged();
+        }
+    }
+
+    private bool TryReadDate(string text, out DateTime? date, out string? error)
+    {
+        date = null;
+        error = null;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return true;
+        }
+
+        if (!TryParseDate(text.Trim(), out var parsed))
+        {
+            error = ParsingErrorMessage ?? $"Enter a date like {Show(DateTime.Today)}.";
+            return false;
+        }
+
+        if (!IsDateNavigable(parsed))
+        {
+            error = $"Enter a date from {Show(GetEffectiveMinDate())} to {Show(GetEffectiveMaxDate())}.";
+            return false;
+        }
+
+        date = parsed.Date;
+        return true;
+    }
+
+    private bool IsBefore(DateTime? end, DateTime? start, out string? error)
+    {
+        error = null;
+        if (end is null || start is null || end.Value.Date >= start.Value.Date)
+        {
+            return false;
+        }
+
+        error = $"Enter an end date on or after {Show(start.Value)}.";
+        return true;
+    }
+
+    private string Show(DateTime date) => date.ToString(Format, CultureInfo.CurrentCulture);
+
+    // Reads the order of day, month and year from Format and never from the culture: the boxes
+    // show dates in that order, and 03/04 must not mean one day on screen and another when typed.
+    private bool TryParseDate(string text, out DateTime date)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        if (DateTime.TryParseExact(text, Format, culture, DateTimeStyles.None, out date))
+        {
+            return true;
+        }
+
+        var pattern = Format.Length == 1 ? culture.DateTimeFormat.GetAllDateTimePatterns(Format[0])[0] : Format;
+        pattern = WithPlainSeparators(pattern);
+        if (!pattern.Contains("MMM", StringComparison.Ordinal))
+        {
+            pattern = pattern.Replace("MM", "M", StringComparison.Ordinal);
+        }
+
+        if (!pattern.Contains("ddd", StringComparison.Ordinal))
+        {
+            pattern = pattern.Replace("dd", "d", StringComparison.Ordinal);
+        }
+
+        string[] patterns = [pattern, pattern.Replace("yyyy", "yy", StringComparison.Ordinal), "yyyy M d"];
+        return DateTime.TryParseExact(WithPlainSeparators(text), patterns, culture, DateTimeStyles.None, out date);
+    }
+
+    private static string WithPlainSeparators(string text) =>
+        string.Join(' ', text.Split(['/', '-', '.', ' '], StringSplitOptions.RemoveEmptyEntries));
 
     private async Task ClearRange()
     {
@@ -658,7 +908,16 @@
 
         // The button leaves the page with the range, which would drop focus to the body.
         QueueFocus(_startInputId);
-        await CommitRange(null, null);
+
+        var hadRange = HasRange;
+        _startEntry.Reset();
+        _endEntry.Reset();
+        if (hadRange)
+        {
+            await CommitRange(null, null);
+            _startEntry.FormField.NotifyChanged();
+            _endEntry.FormField.NotifyChanged();
+        }
     }
 
     // The one place a range is reported. Start, then end, then the pair: a parent bound to the
@@ -666,8 +925,10 @@
     // only callback that sees the range whole.
     private async Task CommitRange(DateTime? startDate, DateTime? endDate)
     {
-        StartDate = startDate;
-        EndDate = endDate;
+        // Kept here, not written to the StartDate and EndDate parameters: those are the parent's.
+        _appliedStartDate = startDate;
+        _appliedEndDate = endDate;
+        _hasAppliedRange = true;
 
         await StartDateChanged.InvokeAsync(startDate);
         await EndDateChanged.InvokeAsync(endDate);
@@ -811,8 +1072,8 @@
     private DateTime GetInitialFocusDate(bool isStartCalendar)
     {
         var candidate = isStartCalendar
-            ? TempStartDate ?? StartDate ?? DateTime.Today
-            : TempEndDate ?? EndDate ?? TempStartDate ?? StartDate ?? DateTime.Today;
+            ? TempStartDate ?? CurrentStartDate ?? DateTime.Today
+            : TempEndDate ?? CurrentEndDate ?? TempStartDate ?? CurrentStartDate ?? DateTime.Today;
         var minDate = GetEffectiveMinDate();
         var maxDate = GetEffectiveMaxDate();
 
@@ -955,6 +1216,9 @@
 
     public async ValueTask DisposeAsync()
     {
+        _startEntry.FormField.Dispose();
+        _endEntry.FormField.Dispose();
+
         if (_domModule is null)
         {
             return;
