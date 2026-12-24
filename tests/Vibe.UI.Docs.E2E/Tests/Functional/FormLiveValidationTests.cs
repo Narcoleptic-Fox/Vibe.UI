@@ -104,4 +104,42 @@ public class FormLiveValidationTests : E2ETestBase
             .Expect(Error("team-size"))
             .ToHaveTextAsync("Team size must be between 1 and 500");
     }
+
+    // Pressing the button takes focus from the field, which judges it. The message comes or goes
+    // while the button is held down, and the button used to move from under the pointer.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APressOnTheButtonStillClicksItWhenLeavingAFieldMovesTheForm(bool messageGoes)
+    {
+        await NavigateAndWaitForBlazorAsync("/components/form");
+        var submit = Page.GetByRole(AriaRole.Button, new() { Name = "Create account" });
+        var status = Page.GetByText(messageGoes ? "Account details are valid." : "Review the highlighted fields.");
+
+        await Name.FillAsync("Ada");
+        await Page.Locator("#email").FillAsync("ada@example.com");
+        await TeamSize.FillAsync(messageGoes ? "700" : "7");
+        await Page.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(Error("team-size")).ToHaveCountAsync(messageGoes ? 1 : 0);
+
+        await TeamSize.FillAsync(messageGoes ? "7" : "700");
+        await submit.ScrollIntoViewIfNeededAsync();
+        var before = (await submit.BoundingBoxAsync()).ShouldNotBeNull();
+
+        // Near the edge that a move of one line uncovers.
+        await Page.Mouse.MoveAsync(before.X + 20, messageGoes ? before.Y + before.Height - 4 : before.Y + 4);
+        await Page.Mouse.DownAsync();
+        await Assertions.Expect(Error("team-size")).ToHaveCountAsync(messageGoes ? 0 : 1);
+        var during = (await submit.BoundingBoxAsync()).ShouldNotBeNull();
+        during.Y.ShouldBe(before.Y, 0.5, "the button stays under the pointer while it is held");
+        await Page.Mouse.UpAsync();
+
+        await Assertions.Expect(status).ToBeVisibleAsync();
+
+        // Once the press is over the form takes the size its messages need.
+        await Page.WaitForFunctionAsync(
+            "() => [...document.querySelectorAll('.form-field-container')].every(field => field.style.height === '')");
+        var after = (await submit.BoundingBoxAsync()).ShouldNotBeNull();
+        Math.Abs(after.Y - before.Y).ShouldBeGreaterThan(10);
+    }
 }

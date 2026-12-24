@@ -166,6 +166,8 @@ public class DatePickerTests : TestBase
         // Assert initial state
         popupId.ShouldNotBeNullOrWhiteSpace();
         input.GetAttribute("aria-label")!.ShouldBe("Choose due date");
+        // A plain text box may not carry aria-expanded; a combobox may, and may open a dialog.
+        input.GetAttribute("role")!.ShouldBe("combobox");
         input.GetAttribute("aria-haspopup")!.ShouldBe("dialog");
         input.GetAttribute("aria-expanded")!.ShouldBe("false");
         input.GetAttribute("aria-controls")!.ShouldBe(popupId);

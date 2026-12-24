@@ -14,7 +14,7 @@
         </div>
         <h1 class="vibe-text-3xl vibe-font-bold vibe-text-foreground vibe-mb-3">DateRangePicker</h1>
         <p class="vibe-text-lg vibe-text-muted-foreground">
-            An input component for selecting a start and end date range with a calendar popup interface.
+            Two date boxes for a start and an end. Type the dates, or pick them from a calendar.
         </p>
     </header>
 
@@ -90,6 +90,23 @@
                 Use <code>OnChange</code> when existing code expects one callback containing both dates.
             </p>
             <CodeBlock Code="@AnalyticsCode" Language="razor" />
+        </div>
+
+        <!-- Typing -->
+        <div class="vibe-mb-8">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Typing a Date</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-4">
+                A typed date is read when the box is left or Enter is pressed. It follows
+                <code>Format</code>, with or without leading zeros and with any of <code>/</code>,
+                <code>-</code>, <code>.</code> or a space between the parts; <code>yyyy-MM-dd</code>
+                always works. Text that is not a date, a date outside the limits, or an end before
+                the start stays in the box with a message and is not reported. In a form it also
+                holds back the submit. An empty box is no date.
+            </p>
+            <p class="vibe-text-muted-foreground vibe-mb-4">
+                With <code>@@bind-StartDate</code> or a <code>StartDateChanged</code> handler the box
+                shows what the page passes back, so a page that turns a date down keeps its own.
+            </p>
         </div>
 
         <!-- Clearing -->
@@ -207,7 +224,13 @@
                             <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Format</td>
                             <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="string" /></td>
                             <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">"MM/dd/yyyy"</td>
-                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Date format used by both inputs</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">How both boxes write dates, and the order a typed date is read in</td>
+                        </tr>
+                        <tr>
+                            <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">ParsingErrorMessage</td>
+                            <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="string?" /></td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">null</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Message for typed text that is not a date. Unset, a short English sentence with an example</td>
                         </tr>
                         <tr>
                             <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">Disabled</td>
@@ -258,7 +281,7 @@
                         <tr>
                             <td class="vibe-py-3 vibe-px-4 vibe-font-mono vibe-text-sm vibe-text-foreground">OnChange</td>
                             <td class="vibe-py-3 vibe-px-4"><TypeBadge Type="EventCallback<(DateTime?, DateTime?)>" /></td>
-                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Invoked once with both dates when a range is applied or cleared, after the two binding callbacks</td>
+                            <td class="vibe-py-3 vibe-px-4 vibe-text-muted-foreground">Invoked once with both dates when a range is applied, typed or cleared, after the two binding callbacks</td>
                         </tr>
                     </tbody>
                 </table>
@@ -284,13 +307,13 @@
                     <svg class="vibe-w-5 vibe-h-5 vibe-text-green-500 vibe-mt-0.5 vibe-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
                     </svg>
-                    Two input fields for start and end dates
+                    Two text boxes that take typed dates, with messages tied to the box they are about
                 </li>
                 <li class="vibe-flex vibe-items-start vibe-gap-2">
                     <svg class="vibe-w-5 vibe-h-5 vibe-text-green-500 vibe-mt-0.5 vibe-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
                     </svg>
-                    Keyboard accessible with Tab navigation
+                    Down arrow in a date box, or the calendar button, opens the calendar
                 </li>
                 <li class="vibe-flex vibe-items-start vibe-gap-2">
                     <svg class="vibe-w-5 vibe-h-5 vibe-text-green-500 vibe-mt-0.5 vibe-shrink-0" fill="currentColor" viewBox="0 0 20 20">

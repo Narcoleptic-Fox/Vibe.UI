@@ -89,6 +89,7 @@ public class ThemeService : IThemeService
         var css = new StringBuilder();
         css.Append(":root {\n");
         AppendTokens(css, light);
+        RequireCssValue(nameof(VibeThemeOptions.BorderRadius), _options.BorderRadius);
         css.Append($"    --vibe-radius: {_options.BorderRadius};\n");
         css.Append("}\n\n.dark {\n");
         AppendTokens(css, dark);
@@ -102,6 +103,44 @@ public class ThemeService : IThemeService
         foreach (var (name, value) in tokens)
         {
             css.Append($"    --vibe-{name}: {value};\n");
+        }
+    }
+
+    /// <summary>
+    /// Refuses a value that is not one CSS color or length. The value is written into a style
+    /// element as it is, so anything that could end the declaration or the element would change
+    /// the rest of the page.
+    /// </summary>
+    private static void RequireCssValue(string name, string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return;
+        }
+
+        var open = 0;
+        var valid =
+            !value.Contains("/*", StringComparison.Ordinal)
+            && !value.Contains("url(", StringComparison.OrdinalIgnoreCase);
+        foreach (var character in value)
+        {
+            open += character switch
+            {
+                '(' => 1,
+                ')' => -1,
+                _ => 0,
+            };
+            valid &=
+                open >= 0
+                && (char.IsAsciiLetterOrDigit(character) || " #%.,()/+-*_".Contains(character));
+        }
+
+        if (!valid || open != 0)
+        {
+            throw new ArgumentException(
+                $"The theme's {name} is not a CSS color or length: {value}. "
+                    + "Use a value such as hsl(346 77% 50%), #e11d48, var(--brand) or 0.5rem."
+            );
         }
     }
 
@@ -157,6 +196,11 @@ public class ThemeService : IThemeService
         // A color that follows another takes the custom leader when there is one, and otherwise
         // keeps the palette's own value.
         static string Follow(string? customLeader, string paletteValue) => customLeader ?? paletteValue;
+
+        foreach (var (name, value) in colors)
+        {
+            RequireCssValue(name, value);
+        }
 
         // Keep the theme's token order, so the output reads the same for every theme. A token
         // with no custom property (status colors, the sidebar, charts) keeps the theme's value.

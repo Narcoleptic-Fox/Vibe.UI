@@ -125,6 +125,40 @@ public class DialogServicePageTests : E2ETestBase
     }
 
     [Fact]
+    public async Task ARequiredReasonHoldsTheButtonUntilSomethingIsTyped()
+    {
+        await OpenAsync();
+        await AskAsync("reason");
+        var box = Dialog.GetByRole(AriaRole.Textbox, new() { Name = "Why is it cancelled?" });
+        var ok = Dialog.GetByRole(AriaRole.Button, new() { Name = "Cancel order" });
+        await Assertions.Expect(box).ToBeFocusedAsync();
+        await Assertions.Expect(ok).ToBeDisabledAsync();
+
+        await Page.Keyboard.TypeAsync("  ");
+        await Page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(ok).ToBeDisabledAsync();
+        await Assertions.Expect(Dialog).ToBeVisibleAsync();
+
+        await Page.Keyboard.TypeAsync("Out of stock");
+        await Assertions.Expect(ok).ToBeEnabledAsync();
+        (await ok.EvaluateAsync<bool>(
+            """
+            e => {
+                const probe = document.createElement('i');
+                probe.style.backgroundColor = 'var(--vibe-destructive)';
+                document.body.append(probe);
+                const wanted = getComputedStyle(probe).backgroundColor;
+                probe.remove();
+                return getComputedStyle(e).backgroundColor === wanted;
+            }
+            """)).ShouldBeTrue("the button takes the destructive color");
+
+        await Page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(Result).ToHaveTextAsync("Reason: \"Out of stock\"");
+        await Assertions.Expect(Dialog).ToHaveCountAsync(0);
+    }
+
+    [Fact]
     public async Task TheBuiltInDialogsAreDrawnLikeTheLibrarysButtonsAndInputs()
     {
         // They had no styles at all: nothing on the site had ever shown one.
@@ -147,8 +181,12 @@ public class DialogServicePageTests : E2ETestBase
     [Theory]
     [InlineData("confirm", 1280, 720)]
     [InlineData("prompt", 1280, 720)]
+    [InlineData("warning", 1280, 720)]
+    [InlineData("reason", 1280, 720)]
     [InlineData("confirm", 390, 844)]
     [InlineData("prompt", 390, 844)]
+    [InlineData("warning", 390, 844)]
+    [InlineData("reason", 390, 844)]
     public async Task AnOpenBuiltInDialogFitsPassesAxeAndHasTargetsAFingerCanHit(string which, int width, int height)
     {
         // No other test looks at a page with one of these open.
