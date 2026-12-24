@@ -298,6 +298,29 @@ public class UpdateCommandTests : IDisposable
         File.Exists(iconPath).Should().BeTrue();
     }
 
+    [Fact]
+    public async Task ExecuteAsync_UpdateAll_LeavesTheAppsOwnComponentsAloneAndUpdatesTheRest()
+    {
+        // Arrange: a component of the app's own, before and after Button in name order.
+        await InitializeProjectWithComponent("button");
+        var components = Path.Combine(_testProjectPath, "Components");
+        var buttonPath = Path.Combine(components, "Button.razor");
+        await File.WriteAllTextAsync(buttonPath, "old version");
+        foreach (var own in new[] { "AppHeader.razor", "ZoneMap.razor" })
+        {
+            await File.WriteAllTextAsync(Path.Combine(components, own), "the app's own");
+        }
+
+        // Act
+        var result = await _command.ExecuteAsync(CreateUpdateContext(), UpdateSettings(component: null));
+
+        // Assert
+        result.Should().Be(0);
+        (await File.ReadAllTextAsync(buttonPath)).Should().Contain("vibe-button");
+        (await File.ReadAllTextAsync(Path.Combine(components, "AppHeader.razor"))).Should().Be("the app's own");
+        (await File.ReadAllTextAsync(Path.Combine(components, "ZoneMap.razor"))).Should().Be("the app's own");
+    }
+
     private UpdateCommand.Settings UpdateSettings(string? component) =>
         new()
         {

@@ -94,6 +94,11 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
         {
             // Update specific component
             AnsiConsole.MarkupLine($"[blue]Updating {settings.Component}...[/]");
+            if (!TryPlanPackages(componentService, [settings.Component], projectPath, out var packages))
+            {
+                return 1;
+            }
+
             await componentService.InstallComponentAsync(
                 projectPath,
                 config.ComponentsDirectory,
@@ -105,6 +110,7 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
                 config.ComponentsDirectory,
                 settings.Component);
             await RazorImportsService.EnsureVibeImportsAsync(projectPath, includeComponents: true);
+            await ComponentPackageInstaller.ApplyAsync(packages);
 
             AnsiConsole.MarkupLine($"[green]✓[/] {settings.Component} updated successfully!");
         }
@@ -119,9 +125,17 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
                 }
             }
 
-            var installedComponents = componentService.GetInstalledComponents(
-                projectPath,
-                config.ComponentsDirectory);
+            // The app's own components can sit in the same directory. The registry has no source
+            // for those, so there is nothing to update them from.
+            var installedComponents = componentService
+                .GetInstalledComponents(projectPath, config.ComponentsDirectory)
+                .Where(name => componentService.GetComponent(name) is not null)
+                .ToList();
+
+            if (!TryPlanPackages(componentService, installedComponents, projectPath, out var packages))
+            {
+                return 1;
+            }
 
             await AnsiConsole.Progress()
                 .StartAsync(async ctx =>
@@ -148,6 +162,8 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
             {
                 await RazorImportsService.EnsureVibeImportsAsync(projectPath, includeComponents: true);
             }
+
+            await ComponentPackageInstaller.ApplyAsync(packages);
 
             AnsiConsole.MarkupLine($"\n[green]✓[/] All components updated successfully!");
         }
@@ -204,6 +220,39 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// A newer version of a component, or of something it brings with it, can need a package the
+    /// project does not reference yet. Worked out before anything is overwritten, so a project
+    /// that cannot be given the reference keeps the components it has.
+    /// </summary>
+    private static bool TryPlanPackages(
+        ComponentService componentService,
+        IReadOnlyCollection<string> componentNames,
+        string projectPath,
+        out IReadOnlyList<PackageReferencePlan> packages)
+    {
+        // Names the registry does not know are the user's own, and have no known requirements.
+        var updated = componentNames
+            .Where(name => componentService.GetComponent(name) is not null)
+            .ToList();
+        var required = updated
+            .SelectMany(componentService.GetRequiredComponents)
+            .Select(dependency => dependency.Name);
+
+        try
+        {
+            packages = ComponentPackageInstaller.Plan(componentService, updated.Concat(required), projectPath);
+            return true;
+        }
+        catch (InvalidOperationException error)
+        {
+            AnsiConsole.MarkupLine($"[red]Error:[/] {Markup.Escape(error.Message)}");
+            AnsiConsole.MarkupLine("[grey]Nothing was updated.[/]");
+            packages = [];
+            return false;
+        }
     }
 
     /// <summary>
