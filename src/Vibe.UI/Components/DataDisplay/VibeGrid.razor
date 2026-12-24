@@ -219,6 +219,9 @@
     /// written. It cannot tell when a row was written short: a member marked
     /// <c>[JsonIgnore]</c>, or a public field, is left out and comes back empty. Over rows like
     /// that, set this to <see langword="false"/> and the grid fetches again once interactive.
+    /// Every public property of a row is kept, shown in a column or not. With the WebAssembly and
+    /// Auto render modes the browser can read them in the page's source, so give the grid a row
+    /// type that holds only what the user may see, or set this to <see langword="false"/>.
     /// </summary>
     [Parameter]
     public bool KeepPrerenderedPage { get; set; } = true;
