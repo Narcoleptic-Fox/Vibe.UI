@@ -107,6 +107,7 @@ function raise(element) {
 
 function place(trigger, panel, gap, matchWidth) {
   const anchor = trigger.getBoundingClientRect();
+  const heightBefore = panel.offsetHeight;
   const viewportWidth = document.documentElement.clientWidth;
   const viewportHeight = window.innerHeight;
 
@@ -154,6 +155,11 @@ function place(trigger, panel, gap, matchWidth) {
   // Only if it moved: setting it at all would stop a scroll that is under way.
   if (panel.scrollTop !== scrolled) {
     panel.scrollTop = scrolled;
+  }
+
+  // A panel that gets shorter, as when the window does, must not hide the item in use.
+  if (panel.offsetHeight < heightBefore && panel.contains(document.activeElement)) {
+    document.activeElement.scrollIntoView({ behavior: "instant", block: "nearest" });
   }
 }
 
