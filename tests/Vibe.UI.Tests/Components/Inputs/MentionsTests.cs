@@ -240,6 +240,13 @@ public class MentionsTests : TestBase
         cut.FindAll(".mentions-suggestions").ShouldBeEmpty();
         input.GetAttribute("aria-expanded").ShouldBe("false");
         input.GetAttribute("aria-activedescendant").ShouldBeNull();
+
+        // The page around it renders, as a dialog does on every key.
+        cut.Render(parameters => parameters.Add(p => p.Suggestions, CreateSuggestions()));
+        cut.FindAll(".mentions-suggestions").ShouldBeEmpty();
+
+        cut.Find(".mentions-input").Input("@a");
+        cut.FindAll(".mention-suggestion").ShouldNotBeEmpty();
     }
 
     [Fact]
