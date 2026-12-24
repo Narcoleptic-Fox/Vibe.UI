@@ -15,7 +15,8 @@
             aria-labelledby="@AriaLabelledBy" aria-autocomplete="list" aria-haspopup="listbox"
             aria-expanded="@AriaBool(IsListShown)" aria-controls="@ListboxId" aria-activedescendant="@ActiveDescendantId"
             aria-describedby="@InputDescribedBy" aria-invalid="@AriaInvalid" aria-errormessage="@AriaErrorMessageId"
-            aria-readonly="@AriaReadonly" required="@EffectiveRequired" aria-required="@(EffectiveRequired ? "true" : null)" />
+            aria-readonly="@AriaReadonly" required="@EffectiveRequired" aria-required="@(EffectiveRequired ? "true" : null)"
+            data-option-highlighted="@(IsListShown && HighlightedOption is not null ? "true" : null)" />
         <div class="combobox-chevron" aria-hidden="true">
             <Icon Name="chevron-down" Size="16" />
         </div>
@@ -25,7 +26,8 @@
     {
         @* A press on the list must not take focus away from the text box: that would close the
            list, and take the typed text as the value, before the click it belongs to arrived. *@
-        <div class="combobox-content" id="@ListboxId" role="listbox" @onmousedown:preventDefault="true">
+        <div class="combobox-content" id="@ListboxId" role="listbox" aria-label="@AriaLabel"
+            aria-labelledby="@AriaLabelledBy" @onmousedown:preventDefault="true">
             @if (FilteredOptions.Any())
             {
                 @for (var i = 0; i < FilteredOptions.Count; i++)
@@ -117,6 +119,9 @@
 
     // The box holds text the user typed and has not yet left, entered or replaced with an option.
     private bool _isEditing;
+
+    // The user has typed or used the arrow keys since the list opened. See ActiveDescendantId.
+    private bool _hasMovedInList;
 
     /// <summary>
     /// Gets the relationships cascaded by an ancestor <see cref="FormField{TValue}"/>, if any.
@@ -357,7 +362,11 @@
         {
             // The options are only in the page while the list is open. Pointing at one that is not
             // there is an invalid reference, so a closed combobox names no active option.
-            if (!IsListShown)
+            //
+            // Nor does one that has only just opened. Focus opens the list, and a screen reader
+            // told of an active option at that moment reads the option in place of the box, so the
+            // box's label and role are never heard.
+            if (!IsListShown || !_hasMovedInList)
             {
                 return null;
             }
@@ -441,10 +450,11 @@
                     GetOptionLabel(o).Contains(InputValue, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-        // With free text the list only suggests. Highlighting its first option would make Enter
-        // replace "Ann" with "Annabel".
+        // Only a search highlights its first match. A list that opened on focus highlights nothing,
+        // or Enter would pick an option the user never moved to. With free text the list only
+        // suggests, and highlighting its first option would make Enter replace "Ann" with "Annabel".
         HighlightedOption = (showsSelection ? FilteredOptions.FirstOrDefault(o => ReferenceEquals(o, selected)) : null)
-            ?? (AllowFreeText ? null : FilteredOptions.FirstOrDefault());
+            ?? (_isEditing && !AllowFreeText ? FilteredOptions.FirstOrDefault() : null);
     }
 
     private async Task OnInputChanged(ChangeEventArgs e)
@@ -455,6 +465,7 @@
         }
 
         _isEditing = true;
+        _hasMovedInList = true;
         InputValue = e.Value?.ToString() ?? string.Empty;
         IsOpen = true;
 
@@ -486,6 +497,7 @@
         }
 
         IsOpen = true;
+        _hasMovedInList = false;
         FilterOptions();
     }
 
@@ -578,6 +590,15 @@
                 if (!IsOpen)
                 {
                     OpenDropdown();
+
+                    // The arrow asked for an option, so the list starts on one. With free text it
+                    // only opens: see FilterOptions.
+                    if (HighlightedOption is null && !AllowFreeText)
+                    {
+                        MoveHighlight(1);
+                    }
+
+                    _hasMovedInList = true;
                 }
                 else
                 {
@@ -619,6 +640,8 @@
         {
             return;
         }
+
+        _hasMovedInList = true;
 
         var currentIndex = HighlightedOption == null ? -1 : FilteredOptions.IndexOf(HighlightedOption);
         if (currentIndex == -1)

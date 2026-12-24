@@ -142,7 +142,7 @@
                         and applies it either way.
                     </p>
                     <div class="vibe-overflow-x-auto vibe-rounded-md vibe-border vibe-border-border" tabindex="0"
-                         aria-label="@($"Contrast pairs, {Mode}")">
+                         role="group" aria-label="@($"Contrast pairs, {Mode}")">
                         <table class="vibe-w-full vibe-text-sm" data-testid="te-contrast">
                             <thead>
                                 <tr class="vibe-border-b vibe-border-border">
@@ -184,7 +184,7 @@
                    class="vibe-inline-flex vibe-items-center vibe-gap-2 vibe-rounded-md vibe-bg-primary vibe-text-primary-foreground vibe-px-4 vibe-py-2 vibe-text-sm vibe-font-medium hover:vibe-opacity-90 focus:vibe-outline-none focus:vibe-ring-2 focus:vibe-ring-ring">
                     Download @FileName
                 </a>
-                <CopyButton Text="@CssBlocks" Variant="CopyButton.CopyButtonVariant.Outline" Class="te-copy-css" />
+                <CopyButton Text="@CssBlocks" Label="Copy as CSS" Variant="CopyButton.CopyButtonVariant.Outline" Class="te-copy-css" />
                 <span class="vibe-text-sm vibe-text-muted-foreground">Copy as CSS: the <code>:root</code> and <code>.dark</code> color blocks.</span>
             }
             else

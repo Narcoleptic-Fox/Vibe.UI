@@ -33,6 +33,20 @@ public class TreeViewNodeTests : TestBase
     }
 
     [Fact]
+    public void TreeViewNode_IsNamedByItsLabelAlone_AndIsTheOnlyTabStop()
+    {
+        var cut = Render<TreeViewNode>(parameters => parameters
+            .Add(p => p.Item, CreateParentNode())
+            .Add(p => p.ShowCheckboxes, true));
+
+        var node = cut.Find(".tree-view-node");
+        cut.Find($"#{node.GetAttribute("aria-labelledby")}").TextContent.Trim().ShouldBe("Parent");
+        node.GetAttribute("tabindex").ShouldBe("0");
+        cut.Find(".tree-node-toggle").GetAttribute("tabindex").ShouldBe("-1");
+        cut.Find(".tree-node-checkbox").GetAttribute("tabindex").ShouldBe("-1");
+    }
+
+    [Fact]
     public void TreeViewNode_RendersCollapsedChildren()
     {
         var cut = Render<TreeViewNode>(parameters => parameters

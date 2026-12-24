@@ -505,7 +505,17 @@ public class RatingTests : TestBase
         stars[0].GetAttribute("tabindex").ShouldBe("-1");
         stars[1].GetAttribute("tabindex").ShouldBe("0");
         stars[2].GetAttribute("tabindex").ShouldBe("-1");
-        stars[1].GetAttribute("aria-label").ShouldBe("2 stars, selected");
+        stars[1].GetAttribute("aria-label").ShouldBe("2 out of 3 stars");
+    }
+
+    [Fact]
+    public void Rating_NamesAHalfStar()
+    {
+        var cut = Render<Rating>(parameters => parameters
+            .Add(p => p.Value, 3.5)
+            .Add(p => p.AllowHalf, true));
+
+        cut.Find("[aria-checked=true]").GetAttribute("aria-label").ShouldBe("3.5 out of 5 stars");
     }
 
     [Fact]
