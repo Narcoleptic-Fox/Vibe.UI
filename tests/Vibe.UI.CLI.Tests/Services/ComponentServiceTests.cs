@@ -164,6 +164,8 @@ public class ComponentServiceTests : IDisposable
     [InlineData("themetoggle", "ThemeToggle", "vibe-theme.js")]
     [InlineData("dropdownmenu", "DropdownMenu", "vibe-menu-keyboard.js")]
     [InlineData("dropdownmenu", "DropdownMenu", "vibe-floating.js")]
+    [InlineData("popover", "Popover", "vibe-floating.js")]
+    [InlineData("combobox", "Combobox", "vibe-floating.js")]
     [InlineData("contextmenu", "ContextMenu", "vibe-menu-keyboard.js")]
     [InlineData("navigationmenuitem", "NavigationMenuItem", "vibe-menu-keyboard.js")]
     public async Task InstallComponentAsync_RewritesPackageModulePathForSourceMode(

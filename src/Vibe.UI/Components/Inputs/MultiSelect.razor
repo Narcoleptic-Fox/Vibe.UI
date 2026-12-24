@@ -10,7 +10,7 @@
     var filteredItems = IsOpen ? FilteredItems : [];
 }
 
-<div @attributes="AdditionalAttributes" class="@CombinedClass">
+<div @attributes="AdditionalAttributes" class="@CombinedClass" @ref="_rootReference">
     @if (!string.IsNullOrEmpty(Label))
     {
         <label id="@LabelId" class="multiselect-label" for="@EffectiveId">@Label</label>
@@ -145,6 +145,7 @@
     private bool _suppressOpenOnFocus;
     private string _searchText = string.Empty;
     private Task<IJSObjectReference>? _domModuleTask;
+    private ElementReference _rootReference;
     private bool _disposed;
     private bool _wasOpen;
     private bool _revealHighlighted;
@@ -446,6 +447,8 @@
         {
             // Enter opens the list or picks an option, so it must not submit a form as well.
             await InvokeDomAsync("initializeOptionKeyGuard", _inputReference, true);
+            await FloatingPanel.WatchAsync(
+                JSRuntime, "./_content/Vibe.UI/js/vibe-floating.js", _rootReference, ".multiselect-container", ".multiselect-dropdown", gap: 4, matchWidth: true);
         }
 
         if (reveal || scrollToTop)

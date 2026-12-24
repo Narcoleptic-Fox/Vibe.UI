@@ -1,23 +1,31 @@
 /**
  * Vibe.UI Floating Panels Module
- * Opens a menu's panel above the page and keeps it beside its trigger, so that no scrolling or
- * clipping parent can cut it off.
+ * Opens a panel (a menu, a list, a calendar) above the page and keeps it beside its trigger, so
+ * that no scrolling or clipping parent can cut it off.
  */
 
-const GAP = 8;
 const VIEWPORT_MARGIN = 8;
 const watchedRoots = new WeakSet();
 
 /**
- * Watches a menu for its panel. The panel is lifted and placed as soon as it is in the document,
- * before the browser paints it, so it is never seen in the wrong place while a script call is on
- * its way (on Blazor Server, a round trip).
+ * Watches a component for its panel. The panel is lifted and placed as soon as it is in the
+ * document, before the browser paints it, so it is never seen in the wrong place while a script
+ * call is on its way (on Blazor Server, a round trip).
  * @param {HTMLElement} root - The element that holds the trigger, the panel and the backdrop
  * @param {string} triggerSelector - Finds the trigger among the root's children
  * @param {string} panelSelector - Finds the panel among the root's children
- * @param {string} backdropSelector - Finds the backdrop among the root's children
+ * @param {string|null} backdropSelector - Finds the backdrop among the root's children, if any
+ * @param {number} gap - The space between the trigger and the panel, in pixels
+ * @param {boolean} matchWidth - Whether the panel is as wide as the trigger
  */
-export function watchFloatingPanel(root, triggerSelector, panelSelector, backdropSelector) {
+export function watchFloatingPanel(
+  root,
+  triggerSelector,
+  panelSelector,
+  backdropSelector = null,
+  gap = 8,
+  matchWidth = false,
+) {
   if (!root || watchedRoots.has(root)) {
     return;
   }
@@ -37,8 +45,8 @@ export function watchFloatingPanel(root, triggerSelector, panelSelector, backdro
 
     const trigger = root.querySelector(`:scope > ${triggerSelector}`);
     if (panel && trigger) {
-      const backdrop = root.querySelector(`:scope > ${backdropSelector}`);
-      release = float(trigger, panel, backdrop);
+      const backdrop = backdropSelector && root.querySelector(`:scope > ${backdropSelector}`);
+      release = float(trigger, panel, backdrop, gap, matchWidth);
     }
   };
 
@@ -47,24 +55,24 @@ export function watchFloatingPanel(root, triggerSelector, panelSelector, backdro
   update();
 }
 
-function float(trigger, panel, backdrop) {
+function float(trigger, panel, backdrop, gap, matchWidth) {
   // The backdrop first: what is shown later is on top.
   raise(backdrop);
   raise(panel);
   panel.setAttribute("data-floating", "");
-  place(trigger, panel);
+  place(trigger, panel, gap, matchWidth);
 
-  // Looked at on every frame while the menu is open, because there is no event for all the ways
+  // Looked at on every frame while the panel is open, because there is no event for all the ways
   // a trigger can move: a scrolling parent, the window, or content that arrives above it.
   let placedFor = situation(trigger, panel);
   let frame = requestAnimationFrame(function follow() {
-    // The page can take the whole menu away while it is open, which the root is not told about.
+    // The page can take the whole component away while the panel is open, and the root is not told.
     if (!trigger.isConnected || !panel.isConnected) {
       return;
     }
 
     if (situation(trigger, panel) !== placedFor) {
-      place(trigger, panel);
+      place(trigger, panel, gap, matchWidth);
       placedFor = situation(trigger, panel);
     }
 
@@ -97,27 +105,32 @@ function raise(element) {
   element.showPopover();
 }
 
-function place(trigger, panel) {
+function place(trigger, panel, gap, matchWidth) {
   const anchor = trigger.getBoundingClientRect();
   const viewportWidth = document.documentElement.clientWidth;
   const viewportHeight = window.innerHeight;
 
-  // The panel's natural height, without the limit set last time.
+  if (matchWidth) {
+    panel.style.width = `${anchor.width}px`;
+  }
+
+  // The panel's natural height, without the limit set last time. "initial" and not removed: a
+  // panel inside another one would then take over the outer one's limit.
   const scrolled = panel.scrollTop;
-  panel.style.setProperty("--vibe-floating-max-height", "none");
+  panel.style.setProperty("--vibe-floating-max-height", "initial");
   // Layout sizes: the opening animation scales what getBoundingClientRect reports.
   const width = panel.offsetWidth;
   const height = panel.offsetHeight;
 
   const room = {
-    top: anchor.top - GAP - VIEWPORT_MARGIN,
-    bottom: viewportHeight - anchor.bottom - GAP - VIEWPORT_MARGIN,
-    left: anchor.left - GAP - VIEWPORT_MARGIN,
-    right: viewportWidth - anchor.right - GAP - VIEWPORT_MARGIN,
+    top: anchor.top - gap - VIEWPORT_MARGIN,
+    bottom: viewportHeight - anchor.bottom - gap - VIEWPORT_MARGIN,
+    left: anchor.left - gap - VIEWPORT_MARGIN,
+    right: viewportWidth - anchor.right - gap - VIEWPORT_MARGIN,
   };
 
-  const side = chooseSide(sideOf(panel), room, width, height);
-  const align = ["center", "end"].find((name) => panel.classList.contains(`dropdown-${name}`)) ?? "start";
+  const side = chooseSide(placement(panel, ["top", "left", "right"]) ?? "bottom", room, width, height);
+  const align = placement(panel, ["center", "end"]) ?? "start";
   const vertical = side === "top" || side === "bottom";
   const maxHeight = Math.max(0, vertical ? room[side] : viewportHeight - 2 * VIEWPORT_MARGIN);
   const shownHeight = Math.min(height, maxHeight);
@@ -126,9 +139,9 @@ function place(trigger, panel) {
   let top;
   if (vertical) {
     left = alignAlong(align, anchor.left, anchor.width, width);
-    top = side === "bottom" ? anchor.bottom + GAP : anchor.top - GAP - shownHeight;
+    top = side === "bottom" ? anchor.bottom + gap : anchor.top - gap - shownHeight;
   } else {
-    left = side === "right" ? anchor.right + GAP : anchor.left - GAP - width;
+    left = side === "right" ? anchor.right + gap : anchor.left - gap - width;
     top = alignAlong(align, anchor.top, anchor.height, shownHeight);
     top = clamp(top, VIEWPORT_MARGIN, viewportHeight - VIEWPORT_MARGIN - shownHeight);
   }
@@ -138,11 +151,17 @@ function place(trigger, panel) {
   panel.style.setProperty("--vibe-floating-max-height", `${maxHeight}px`);
   panel.style.left = `${left}px`;
   panel.style.top = `${top}px`;
-  panel.scrollTop = scrolled;
+  // Only if it moved: setting it at all would stop a scroll that is under way.
+  if (panel.scrollTop !== scrolled) {
+    panel.scrollTop = scrolled;
+  }
 }
 
-function sideOf(panel) {
-  return ["top", "left", "right"].find((name) => panel.classList.contains(`dropdown-${name}`)) ?? "bottom";
+// The placement a menu or popover asks for by its class. Other panels open below, from the left.
+function placement(panel, names) {
+  return names.find(
+    (name) => panel.classList.contains(`dropdown-${name}`) || panel.classList.contains(`popover-${name}`),
+  );
 }
 
 // The side asked for, unless the panel does not fit there and the opposite side has more room.
