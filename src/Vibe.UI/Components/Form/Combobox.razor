@@ -7,12 +7,12 @@
 @inherits Base.VibeComponent
 
 <div @attributes="AdditionalAttributes" class="@CombinedClass">
-    <div class="combobox-trigger" @onclick="ToggleDropdown">
+    <div class="combobox-trigger">
         <input id="@InputId" type="text" class="combobox-input" placeholder="@Placeholder" value="@InputValue"
-            @oninput="OnInputChanged" @onfocus="OnInputFocus" @onclick:stopPropagation="true" @onkeydown="OnKeyDown" disabled="@Disabled"
+            @oninput="OnInputChanged" @onfocus="OpenDropdown" @onclick="OpenDropdown" @onclick:stopPropagation="true" @onblur="OnInputBlur" @onkeydown="OnKeyDown" disabled="@Disabled"
             readonly="@ReadOnly" autocomplete="off" role="combobox" aria-label="@AriaLabel"
             aria-labelledby="@AriaLabelledBy" aria-autocomplete="list" aria-haspopup="listbox"
-            aria-expanded="@AriaBool(IsOpen)" aria-controls="@ListboxId" aria-activedescendant="@ActiveDescendantId"
+            aria-expanded="@AriaBool(IsListShown)" aria-controls="@ListboxId" aria-activedescendant="@ActiveDescendantId"
             aria-describedby="@InputDescribedBy" aria-invalid="@AriaInvalid" aria-errormessage="@AriaErrorMessageId"
             aria-readonly="@AriaReadonly" required="@EffectiveRequired" aria-required="@(EffectiveRequired ? "true" : null)" />
         <div class="combobox-chevron" aria-hidden="true">
@@ -20,9 +20,11 @@
         </div>
     </div>
 
-    @if (IsOpen)
+    @if (IsListShown)
     {
-        <div class="combobox-content" id="@ListboxId" role="listbox">
+        @* A press on the list must not take focus away from the text box: that would close the
+           list, and take the typed text as the value, before the click it belongs to arrived. *@
+        <div class="combobox-content" id="@ListboxId" role="listbox" @onmousedown:preventDefault="true">
             @if (FilteredOptions.Any())
             {
                 @for (var i = 0; i < FilteredOptions.Count; i++)
@@ -45,8 +47,6 @@
                 <div class="combobox-empty" role="status">@EmptyText</div>
             }
         </div>
-
-        <div class="combobox-backdrop" @onclick="CloseDropdown"></div>
     }
 
     @if (HasHelperText)
@@ -81,6 +81,9 @@
     private IReadOnlyList<IComboboxOption<TValue>>? _lastOptions;
     private bool _hasSyncedParameters;
     private TValue? _currentValue;
+
+    // The box holds text the user typed and has not yet left, entered or replaced with an option.
+    private bool _isEditing;
 
     /// <summary>
     /// Gets the relationships cascaded by an ancestor <see cref="FormField{TValue}"/>, if any.
@@ -128,16 +131,19 @@
     public Expression<Func<TValue>>? ValueExpression { get; set; }
 
     /// <summary>
-    /// Gets or sets whether text that matches no option can be entered with Enter. The text is
+    /// Gets or sets whether the box takes text that matches no option, which makes it a text box
+    /// with suggestions. The text is reported on Enter and when focus leaves the box. It is
     /// converted to <typeparamref name="TValue"/> in the invariant culture; text that does not
-    /// convert is not reported.
+    /// convert is not reported, and the box goes back to the value it had. Enter picks an option
+    /// only when the arrow keys moved to it or the text is its whole label.
     /// </summary>
     [Parameter]
     public bool AllowFreeText { get; set; }
 
     /// <summary>
     /// Gets or sets whether emptying the text clears the value. Defaults to true for a nullable
-    /// value type such as <c>int?</c> or a nullable enum, and to false otherwise.
+    /// value type such as <c>int?</c> or a nullable enum, and for a <c>string</c> with
+    /// <see cref="AllowFreeText"/>. Defaults to false otherwise.
     /// </summary>
     [Parameter]
     public bool? Clearable { get; set; }
@@ -180,7 +186,8 @@
     public string? ErrorMessage { get; set; }
 
     /// <summary>
-    /// Gets or sets the text displayed when no options match.
+    /// Gets or sets the text displayed when no options match. Not shown with
+    /// <see cref="AllowFreeText"/>, where the list closes instead.
     /// </summary>
     [Parameter]
     public string EmptyText { get; set; } = "No results found.";
@@ -241,6 +248,10 @@
     /// </summary>
     private bool IsOpen = false;
 
+    // With free text, text that matches nothing is as good as any other. "No results found" would
+    // say otherwise, and cover the next field while saying it.
+    private bool IsListShown => IsOpen && (!AllowFreeText || FilteredOptions.Count > 0);
+
     /// <summary>
     /// The filtered options based on the input value.
     /// </summary>
@@ -266,7 +277,13 @@
 
     private static bool SameValue(TValue? left, TValue? right) => EqualityComparer<TValue?>.Default.Equals(left, right);
 
-    private bool IsClearable => Clearable ?? Nullable.GetUnderlyingType(typeof(TValue)) is not null;
+    // A type that can hold nothing. For a string that is only taken as meant with free text: a
+    // string field's nullability is not visible here, and a picked option is not lightly undone.
+    private bool IsClearable => Clearable
+        ?? (Nullable.GetUnderlyingType(typeof(TValue)) is not null || (AllowFreeText && !typeof(TValue).IsValueType));
+
+    private static readonly bool IsNumericType =
+        !ValueType.IsEnum && Type.GetTypeCode(ValueType) is >= TypeCode.SByte and <= TypeCode.Decimal;
 
     private string InputId => FieldContext?.ControlId
         ?? (string.IsNullOrWhiteSpace(Id) ? $"vibe-combobox-input-{_instanceId}" : Id!);
@@ -307,7 +324,7 @@
         {
             // The options are only in the page while the list is open. Pointing at one that is not
             // there is an invalid reference, so a closed combobox names no active option.
-            if (!IsOpen)
+            if (!IsListShown)
             {
                 return null;
             }
@@ -332,7 +349,12 @@
         if (valueChanged || optionsChanged)
         {
             _currentValue = Value;
-            UpdateInputFromValue();
+
+            // Options that arrive or are rebuilt while the user types must not take the text away.
+            if (valueChanged || !_isEditing)
+            {
+                ShowCurrentValue();
+            }
         }
 
         _lastValue = Value;
@@ -348,20 +370,25 @@
     }
 
     /// <summary>
-    /// Updates the input value from the selected value.
+    /// Makes the box show the current value, in place of whatever was typed.
     /// </summary>
-    private void UpdateInputFromValue()
+    private void ShowCurrentValue()
     {
-        if (Value is null)
+        _isEditing = false;
+        InputValue = TextOfCurrentValue();
+    }
+
+    private string TextOfCurrentValue()
+    {
+        if (_currentValue is null)
         {
-            _inputValue = string.Empty;
-            return;
+            return string.Empty;
         }
 
-        var selectedOption = GetOptions().FirstOrDefault(o => SameValue(o.Value, Value));
-        _inputValue = selectedOption != null
+        var selectedOption = GetOptions().FirstOrDefault(o => SameValue(o.Value, _currentValue));
+        return selectedOption != null
             ? GetOptionLabel(selectedOption)
-            : AllowFreeText ? BindConverter.FormatValue(Value, CultureInfo.InvariantCulture)?.ToString() ?? string.Empty : string.Empty;
+            : AllowFreeText ? BindConverter.FormatValue(_currentValue, CultureInfo.InvariantCulture)?.ToString() ?? string.Empty : string.Empty;
     }
 
     /// <summary>
@@ -381,8 +408,10 @@
                     GetOptionLabel(o).Contains(InputValue, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
+        // With free text the list only suggests. Highlighting its first option would make Enter
+        // replace "Ann" with "Annabel".
         HighlightedOption = (showsSelection ? FilteredOptions.FirstOrDefault(o => ReferenceEquals(o, selected)) : null)
-            ?? FilteredOptions.FirstOrDefault();
+            ?? (AllowFreeText ? null : FilteredOptions.FirstOrDefault());
     }
 
     private async Task OnInputChanged(ChangeEventArgs e)
@@ -392,6 +421,7 @@
             return;
         }
 
+        _isEditing = true;
         InputValue = e.Value?.ToString() ?? string.Empty;
         IsOpen = true;
 
@@ -404,23 +434,6 @@
     }
 
     /// <summary>
-    /// Toggles the dropdown state.
-    /// </summary>
-    private void ToggleDropdown()
-    {
-        if (!IsInteractive)
-        {
-            return;
-        }
-
-        IsOpen = !IsOpen;
-        if (IsOpen)
-        {
-            FilterOptions();
-        }
-    }
-
-    /// <summary>
     /// Closes the dropdown.
     /// </summary>
     private void CloseDropdown()
@@ -429,17 +442,90 @@
     }
 
     /// <summary>
-    /// Handles input focus.
+    /// Opens the dropdown. On a click as well as on focus: the box keeps focus after Escape and
+    /// after an option is picked, and a click on it then brings no focus event.
     /// </summary>
-    private void OnInputFocus()
+    private void OpenDropdown()
     {
-        if (!IsInteractive)
+        if (!IsInteractive || IsOpen)
         {
             return;
         }
 
         IsOpen = true;
         FilterOptions();
+    }
+
+    /// <summary>
+    /// Handles focus leaving the box, by Tab or by a press elsewhere on the page. The box must not
+    /// be left showing something that is not the value: either the text becomes the value, or the
+    /// value is shown again.
+    /// </summary>
+    private async Task OnInputBlur()
+    {
+        CloseDropdown();
+
+        if (!IsInteractive || !_isEditing)
+        {
+            return;
+        }
+
+        if (AllowFreeText)
+        {
+            await AcceptTextAsync();
+        }
+        else
+        {
+            ShowCurrentValue();
+        }
+    }
+
+    /// <summary>
+    /// Takes the typed text as the value, if it is one, and shows the value the box then has.
+    /// </summary>
+    private async Task AcceptTextAsync()
+    {
+        CloseDropdown();
+
+        var accepted = TryReadText(out var typed) && !SameValue(typed, _currentValue);
+        if (accepted)
+        {
+            _currentValue = typed;
+        }
+
+        ShowCurrentValue();
+
+        if (accepted)
+        {
+            await ReportAsync(typed);
+        }
+    }
+
+    private bool TryReadText(out TValue? value)
+    {
+        value = default;
+
+        if (string.IsNullOrWhiteSpace(InputValue))
+        {
+            return IsClearable;
+        }
+
+        // The whole label of an option stands for that option, whatever its value looks like.
+        var named = GetOptions().FirstOrDefault(o => !o.Disabled && string.Equals(InputValue, GetOptionLabel(o), StringComparison.Ordinal));
+        if (named is not null)
+        {
+            value = named.Value;
+            return true;
+        }
+
+        // The invariant culture reads a comma as a thousands separator, so "1,5" would become 15.
+        if (IsNumericType && InputValue.Contains(','))
+        {
+            return false;
+        }
+
+        // The user typed this, so text that is not a TValue is ignored, not thrown.
+        return BindConverter.TryConvertTo<TValue>(InputValue, CultureInfo.InvariantCulture, out value);
     }
 
     /// <summary>
@@ -458,8 +544,7 @@
             case "ArrowDown":
                 if (!IsOpen)
                 {
-                    IsOpen = true;
-                    FilterOptions();
+                    OpenDropdown();
                 }
                 else
                 {
@@ -479,15 +564,9 @@
                 {
                     await SelectOption(HighlightedOption);
                 }
-                else if (AllowFreeText && !string.IsNullOrWhiteSpace(InputValue))
+                else if (AllowFreeText && _isEditing)
                 {
-                    // The user typed this, so text that is not a TValue is ignored, not thrown.
-                    if (BindConverter.TryConvertTo<TValue>(InputValue, CultureInfo.InvariantCulture, out var typed))
-                    {
-                        _currentValue = typed;
-                        await ReportAsync(typed);
-                        CloseDropdown();
-                    }
+                    await AcceptTextAsync();
                 }
                 break;
 
@@ -521,12 +600,17 @@
     }
 
     /// <summary>
-    /// Highlights an option.
+    /// Highlights the option under the pointer.
     /// </summary>
     /// <param name="option">The option to highlight.</param>
     private void HighlightOption(IComboboxOption<TValue> option)
     {
-        HighlightedOption = option;
+        // The highlight is what Enter picks. With free text Enter takes the text, and a pointer
+        // that happens to rest where the list opened must not change that.
+        if (!AllowFreeText)
+        {
+            HighlightedOption = option;
+        }
     }
 
     /// <summary>
@@ -551,10 +635,10 @@
             return;
         }
 
-        InputValue = GetOptionLabel(option);
         _currentValue = option.Value;
-        await ReportAsync(option.Value);
+        ShowCurrentValue();
         CloseDropdown();
+        await ReportAsync(option.Value);
     }
 
     private IEnumerable<IComboboxOption<TValue>> GetOptions()

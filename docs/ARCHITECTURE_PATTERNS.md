@@ -162,6 +162,8 @@ Value controls are generic over the bound type, so a page binds its model's prop
   `<Input TValue="string" ... />`.
 - `Select<TValue>`, `Combobox<TValue>`, `RadioGroup<TValue>` and `ToggleGroup<TValue>` bind a
   typed value. Given an enum and no options, `Select` builds them from its members.
+  `Combobox` with `AllowFreeText` is a text box with suggestions: the text is the value on Enter
+  and when focus leaves the box.
 
 `InputVariant` and floating labels were removed. `Label` renders above the box.
 
