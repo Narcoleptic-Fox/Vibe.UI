@@ -38,7 +38,7 @@ For documented beta components:
 The beta gate prioritizes common and high-risk flows:
 
 - buttons, typed inputs, textarea, select, checkbox, radio, switch, and validation;
-- `PropertyInput` and `FormField For=`, whose label, required marker and limits come
+- `PropertyInput`, `PropertyValue` and `FormField For=`, whose label, required marker and limits come
   from the property metadata chain (call site, model profile, FluentValidation rules,
   DataAnnotations, then the property name);
 - accordion, collapsible, tabs, carousel, and sheet behavior;

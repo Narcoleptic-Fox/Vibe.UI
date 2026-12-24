@@ -275,6 +275,7 @@ public class ComponentService
             // Data Display (7 components)
             ["avatar"] = new ComponentInfo { Name = "Avatar", Category = "DataDisplay", Description = "An image element with a fallback for representing the user" },
             ["badge"] = new ComponentInfo { Name = "Badge", Category = "DataDisplay", Description = "Displays a badge or a component that looks like a badge" },
+            ["propertyvalue"] = new ComponentInfo { Name = "PropertyValue", Category = "DataDisplay", Description = "A property's label and value in one line, both from the property's metadata" },
             ["progress"] = new ComponentInfo { Name = "Progress", Category = "DataDisplay", Description = "Displays an indicator showing the completion progress of a task" },
             ["table"] = new ComponentInfo { Name = "Table", Category = "DataDisplay", Description = "A responsive table component", HasCss = false },
             ["vibegrid"] = new ComponentInfo { Name = "VibeGrid", Category = "DataDisplay", Description = "Microsoft's QuickGrid with paging, the vibe theme and one request per page", Packages = new List<string> { ComponentPackages.QuickGrid } },
