@@ -25,23 +25,23 @@
         <div class="vibe-flex vibe-flex-col vibe-gap-6 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border">
             <div>
                 <div class="vibe-mb-2 vibe-text-sm vibe-text-muted-foreground">25% Complete</div>
-                <Progress Value="25" />
+                <Progress Value="25" AriaLabel="Quarter done" />
             </div>
             <div>
                 <div class="vibe-mb-2 vibe-text-sm vibe-text-muted-foreground">50% Complete</div>
-                <Progress Value="50" Variant="primary" />
+                <Progress Value="50" Variant="primary" AriaLabel="Half done" />
             </div>
             <div>
                 <div class="vibe-mb-2 vibe-text-sm vibe-text-muted-foreground">75% Complete</div>
-                <Progress Value="75" Variant="success" />
+                <Progress Value="75" Variant="success" AriaLabel="Three quarters done" />
             </div>
             <div>
                 <div class="vibe-mb-2 vibe-text-sm vibe-text-muted-foreground">100% Complete</div>
-                <Progress Value="100" Variant="success" />
+                <Progress Value="100" Variant="success" AriaLabel="Done" />
             </div>
             <div>
                 <div class="vibe-mb-2 vibe-text-sm vibe-text-muted-foreground">Loading...</div>
-                <Progress IndeterminateAnimation="true" />
+                <Progress IndeterminateAnimation="true" AriaLabel="Loading" />
             </div>
         </div>
     </section>
@@ -57,8 +57,8 @@
                 A simple progress bar showing task completion.
             </p>
             <div class="vibe-flex vibe-flex-col vibe-gap-4 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
-                <Progress Value="50" />
-                <Progress Value="75" />
+                <Progress Value="50" AriaLabel="Files copied" />
+                <Progress Value="75" AriaLabel="Storage used" />
             </div>
             <CodeBlock Code="@BasicCode" Language="razor" />
         </div>
@@ -86,7 +86,7 @@
                 Use indeterminate state when progress cannot be determined.
             </p>
             <div class="vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
-                <Progress IndeterminateAnimation="true" />
+                <Progress IndeterminateAnimation="true" AriaLabel="Loading" />
             </div>
             <CodeBlock Code="@IndeterminateCode" Language="razor" />
         </div>
@@ -100,19 +100,19 @@
             <div class="vibe-flex vibe-flex-col vibe-gap-4 vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-3">
                 <div>
                     <div class="vibe-mb-2 vibe-text-xs vibe-text-muted-foreground">Default</div>
-                    <Progress Value="60" />
+                    <Progress Value="60" AriaLabel="Import" />
                 </div>
                 <div>
                     <div class="vibe-mb-2 vibe-text-xs vibe-text-muted-foreground">Success</div>
-                    <Progress Value="60" Variant="success" />
+                    <Progress Value="60" Variant="success" AriaLabel="Backup" />
                 </div>
                 <div>
                     <div class="vibe-mb-2 vibe-text-xs vibe-text-muted-foreground">Warning</div>
-                    <Progress Value="60" Variant="warning" />
+                    <Progress Value="60" Variant="warning" AriaLabel="Disk space" />
                 </div>
                 <div>
                     <div class="vibe-mb-2 vibe-text-xs vibe-text-muted-foreground">Destructive</div>
-                    <Progress Value="60" Variant="destructive" />
+                    <Progress Value="60" Variant="destructive" AriaLabel="Quota" />
                 </div>
             </div>
             <CodeBlock Code="@StylesCode" Language="razor" />
@@ -216,8 +216,8 @@
 @code {
     private int progress = 65;
 
-    private string BasicCode => @"<Progress Value=""50"" />
-<Progress Value=""75"" />";
+    private string BasicCode => @"<Progress Value=""50"" AriaLabel=""Files copied"" />
+<Progress Value=""75"" AriaLabel=""Storage used"" />";
 
     private string LabelCode => @"<div class=""progress-label"">
     <span>Upload progress</span>
@@ -229,12 +229,12 @@
     private int progress = 65;
 }";
 
-    private string IndeterminateCode => @"<Progress IndeterminateAnimation=""true"" />";
+    private string IndeterminateCode => @"<Progress IndeterminateAnimation=""true"" AriaLabel=""Loading"" />";
 
-    private string StylesCode => @"<Progress Value=""60"" />
-<Progress Value=""60"" Variant=""success"" />
-<Progress Value=""60"" Variant=""warning"" />
-<Progress Value=""60"" Variant=""destructive"" />";
+    private string StylesCode => @"<Progress Value=""60"" AriaLabel=""Import"" />
+<Progress Value=""60"" Variant=""success"" AriaLabel=""Backup"" />
+<Progress Value=""60"" Variant=""warning"" AriaLabel=""Disk space"" />
+<Progress Value=""60"" Variant=""destructive"" AriaLabel=""Quota"" />";
 }
 
 
