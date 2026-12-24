@@ -1,0 +1,28 @@
+@page "/whats-new"
+
+<PageTitle>What's new - Vibe.UI</PageTitle>
+
+<div class="vibe-max-w-4xl vibe-mx-auto vibe-prose dark:vibe-prose-invert vibe-space-y-8">
+    <header class="vibe-space-y-2">
+        <h1 class="vibe-m-0">What's new</h1>
+        <p class="vibe-m-0 vibe-text-muted-foreground">
+            What changed in each version, newest first. The four Vibe.UI packages are released
+            together at one version.
+        </p>
+    </header>
+
+    @foreach (var version in Changelog.Versions)
+    {
+        <section>
+            <h2>@version.Title</h2>
+            @if (version.Html.Length > 0)
+            {
+                @((MarkupString)version.Html)
+            }
+            else
+            {
+                <p>Nothing yet.</p>
+            }
+        </section>
+    }
+</div>
