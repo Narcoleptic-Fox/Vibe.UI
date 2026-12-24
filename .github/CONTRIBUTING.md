@@ -83,6 +83,9 @@ Vibe.UI/
 - Use the [Documentation template](.github/ISSUE_TEMPLATE/documentation.yml)
 - Documentation PRs are always welcome!
 - Update both code comments and user-facing docs
+- The published docs site shows the latest release. What merges to `main` appears there under **Next**,
+  and joins the release's docs when a release is tagged. A tag's docs are built from the tag, so
+  correct them before tagging.
 
 ## Coding Guidelines
 

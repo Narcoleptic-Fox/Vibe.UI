@@ -46,6 +46,9 @@ jobs:
         npm test
         npm run deploy
 
+    - name: Test the versioned docs site scripts
+      run: node --test scripts/docs-site/*.test.mjs
+
     - name: Verify generated JavaScript is committed
       run: git diff --exit-code -- src/Vibe.UI/wwwroot/js/vibe-chart.js samples/Vibe.UI.Docs/wwwroot/js/chart.umd.js samples/Vibe.UI.Docs/wwwroot/js/shiki-interop.js samples/Vibe.UI.Docs/wwwroot/js/docs.js
 
