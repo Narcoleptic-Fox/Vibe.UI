@@ -969,6 +969,7 @@
         }
 
         if (IsInSelectedRange(day.Date)) classes.Add("in-range");
+        if (IsEndSelected(day)) classes.Add("range-end");
         return string.Join(" ", classes);
     }
 

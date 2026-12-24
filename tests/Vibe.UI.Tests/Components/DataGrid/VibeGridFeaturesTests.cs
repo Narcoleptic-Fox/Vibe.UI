@@ -114,6 +114,19 @@ public class VibeGridFeaturesTests : GridTestBase
     }
 
     [Fact]
+    public void Only_a_size_that_is_offered_can_be_chosen()
+    {
+        RenderPage(p => p.Add(f => f.PageSizeOptions, [10, 25]));
+
+        SizeChoice().Change("1000000");
+        page.Find("#poke").Click();
+
+        Requests.Count.ShouldBe(1);
+        page.Instance.ChosenSizes.ShouldBeEmpty();
+        DataRows().Count.ShouldBe(10);
+    }
+
+    [Fact]
     public void A_size_the_page_changes_is_taken_even_after_the_user_chose_one()
     {
         RenderPage(p => p.Add(f => f.PageSizeOptions, [10, 25, 50]));

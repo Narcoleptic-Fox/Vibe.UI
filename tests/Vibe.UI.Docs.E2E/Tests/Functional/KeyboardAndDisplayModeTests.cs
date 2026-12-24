@@ -67,6 +67,53 @@ public class KeyboardAndDisplayModeTests : E2ETestBase
         await Assertions.Expect(Page.Locator(".vibe-toast")).ToHaveCountAsync(0);
     }
 
+    [Fact]
+    public async Task TheSortArrowOfAGridFollowsTheTextColorInDarkMode()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/vibegrid");
+        var grid = Page.GetByTestId("grid-list");
+        await grid.Locator("button.col-title").First.ClickAsync();
+
+        // QuickGrid's structural CSS paints a black image over whatever color the arrow is given.
+        await Assertions
+            .Expect(grid.Locator(".col-sort-asc .sort-indicator"))
+            .ToHaveCSSAsync("background-image", "none");
+    }
+
+    [Fact]
+    public async Task ReachingTheLastPageOfAGridKeepsFocusOnTheArrow()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/vibegrid");
+        var next = Page.GetByTestId("grid-list").GetByRole(AriaRole.Button, new() { Name = "Go to next page" });
+        await next.FocusAsync();
+
+        for (var page = 2; page <= 10; page++)
+        {
+            await Page.Keyboard.PressAsync("Enter");
+            await Assertions
+                .Expect(Page.GetByTestId("grid-list").Locator("[aria-current=page]"))
+                .ToHaveTextAsync(page.ToString());
+        }
+
+        await Assertions.Expect(next).ToBeFocusedAsync();
+        await Assertions.Expect(next).ToHaveAttributeAsync("aria-disabled", "true");
+    }
+
+    [Fact]
+    public async Task ATooltipStaysOnAPhoneScreen()
+    {
+        await Page.SetViewportSizeAsync(320, 640);
+        await NavigateAndWaitForBlazorAsync("/components/tooltip");
+
+        await Page.Locator("main .vibe-tooltip .trigger").First.HoverAsync();
+        var tooltip = Page.Locator(".tooltip-content.visible[data-floating]");
+        await tooltip.WaitForAsync();
+
+        var box = (await tooltip.BoundingBoxAsync()).ShouldNotBeNull();
+        box.X.ShouldBeGreaterThanOrEqualTo(0);
+        (box.X + box.Width).ShouldBeLessThanOrEqualTo(320);
+    }
+
     [Theory]
     [InlineData("/components/switch", ".vibe-switch", "input:checked", "input:not(:checked)")]
     [InlineData("/components/tabs", ".vibe-tabs-trigger", "[aria-selected=true]", "[aria-selected=false]")]

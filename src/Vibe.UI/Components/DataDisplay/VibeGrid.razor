@@ -439,7 +439,8 @@
     // The page that holds the row now at the top, so that what the user was reading stays there.
     private async Task ChoosePageSizeAsync(int size)
     {
-        if (size < 1 || size == pagination.ItemsPerPage)
+        // The size comes from the browser, so it is held to the ones on offer.
+        if (!pageSizeChoices.Contains(size) || size == pagination.ItemsPerPage)
         {
             return;
         }
