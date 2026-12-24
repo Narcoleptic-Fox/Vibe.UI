@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Spectre.Console;
 using Vibe.UI.CLI.Theming;
@@ -277,7 +278,7 @@ public sealed class ThemeEditorPageTests : E2ETestBase
         await primary
             .GetByRole(AriaRole.Link, new() { Name = "Theme editor", Exact = true })
             .ClickAsync();
-        await Page.WaitForURLAsync("**/theme-editor");
+        await Page.ShouldComeToAsync(new Regex("/theme-editor$"));
         await Assertions.Expect(Page.Locator("[data-testid=te-tokens]")).ToBeVisibleAsync();
         await Assertions
             .Expect(primary.GetByRole(AriaRole.Link, new() { Name = "Theme editor", Exact = true }))
@@ -292,7 +293,7 @@ public sealed class ThemeEditorPageTests : E2ETestBase
         await Page.GetByRole(AriaRole.Navigation, new() { Name = "Tools", Exact = true })
             .GetByRole(AriaRole.Link, new() { Name = "Theme editor", Exact = true })
             .ClickAsync();
-        await Page.WaitForURLAsync("**/theme-editor");
+        await Page.ShouldComeToAsync(new Regex("/theme-editor$"));
         await Assertions.Expect(Page.Locator("[data-testid=te-tokens]")).ToBeVisibleAsync();
     }
 
