@@ -161,6 +161,40 @@
     );
   };
 
+  // The title of the page section a code block belongs to, numbered when the section has
+  // several blocks in one language. It tells one "Copy" button from the next.
+  vibeDocs.sectionTitleFor = (block) => {
+    const main = block?.closest?.("main");
+    if (!main) return null;
+
+    const headings = [...main.querySelectorAll("h1, h2, h3")].filter(
+      (heading) => heading.tagName === "H1" || isPageHeading(heading),
+    );
+    const headingOf = (element) =>
+      headings.findLast(
+        (heading) =>
+          heading.compareDocumentPosition(element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+
+    const heading = headingOf(block);
+    if (!heading) return null;
+
+    const alike = [...main.querySelectorAll(".code-block")].filter(
+      (other) =>
+        other.dataset.language === block.dataset.language &&
+        headingOf(other) === heading,
+    );
+    const title = heading.textContent.replace(/\s+/g, " ").trim();
+    const position = alike.indexOf(block) + 1;
+    return position > 1 ? title + " " + position : title;
+  };
+
+  // The skip link. The base address makes a plain "#main-content" link leave the page.
+  vibeDocs.skipToContent = () => {
+    document.getElementById("main-content")?.focus();
+  };
+
   const updateActiveHeading = () => {
     const headings = (vibeDocs._tocHeadings || []).filter(
       (heading) => heading.isConnected,

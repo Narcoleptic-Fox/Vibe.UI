@@ -5,6 +5,8 @@
 
 <ThemeProvider />
 
+<a class="docs-skip-link" href="@($"{CurrentPath}#main-content")" @onclick="SkipToContent" @onclick:preventDefault="true">Skip to content</a>
+
 <div class="vibe-min-h-screen vibe-flex vibe-flex-col">
     <!-- Top Navigation Bar -->
     <header
@@ -90,7 +92,7 @@
             </aside>
         }
 
-        <main class="vibe-flex-1 vibe-min-w-0">
+        <main id="main-content" tabindex="-1" class="vibe-flex-1 vibe-min-w-0">
             <div class="vibe-px-4 lg:vibe-px-6 vibe-py-6 vibe-page-enter">
                 @Body
             </div>
@@ -167,6 +169,8 @@
             StateHasChanged();
         }
     }
+
+    private async Task SkipToContent() => await JS.InvokeVoidAsync("vibeDocs.skipToContent");
 
     private void OpenNav()
     {

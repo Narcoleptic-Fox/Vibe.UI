@@ -34,9 +34,8 @@ that does the copying and a Tailwind-style utility CSS generator that runs on .N
 Node.js. Forms read DataAnnotations too; the FluentValidation part is a separate package,
 [`Vibe.UI.FluentValidation`](src/Vibe.UI.FluentValidation/README.nuget.md).
 
-> **Status: `1.0.0-beta`, for .NET 10.** The API can still change before 1.0.
->
-> - **Not on NuGet yet.** NuGet has only `1.0.0-alpha1`, which targets .NET 9 and is older than everything here. Build from source as shown below.
+> **Status: `1.0.0-beta`, for .NET 10.** The API can still change before 1.0. Coming from an alpha?
+> See [Upgrading](docs/UPGRADING.md).
 
 ## What is in the box
 
@@ -50,7 +49,7 @@ Node.js. Forms read DataAnnotations too; the FluentValidation part is a separate
 Browse the components in the [live catalog](https://narcoleptic-fox.github.io/Vibe.UI/), run
 `vibe list`, or read the source under [`src/Vibe.UI/Components`](src/Vibe.UI/Components).
 
-## Try it from source
+## Install
 
 You need the .NET 10 SDK.
 
@@ -59,10 +58,7 @@ You need the .NET 10 SDK.
 This is the shadcn workflow. You get the source, you own it, and there is no package dependency.
 
 ```bash
-git clone https://github.com/Narcoleptic-Fox/Vibe.UI.git
-cd Vibe.UI
-dotnet pack src/Vibe.UI.CLI -c Release -o ./artifacts/nupkg
-dotnet tool install -g Vibe.UI.CLI --add-source ./artifacts/nupkg --version 1.0.0-beta
+dotnet tool install -g Vibe.UI.CLI --version 1.0.0-beta
 ```
 
 Then, in your Blazor app:
@@ -76,9 +72,13 @@ vibe add card
 Infrastructure goes in `Vibe/` and components in `Components/vibe/` by default. See the
 [CLI readme](src/Vibe.UI.CLI/README.cli.md).
 
-### Option 2: reference the library
+### Option 2: reference the package
 
-Add a project reference to `src/Vibe.UI/Vibe.UI.csproj`, then load the styles in your root document
+```bash
+dotnet add package Vibe.UI --version 1.0.0-beta
+```
+
+Then load the styles in your root document
 (`Components/App.razor`, `index.html`, or the equivalent for your hosting model):
 
 ```html

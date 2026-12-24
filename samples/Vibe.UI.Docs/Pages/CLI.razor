@@ -241,8 +241,8 @@
     [Inject]
     private NavigationManager Navigation { get; set; } = default!;
 
-    private string InstallCode => InstallCommands.CliFromSource;
-    private string UpdateCode => "dotnet tool update -g Vibe.UI.CLI";
+    private string InstallCode => InstallCommands.Cli;
+    private string UpdateCode => "dotnet tool update -g Vibe.UI.CLI --prerelease";
     private string UninstallCode => "dotnet tool uninstall -g Vibe.UI.CLI";
 
     private string InitUsageCode => @"vibe init [options]
@@ -325,8 +325,8 @@ vibe update button --force   # Replace it even if you edited it";
 dotnet new blazorwasm -n MyApp
 cd MyApp
 
-# 2. Install the CLI tool, packed from a clone of the repository
-dotnet tool install -g Vibe.UI.CLI --add-source path/to/Vibe.UI/artifacts/nupkg --version 1.0.0-beta
+# 2. Install the CLI tool
+dotnet tool install -g Vibe.UI.CLI --version 1.0.0-beta
 
 # 3. Initialize Vibe.UI
 vibe init

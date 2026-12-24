@@ -3,7 +3,8 @@
 <button class="@ButtonClasses"
         data-copy-text-b64="@CopyTextB64"
         @onclick="CopyToClipboard"
-        title="@(Copied ? "Copy to clipboard (Copied!)" : "Copy to clipboard")">
+        aria-label="@(Label is null ? null : Copied ? $"{Label} (Copied!)" : Label)"
+        title="@(Label is not null ? null : Copied ? "Copy to clipboard (Copied!)" : "Copy to clipboard")">
     @if (Copied)
     {
         <!-- Check icon with bounce animation -->
@@ -44,6 +45,13 @@
         get => Code;
         set => Code = value;
     }
+
+    /// <summary>
+    /// The button's name for a screen reader, saying what it copies. Without it every copy button
+    /// on a page has the same name.
+    /// </summary>
+    [Parameter]
+    public string? Label { get; set; }
 
     /// <summary>
     /// Whether to show the "Copy"/"Copied!" text label.

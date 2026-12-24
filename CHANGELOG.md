@@ -3,9 +3,9 @@
 Changes to the four Vibe.UI packages, which are released together at one version: `Vibe.UI`,
 `Vibe.UI.CSS`, `Vibe.UI.CLI` and `Vibe.UI.FluentValidation`.
 
-## 1.0.0-beta (unreleased)
+## 1.0.0-beta (2026-12-24)
 
-The first beta. Compared with `1.0.0-alpha1`, the newest version on NuGet. Many of these changes
+The first beta. Compared with `1.0.0-alpha1`, the last alpha. Many of these changes
 break code written for the alpha; [Upgrading from 1.0.0-alpha1](docs/UPGRADING.md) says what to do
 about each.
 
@@ -104,5 +104,12 @@ about each.
   its own.
 - A click is no longer lost when leaving a field makes its message appear or go and the form moves.
 - Enter that picks an option in `MultiSelect` or `Combobox` no longer submits the form around it.
+- Focus on a `Combobox` no longer marks an option as active, which made NVDA read that option in
+  place of the box's label and role. The list opens with nothing highlighted unless a value is selected, so Enter
+  right after focus picks nothing. Typing or an arrow key highlights an option.
+- A `TreeView` item is named by its label alone, and its expand button and checkbox are no longer
+  tab stops of their own. The arrow keys expand it and Space selects it.
+- `Pagination` no longer gives a screen reader "current page" twice, and the chosen star of a
+  `Rating` is named like "3.5 out of 5 stars". A `KanbanBoard` card is named by its visible title.
 - Refreshing a project that `1.0.0-alpha1` set up no longer leaves each service in it twice, which
   did not compile.

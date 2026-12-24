@@ -214,7 +214,9 @@
     {
         if (IsSelectedIndex(index))
         {
-            return $"{NormalizedValue:0.#} star{(NormalizedValue == 1 ? string.Empty : "s")}, selected";
+            // The radio's checked state says it is selected. Its position cannot say a half (3.5
+            // is the fourth radio of five), so the name says the whole rating.
+            return $"{NormalizedValue:0.#} out of {EffectiveMaxRating} stars";
         }
 
         return $"Set rating to {index} star{(index == 1 ? string.Empty : "s")}";

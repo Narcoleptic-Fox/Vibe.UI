@@ -421,14 +421,15 @@ public class DocsShellTests : E2ETestBase
 
         var text = await Page.Locator("main").InnerTextAsync();
 
-        // The beta is not on NuGet: any install command must name the locally packed source.
-        Regex
+        // NuGet gives a pre-release only when its version is named, and an alpha is there too.
+        var installs = Regex
             .Matches(text, @"dotnet tool install[^\n]*")
             .Select(match => match.Value)
-            .Where(command => !command.Contains("--add-source", StringComparison.Ordinal))
-            .ShouldBeEmpty(
-                "The home page must not advertise installing the unpublished beta from NuGet"
-            );
+            .ToList();
+        installs.ShouldNotBeEmpty();
+        installs.ShouldAllBe(command =>
+            command.Contains("--version 1.0.0-beta", StringComparison.Ordinal)
+        );
 
         text.ShouldNotContain("111");
         text.ShouldNotContain("Production-ready", Case.Insensitive);

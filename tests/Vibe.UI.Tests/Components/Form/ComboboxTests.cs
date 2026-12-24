@@ -60,7 +60,7 @@ public class ComboboxTests : TestBase
             "the options are not rendered while closed, so there is nothing to point at");
         cut.FindAll("#choice-option-0").ShouldBeEmpty();
 
-        cut.Find("input").Focus();
+        cut.Find("input").KeyDown("ArrowDown");
         cut.Find("input").GetAttribute("aria-activedescendant").ShouldBe("choice-option-0");
 
         cut.Find("input").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
@@ -78,7 +78,8 @@ public class ComboboxTests : TestBase
 
         var input = cut.Find("input");
         input.GetAttribute("aria-expanded").ShouldBe("true");
-        input.GetAttribute("aria-activedescendant").ShouldBe("choice-option-0");
+        input.HasAttribute("aria-activedescendant").ShouldBeFalse(
+            "a screen reader would read the option in place of the box's label and role");
 
         var listbox = cut.Find(".combobox-content");
         listbox.GetAttribute("id").ShouldBe("choice-listbox");
@@ -88,7 +89,57 @@ public class ComboboxTests : TestBase
         option.GetAttribute("id").ShouldBe("choice-option-0");
         option.GetAttribute("role").ShouldBe("option");
         option.GetAttribute("aria-selected").ShouldBe("false");
-        option.ClassList.ShouldContain("highlighted");
+        option.ClassList.ShouldNotContain("highlighted");
+
+        cut.Find("input").KeyDown("ArrowDown");
+        cut.Find("input").GetAttribute("aria-activedescendant").ShouldBe("choice-option-0");
+        cut.Find(".combobox-option").ClassList.ShouldContain("highlighted");
+    }
+
+    [Fact]
+    public void Combobox_NamesItsListAfterItself()
+    {
+        var cut = Render<Combobox<string>>(parameters => parameters
+            .Add(p => p.AriaLabel, "Country")
+            .Add(p => p.Options, CreateOptions()));
+
+        cut.Find("input").Focus();
+
+        cut.Find("[role=listbox]").GetAttribute("aria-label").ShouldBe("Country");
+    }
+
+    [Fact]
+    public void Combobox_WithAValue_HighlightsItOnFocus_WithoutNamingItActive()
+    {
+        var cut = Render<Combobox<string>>(parameters => parameters
+            .Add(p => p.Id, "choice")
+            .Add(p => p.Options, CreateOptions())
+            .Add(p => p.Value, "beta"));
+
+        cut.Find("input").Focus();
+
+        cut.Find(".combobox-option.highlighted").TextContent.Trim().ShouldBe("Beta");
+        cut.Find("input").HasAttribute("aria-activedescendant").ShouldBeFalse();
+        cut.Find("input").GetAttribute("data-option-highlighted").ShouldBe(
+            "true", "Enter picks this option, so it must not submit a form too");
+
+        cut.Find("input").KeyDown("ArrowDown");
+        cut.Find("input").GetAttribute("aria-activedescendant").ShouldBe("choice-option-2");
+    }
+
+    [Fact]
+    public void Combobox_EnterRightAfterFocusPicksNothing()
+    {
+        string? changedValue = null;
+        var cut = Render<Combobox<string>>(parameters => parameters
+            .Add(p => p.Options, CreateOptions())
+            .Add(p => p.ValueChanged, value => changedValue = value));
+
+        cut.Find("input").Focus();
+        cut.Find("input").HasAttribute("data-option-highlighted").ShouldBeFalse();
+        cut.Find("input").KeyDown("Enter");
+
+        changedValue.ShouldBeNull();
     }
 
     [Fact]
@@ -287,6 +338,7 @@ public class ComboboxTests : TestBase
             .Add(p => p.ValueChanged, value => changedValue = value));
 
         cut.Find("input").Focus();
+        cut.Find("input").KeyDown("ArrowDown");
         cut.Find("input").KeyDown("Enter");
 
         changedValue.ShouldBe("alpha");

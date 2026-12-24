@@ -25,7 +25,7 @@
         <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border">
             <div class="vibe-flex vibe-flex-col vibe-gap-8 vibe-max-w-xl">
                 <div>
-                    <h4 class="vibe-text-base vibe-font-medium vibe-text-foreground vibe-mb-3">Basic Color Picker</h4>
+                    <h3 class="vibe-text-base vibe-font-medium vibe-text-foreground vibe-mb-3">Basic Color Picker</h3>
                     <ColorPicker Value="@primaryColor" ValueChanged="@((string val) => primaryColor = val)" />
                     <div style="margin-top: 1rem; display: flex; gap: 1rem; align-items: center;">
                         <div style="width: 80px; height: 80px; border-radius: 8px; background-color: @primaryColor; border: 2px solid var(--brand-silver);"></div>
@@ -34,7 +34,7 @@
                 </div>
 
                 <div>
-                    <h4 class="vibe-text-base vibe-font-medium vibe-text-foreground vibe-mb-3">With Alpha Channel</h4>
+                    <h3 class="vibe-text-base vibe-font-medium vibe-text-foreground vibe-mb-3">With Alpha Channel</h3>
                     <ColorPicker Value="@accentColor" ValueChanged="@((string val) => accentColor = val)" ShowAlpha="true" />
                     <div style="margin-top: 1rem; display: flex; gap: 1rem; align-items: center;">
                         <div style="width: 80px; height: 80px; border-radius: 8px; background-color: @accentColor; border: 2px solid var(--brand-silver);"></div>
@@ -102,7 +102,7 @@
         <!-- Properties -->
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-4">Properties</h3>
-            <div class="vibe-overflow-x-auto" tabindex="0">
+            <div class="vibe-overflow-x-auto" tabindex="0" role="group" aria-label="Properties">
                 <table class="vibe-w-full vibe-text-sm">
                     <thead>
                         <tr class="vibe-border-b vibe-border-border">
@@ -157,7 +157,7 @@
         <!-- Events -->
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-4">Events</h3>
-            <div class="vibe-overflow-x-auto" tabindex="0">
+            <div class="vibe-overflow-x-auto" tabindex="0" role="group" aria-label="Events">
                 <table class="vibe-w-full vibe-text-sm">
                     <thead>
                         <tr class="vibe-border-b vibe-border-border">

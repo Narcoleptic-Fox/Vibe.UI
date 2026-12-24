@@ -4,6 +4,7 @@
 {
     <div class="@NodeCssClass"
          role="treeitem"
+         aria-labelledby="@_labelId"
          aria-expanded="@AriaExpanded"
          aria-selected="@AriaBool(IsSelected)"
          aria-disabled="@AriaBool(IsDisabled)"
@@ -14,9 +15,12 @@
          @onkeydown="HandleKeyDown"
          @onkeydown:stopPropagation="true">
         <div class="@ContentCssClass" @onclick="HandleClick">
+            @* The arrow keys expand and the space bar checks, so neither control below is a tab
+               stop of its own. Both stay reachable by touch and by a screen reader's cursor. *@
             @if (HasChildren)
             {
                 <button type="button"
+                        tabindex="-1"
                         class="@ToggleCssClass"
                         disabled="@IsDisabled"
                         aria-disabled="@AriaBool(IsDisabled)"
@@ -35,6 +39,7 @@
             @if (ShowCheckboxes)
             {
                 <input type="checkbox"
+                       tabindex="-1"
                        checked="@IsSelected"
                        disabled="@IsDisabled"
                        aria-label="@CheckboxAriaLabel"
@@ -55,7 +60,7 @@
                 <span class="tree-node-icon" aria-hidden="true">@Item.Icon</span>
             }
 
-            <span class="@LabelCssClass">
+            <span id="@_labelId" class="@LabelCssClass">
                 @Item.Label
             </span>
         </div>
@@ -87,6 +92,10 @@
 
 @code {
     private static readonly IReadOnlyList<TreeView.TreeNode> EmptyNodes = Array.Empty<TreeView.TreeNode>();
+
+    // Named by its own label alone. Otherwise the name is gathered from everything inside, which
+    // takes in the expand button and every open child.
+    private readonly string _labelId = $"vibe-tree-node-label-{Guid.NewGuid():N}";
 
     [Parameter]
     public TreeView.TreeNode? Item { get; set; }
