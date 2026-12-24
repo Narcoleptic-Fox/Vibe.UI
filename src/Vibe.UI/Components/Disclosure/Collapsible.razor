@@ -1,8 +1,11 @@
 @namespace Vibe.UI.Components
 @inherits Base.VibeComponent
+@inject IJSRuntime JSRuntime
+@implements IAsyncDisposable
 
 <div class="@CombinedClass" @attributes="AdditionalAttributes">
     <div id="@_triggerId"
+         @ref="_triggerReference"
          class="collapsible-trigger-wrapper"
          role="button"
          tabindex="0"
@@ -62,6 +65,8 @@
     private bool _hasSeenIsOpenParameter;
     private bool _isOpen;
     private bool _lastIsOpenParameter;
+    private ElementReference _triggerReference;
+    private IJSObjectReference? _domModule;
 
     private string ContentClass => CombineClasses(
         "vibe-collapsible-content",
@@ -97,6 +102,44 @@
             await ToggleAsync();
         }
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _domModule = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Vibe.UI/js/vibe-dom.js");
+            await _domModule.InvokeVoidAsync(
+                "initializeKeyGuard", _triggerReference, ".collapsible-trigger-wrapper", new[] { " " });
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_domModule is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _domModule.DisposeAsync();
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
+
+    private static bool IsRecoverableJsInteropException(Exception exception) =>
+        exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
 
     private static string AriaBool(bool value) => value ? "true" : "false";
 }

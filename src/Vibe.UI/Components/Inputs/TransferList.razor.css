@@ -278,3 +278,17 @@
     transition: none;
   }
 }
+
+/* Forced colors drops backgrounds and box-shadow, which show focus and what is selected. */
+@media (forced-colors: active) {
+  .search-input:focus-visible,
+  .transfer-item:focus-visible,
+  .transfer-btn:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .transfer-item.selected {
+    border-color: Highlight;
+  }
+}

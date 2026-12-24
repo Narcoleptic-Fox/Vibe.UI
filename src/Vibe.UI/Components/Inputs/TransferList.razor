@@ -1,6 +1,8 @@
 @namespace Vibe.UI.Components
 @inherits VibeComponent
 @typeparam TItem
+@inject IJSRuntime JSRuntime
+@implements IAsyncDisposable
 
 @{
     var filteredSourceItems = GetFilteredSourceItems();
@@ -8,7 +10,7 @@
     PrepareOptionState(filteredSourceItems.Count, filteredTargetItems.Count);
 }
 
-<div id="@EffectiveId" @attributes="AdditionalAttributes"
+<div id="@EffectiveId" @ref="_rootReference" @attributes="AdditionalAttributes"
      class="@CombinedCssClass"
      role="group"
      aria-label="@AriaLabel"
@@ -57,8 +59,7 @@
                      aria-selected="@AriaBool(isSelected)"
                      aria-disabled="@AriaBool(Disabled)"
                      @onclick="() => ToggleSourceSelection(item, index)"
-                     @onkeydown="(args) => HandleSourceItemKeyDown(args, item, index, filteredSourceItems.Count)"
-                     @onkeydown:preventDefault="@(!Disabled)">
+                     @onkeydown="(args) => HandleSourceItemKeyDown(args, item, index, filteredSourceItems.Count)">
                     @if (ShowCheckboxes)
                     {
                         <input type="checkbox"
@@ -161,8 +162,7 @@
                      aria-selected="@AriaBool(isSelected)"
                      aria-disabled="@AriaBool(Disabled)"
                      @onclick="() => ToggleTargetSelection(item, index)"
-                     @onkeydown="(args) => HandleTargetItemKeyDown(args, item, index, filteredTargetItems.Count)"
-                     @onkeydown:preventDefault="@(!Disabled)">
+                     @onkeydown="(args) => HandleTargetItemKeyDown(args, item, index, filteredTargetItems.Count)">
                     @if (ShowCheckboxes)
                     {
                         <input type="checkbox"
@@ -191,6 +191,8 @@
 </div>
 
 @code {
+    private ElementReference _rootReference;
+    private IJSObjectReference? _domModule;
     private readonly HashSet<TItem> _selectedSource = new();
     private readonly HashSet<TItem> _selectedTarget = new();
     private readonly string _sourceTitleId = $"transfer-source-title-{Guid.NewGuid():N}";
@@ -303,6 +305,11 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            await InitializeKeyGuardAsync();
+        }
+
         if (Disabled || _pendingFocus == PendingFocus.None)
             return;
 
@@ -579,6 +586,43 @@
         _sourceActiveIndex = NormalizeActiveIndex(_sourceActiveIndex, sourceCount);
         _targetActiveIndex = NormalizeActiveIndex(_targetActiveIndex, targetCount);
     }
+
+    // The keys the lists act on must not scroll them as well. Tab is not among them: it leaves the list.
+    private async Task InitializeKeyGuardAsync()
+    {
+        try
+        {
+            _domModule = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Vibe.UI/js/vibe-dom.js");
+            await _domModule.InvokeVoidAsync(
+                "initializeKeyGuard",
+                _rootReference,
+                "[role=option]",
+                new[] { "ArrowDown", "ArrowUp", "Home", "End", "Enter", " " });
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_domModule is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _domModule.DisposeAsync();
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
+
+    private static bool IsRecoverableJsInteropException(Exception exception) =>
+        exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
 
     private void QueueFocus(PendingFocus focus, int index)
     {

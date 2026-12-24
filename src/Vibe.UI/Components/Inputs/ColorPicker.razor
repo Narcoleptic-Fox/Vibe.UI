@@ -1,8 +1,9 @@
 @namespace Vibe.UI.Components
 @using System.Globalization
 @inherits VibeComponent
+@inject IJSRuntime JSRuntime
 
-<div @attributes="AdditionalAttributes" class="@CombinedCssClass">
+<div @attributes="AdditionalAttributes" class="@CombinedCssClass" @ref="_rootReference">
     <button id="@EffectiveId" type="button"
          @ref="_triggerElement"
          class="vibe-color-picker-preview"
@@ -169,6 +170,7 @@
     private int Blue { get; set; }
     private string HexValue { get; set; } = "#000000";
     private bool _isSelectingSaturation;
+    private ElementReference _rootReference;
     private ElementReference _triggerElement;
     private ElementReference _hueInputElement;
     private bool _focusHueOnOpen;
@@ -213,6 +215,12 @@
         }
 
         await base.OnAfterRenderAsync(firstRender);
+
+        if (firstRender)
+        {
+            await FloatingPanel.WatchAsync(
+                JSRuntime, "./_content/Vibe.UI/js/vibe-floating.js", _rootReference, ".vibe-color-picker-preview", ".vibe-color-picker-popover", ".vibe-color-picker-backdrop", gap: 6);
+        }
     }
 
     private void TogglePicker()

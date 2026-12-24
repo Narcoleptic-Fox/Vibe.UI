@@ -54,6 +54,7 @@
     font-weight: 500;
     font-size: 0.875rem;
     color: var(--vibe-foreground);
+    overflow-wrap: anywhere;
 }
 
 .vibe-toast .toast-description {
@@ -132,7 +133,7 @@
 }
 
 .vibe-toast.toast-success {
-    background-color: var(--vibe-success-bg, #ecfdf5);
+    background-color: var(--vibe-success-soft);
     border-color: var(--vibe-success, #10b981);
 }
 
@@ -141,7 +142,7 @@
 }
 
 .vibe-toast.toast-error {
-    background-color: var(--vibe-destructive-bg, #fef2f2);
+    background-color: var(--vibe-destructive-soft);
     border-color: var(--vibe-destructive);
 }
 
@@ -150,7 +151,7 @@
 }
 
 .vibe-toast.toast-warning {
-    background-color: var(--vibe-warning-bg, #fffbeb);
+    background-color: var(--vibe-warning-soft);
     border-color: var(--vibe-warning, #f59e0b);
 }
 
@@ -159,7 +160,7 @@
 }
 
 .vibe-toast.toast-info {
-    background-color: var(--vibe-info-bg, #eff6ff);
+    background-color: var(--vibe-info-soft);
     border-color: var(--vibe-info, #3b82f6);
 }
 
@@ -167,19 +168,22 @@
     background-color: var(--vibe-info, #3b82f6);
 }
 
-/* Dark Mode Support */
-.dark .vibe-toast.toast-success {
-    background-color: rgba(16, 185, 129, 0.1);
+/* The countdown waits while the pointer or focus is on the toast. */
+.vibe-toast.toast-paused .toast-progress-bar {
+    animation-play-state: paused;
 }
 
-.dark .vibe-toast.toast-error {
-    background-color: rgba(239, 68, 68, 0.1);
-}
+@media (prefers-reduced-motion: reduce) {
+    .vibe-toast {
+        transform: none;
+        transition: opacity 0.15s linear;
+    }
 
-.dark .vibe-toast.toast-warning {
-    background-color: rgba(245, 158, 11, 0.1);
-}
+    .vibe-toast.toast-hidden {
+        transform: none;
+    }
 
-.dark .vibe-toast.toast-info {
-    background-color: rgba(59, 130, 246, 0.1);
+    .vibe-toast .toast-progress {
+        display: none;
+    }
 }

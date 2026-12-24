@@ -163,6 +163,9 @@ public class ComponentServiceTests : IDisposable
     [InlineData("tabs", "Tabs", "vibe-dom.js")]
     [InlineData("themetoggle", "ThemeToggle", "vibe-theme.js")]
     [InlineData("dropdownmenu", "DropdownMenu", "vibe-menu-keyboard.js")]
+    [InlineData("dropdownmenu", "DropdownMenu", "vibe-floating.js")]
+    [InlineData("popover", "Popover", "vibe-floating.js")]
+    [InlineData("combobox", "Combobox", "vibe-floating.js")]
     [InlineData("contextmenu", "ContextMenu", "vibe-menu-keyboard.js")]
     [InlineData("navigationmenuitem", "NavigationMenuItem", "vibe-menu-keyboard.js")]
     public async Task InstallComponentAsync_RewritesPackageModulePathForSourceMode(
@@ -280,5 +283,37 @@ public class ComponentServiceTests : IDisposable
         {
             Directory.Delete(_testProjectPath, true);
         }
+    }
+
+    [Theory]
+    [InlineData("../Outside")]
+    [InlineData("..\\Outside")]
+    [InlineData("Sub/Button")]
+    [InlineData("/Outside")]
+    [InlineData("My Button")]
+    [InlineData("1Button")]
+    [InlineData("Button.razor")]
+    public async Task InstallComponentAsync_ThrowsException_WhenCustomNameIsNotAComponentName(string name)
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _componentService.InstallComponentAsync(_testProjectPath, "Components", "button", false, customName: name));
+
+        Directory.EnumerateFileSystemEntries(_testProjectPath).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task CreateBackupAsync_KeepsEveryCopy_WhenOneFileIsBackedUpTwiceInASecond()
+    {
+        var file = Path.Combine(_testProjectPath, "Button.razor");
+        var detector = new FileChangeDetector(_testProjectPath);
+        var backups = new List<string>();
+
+        for (var edit = 0; edit < 5; edit++)
+        {
+            await File.WriteAllTextAsync(file, $"edit {edit}");
+            backups.Add(await detector.CreateBackupAsync(file));
+        }
+
+        backups.Select(File.ReadAllText).Should().Equal("edit 0", "edit 1", "edit 2", "edit 3", "edit 4");
     }
 }

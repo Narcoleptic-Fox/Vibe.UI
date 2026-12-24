@@ -192,7 +192,12 @@ public class ComponentService
         var targetDir = string.IsNullOrEmpty(customOutputDir)
             ? GetProjectRelativePath(projectPath, componentsDir, "componentsDir")
             : GetProjectRelativePath(projectPath, customOutputDir, "customOutputDir");
-        var outputComponentName = customName ?? component.Name;
+        if (!string.IsNullOrEmpty(customName) && !IsComponentName(customName))
+        {
+            throw new InvalidOperationException(InvalidNameMessage(customName));
+        }
+
+        var outputComponentName = string.IsNullOrEmpty(customName) ? component.Name : customName;
         var sourcePath = GetComponentSourcePath(component.Name, component.Category);
 
         var razorContent = await GetComponentContentAsync(sourcePath, component.Name);
@@ -234,6 +239,18 @@ public class ComponentService
         string RelativeTarget(string fileName) =>
             Path.GetRelativePath(projectPath, Path.Combine(targetDir, fileName));
     }
+
+    /// <summary>
+    /// Whether a component can be given this name. It becomes a file name and a class name, so it
+    /// is letters, digits and underscores, and does not start with a digit.
+    /// </summary>
+    public static bool IsComponentName(string name) =>
+        name.Length > 0
+        && !char.IsDigit(name[0])
+        && name.All(character => char.IsLetterOrDigit(character) || character == '_');
+
+    public static string InvalidNameMessage(string name) =>
+        $"'{name}' cannot be a component name. Use letters, digits and underscores, starting with a letter.";
 
     private Dictionary<string, ComponentInfo> InitializeComponents()
     {

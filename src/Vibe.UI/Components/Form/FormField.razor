@@ -7,6 +7,7 @@
 @inherits Base.VibeComponent
 @implements IDisposable
 @inject IServiceProvider Services
+@inject IJSRuntime JSRuntime
 
 <div @attributes="RootAttributes" class="@CombinedClass">
     <div class="form-field-container @ValidationClass">
@@ -229,6 +230,30 @@
         // Passed on, it would reach a checkbox as "must be ticked". Saying Required at the call
         // site still means exactly that.
         return typeof(TValue) == typeof(bool) ? metadata with { Required = null } : metadata;
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+
+        // Only a form takes a message away, or brings one, because the field was left.
+        if (!firstRender || CurrentEditContext is null)
+        {
+            return;
+        }
+
+        try
+        {
+            // The script listens on the page, not for this field, so there is nothing to keep.
+            await using var module = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Vibe.UI/js/vibe-dom.js");
+            await module.InvokeVoidAsync("holdFieldsDuringPress");
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+        {
+            // JS interop is unavailable (prerendering, circuit teardown, or navigation).
+        }
     }
 
     /// <inheritdoc />

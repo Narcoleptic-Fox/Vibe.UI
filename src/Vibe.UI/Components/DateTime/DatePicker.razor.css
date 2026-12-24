@@ -55,10 +55,27 @@
   padding: 0.75rem;
 }
 
+/* Opened above the page by vibe-floating.js, where no scrolling or clipping parent can cut it off.
+   The rule before this one places it until the script is there, or if it never is. */
+.date-popup[data-floating] {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  max-height: var(--vibe-floating-max-height, none);
+  overflow-y: auto;
+}
+
 .date-backdrop {
   position: fixed;
   inset: 0;
   z-index: 40;
+  /* The browser gives an element in the top layer a size, border, padding and color of its own. */
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .date-header {
@@ -162,4 +179,13 @@
   border-radius: 0.375rem;
   padding: 0.4rem 0.6rem;
   cursor: pointer;
+}
+
+/* Forced colors (Windows high contrast) drops backgrounds, so the chosen day is filled again. */
+@media (forced-colors: active) {
+  .date-day.selected {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }

@@ -16,8 +16,8 @@ public class BasePage
     }
 
     // Common Header Elements
-    public ILocator Logo => Page.Locator("a[href='/'] img[alt='Vibe.UI'], a[href] img[alt='Vibe.UI']").First;
-    public ILocator LogoLink => Page.Locator("a").Filter(new() { Has = Page.GetByAltText("Vibe.UI") });
+    public ILocator Logo => LogoLink.Locator("img");
+    public ILocator LogoLink => Page.Locator("header a:has(.docs-brand-name)");
     public ILocator SearchButton => Page.Locator("button:has-text('Search components')").First;
     public ILocator MobileSearchButton => Page.GetByLabel("Search");
     public ILocator ThemeToggle => Page.Locator("button.vibe-theme-toggle, button[aria-label='Toggle theme'], [data-theme-toggle]").First;

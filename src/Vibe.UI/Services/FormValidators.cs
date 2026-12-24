@@ -7,6 +7,9 @@ namespace Vibe.UI.Services;
 /// </summary>
 public static class FormValidators
 {
+    // Some patterns are very slow on some text.
+    private static readonly TimeSpan PatternTimeout = TimeSpan.FromSeconds(1);
+
     private const int MinCreditCardDigits = 12;
     private const int MaxCreditCardDigits = 19;
 
@@ -82,8 +85,7 @@ public static class FormValidators
         {
             if (!string.IsNullOrEmpty(value))
             {
-                var emailRegex = new Regex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
-                if (!emailRegex.IsMatch(value))
+                if (!LooksLikeEmail(value))
                 {
                     return $"{fieldName ?? "This field"} must be a valid email address";
                 }
@@ -92,8 +94,23 @@ public static class FormValidators
         };
     }
 
+    // name@domain.tld: one @ with text before it, a dot inside the domain, no spaces. Written out
+    // so that it reads the text once, however long it is.
+    private static bool LooksLikeEmail(string value)
+    {
+        var at = value.IndexOf('@');
+        if (at < 1 || at != value.LastIndexOf('@') || value.Any(char.IsWhiteSpace))
+        {
+            return false;
+        }
+
+        var domain = value.AsSpan(at + 1);
+        return domain.Length > 2 && domain[1..^1].Contains('.');
+    }
+
     /// <summary>
-    /// Validates that a string matches a regex pattern.
+    /// Validates that a string matches a regex pattern. Text the pattern cannot be checked against
+    /// within a second counts as not matching.
     /// </summary>
     public static Func<string?, string?> Pattern(string pattern, string errorMessage)
     {
@@ -101,8 +118,15 @@ public static class FormValidators
         {
             if (!string.IsNullOrEmpty(value))
             {
-                var regex = new Regex(pattern);
-                if (!regex.IsMatch(value))
+                var regex = new Regex(pattern, RegexOptions.None, PatternTimeout);
+                try
+                {
+                    if (!regex.IsMatch(value))
+                    {
+                        return errorMessage;
+                    }
+                }
+                catch (RegexMatchTimeoutException)
                 {
                     return errorMessage;
                 }

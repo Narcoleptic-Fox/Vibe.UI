@@ -7,6 +7,9 @@ const initializedGridNavigationGuards = new WeakSet();
 const initializedExpandedKeyGuards = new WeakSet();
 const initializedOptionKeyGuards = new WeakSet();
 const listScrollStates = new WeakMap();
+const initializedKeyGuards = new WeakSet();
+const initializedTreeNavigations = new WeakSet();
+let holdsFieldsDuringPress = false;
 
 /**
  * Gets the bounding client rect for an element by ID
@@ -50,10 +53,19 @@ export function focusElement(elementId) {
         return;
       }
 
-      element.focus({ preventScroll: true });
+      focusInPlace(element);
       resolve(document.activeElement === element);
     });
   });
+}
+
+// Leaves the page where it is, but shows the element in a panel that is too tall for the window
+// and scrolls by itself.
+function focusInPlace(element) {
+  element.focus({ preventScroll: true });
+  if (element.closest("[data-floating]")) {
+    element.scrollIntoView({ behavior: "instant", block: "nearest", inline: "nearest" });
+  }
 }
 
 function isStaleGridCell(element) {
@@ -109,7 +121,7 @@ export function initializeGridNavigationGuard(gridElement) {
 
     const tabStop = scope.querySelector('[role="gridcell"][tabindex="0"]');
     if (tabStop && tabStop !== active) {
-      tabStop.focus({ preventScroll: true });
+      focusInPlace(tabStop);
     }
   }).observe(gridElement, {
     subtree: true,
@@ -187,6 +199,66 @@ export function initializeOptionKeyGuard(input, ownsEnter) {
   });
 
   initializedOptionKeyGuards.add(input);
+}
+
+/**
+ * Keeps form fields from changing height while a mouse button or finger is down.
+ *
+ * Pressing on something takes focus from the field being edited, and the form judges that field
+ * there and then. Its message comes or goes, everything below moves, and the button is no longer
+ * under the pointer when it is released, so the browser reports no click. The fields keep the
+ * height they had until the click is over; a message that arrives meanwhile hangs over the edge.
+ *
+ * Listens on the document once, however many fields ask.
+ */
+export function holdFieldsDuringPress() {
+  if (holdsFieldsDuringPress) {
+    return;
+  }
+
+  holdsFieldsDuringPress = true;
+  let held = [];
+
+  const letGo = () => {
+    for (const { field, height, alignContent } of held) {
+      field.style.height = height;
+      field.style.alignContent = alignContent;
+    }
+    held = [];
+  };
+
+  // Mouse events and not pointer events: on a touch screen focus moves at the mousedown the
+  // browser sends after the finger has left, just before its mouseup and click.
+  window.addEventListener(
+    "mousedown",
+    () => {
+      letGo();
+      if (!document.activeElement?.closest(".form-field-container")) {
+        return;
+      }
+
+      // Every field, because one field's value can decide another's message. All are measured
+      // before any is changed, so the page is laid out once.
+      held = Array.from(document.querySelectorAll(".form-field-container"), (field) => ({
+        field,
+        size: field.getBoundingClientRect().height,
+        height: field.style.height,
+        alignContent: field.style.alignContent,
+      }));
+      for (const { field, size } of held) {
+        field.style.height = `${size}px`;
+        field.style.alignContent = "start";
+      }
+    },
+    true,
+  );
+
+  // The click is sent right after mouseup, from the same task, so a timer comes after both.
+  window.addEventListener("mouseup", () => setTimeout(letGo, 0), true);
+
+  // A drag ends the press without a mouseup.
+  window.addEventListener("dragstart", letGo, true);
+  window.addEventListener("blur", letGo);
 }
 
 /**
@@ -351,6 +423,116 @@ export function setScrollPosition(elementId, top, left) {
   if (element) {
     element.scrollTop = top;
     element.scrollLeft = left;
+  }
+}
+
+/**
+ * Stops the browser's own action (scrolling the page) for keys a widget handles itself, on the
+ * widget's focusable parts only. Other keys, Tab above all, and shortcuts keep their action.
+ * @param {HTMLElement} root - The widget
+ * @param {string} selector - Which elements in it, or the root itself, handle the keys
+ * @param {string[]} keys - KeyboardEvent.key values
+ */
+export function initializeKeyGuard(root, selector, keys) {
+  if (!root || initializedKeyGuards.has(root)) {
+    return;
+  }
+
+  root.addEventListener("keydown", (event) => {
+    const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
+    if (!hasModifier && keys.includes(event.key) && event.target.matches(selector)) {
+      event.preventDefault();
+    }
+  });
+
+  initializedKeyGuards.add(root);
+}
+
+/**
+ * Moves focus between the visible items of a tree with ArrowUp, ArrowDown, Home and End, and
+ * with ArrowLeft from an item to its parent and ArrowRight from an open item to its first child.
+ * Opening and closing items stays with the component.
+ * @param {HTMLElement} tree - The role="tree" element
+ */
+export function initializeTreeNavigation(tree) {
+  if (!tree || initializedTreeNavigations.has(tree)) {
+    return;
+  }
+
+  tree.addEventListener("keydown", (event) => {
+    const item = event.target;
+    if (item.getAttribute("role") !== "treeitem") return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const items = Array.from(
+      tree.querySelectorAll('[role="treeitem"]:not([aria-disabled="true"])'),
+    ).filter((candidate) => !candidate.parentElement.closest("[hidden]"));
+    const index = items.indexOf(item);
+    const expanded = item.getAttribute("aria-expanded");
+    let target;
+
+    switch (event.key) {
+      case "ArrowDown":
+        target = items[index + 1];
+        break;
+      case "ArrowUp":
+        target = items[index - 1];
+        break;
+      case "Home":
+        target = items[0];
+        break;
+      case "End":
+        target = items[items.length - 1];
+        break;
+      case "ArrowRight":
+        target = expanded === "true" ? items.find((other) => other !== item && item.contains(other)) : null;
+        break;
+      case "ArrowLeft":
+        target = expanded === "true" ? null : item.parentElement.closest('[role="treeitem"]');
+        break;
+      case " ":
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    target?.focus();
+  });
+
+  initializedTreeNavigations.add(tree);
+}
+
+/**
+ * Ties a tooltip to the control inside its trigger, which is what takes focus and what a screen
+ * reader reads.
+ * @param {HTMLElement} trigger - The element around the trigger content
+ * @param {string} tooltipId - The tooltip's id
+ * @returns {boolean} False when the content has no control, so the trigger itself must take focus
+ */
+export function describeTriggerControl(trigger, tooltipId) {
+  const control = trigger?.querySelector(
+    'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+  );
+  if (!control) {
+    return false;
+  }
+
+  const ids = (control.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+  if (!ids.includes(tooltipId)) {
+    control.setAttribute("aria-describedby", [...ids, tooltipId].join(" "));
+  }
+  return true;
+}
+
+/**
+ * Sets a checkbox's indeterminate state, which HTML has no attribute for.
+ * @param {HTMLInputElement} checkbox - The checkbox
+ * @param {boolean} indeterminate - Whether it is partly selected
+ */
+export function setIndeterminate(checkbox, indeterminate) {
+  if (checkbox) {
+    checkbox.indeterminate = indeterminate;
   }
 }
 

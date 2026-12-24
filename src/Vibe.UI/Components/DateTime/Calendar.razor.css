@@ -100,7 +100,7 @@
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: var(--vibe-spacing-1);
-    margin-bottom: var(--vibe-spacing-2);
+    margin-bottom: var(--vibe-spacing-1);
 }
 
 .calendar-weekday {
@@ -119,6 +119,12 @@
    ======================================== */
 
 .calendar-days {
+    display: flex;
+    flex-direction: column;
+    gap: var(--vibe-spacing-1);
+}
+
+.calendar-week {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: var(--vibe-spacing-1);
@@ -228,4 +234,13 @@
 .calendar-day-outside:hover:not(:disabled):not(.disabled) {
     opacity: 0.5;
     background-color: var(--vibe-accent);
+}
+
+/* Forced colors drops backgrounds, which show the selected day. */
+@media (forced-colors: active) {
+    .calendar-day.selected {
+        forced-color-adjust: none;
+        background-color: Highlight;
+        color: HighlightText;
+    }
 }

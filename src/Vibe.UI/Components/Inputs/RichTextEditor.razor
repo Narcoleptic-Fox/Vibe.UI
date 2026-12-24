@@ -236,7 +236,10 @@
 
     /// <summary>
     /// Gets or sets whether Content/Value is rendered as trusted HTML.
-    /// Keep this false for untrusted user or remote content.
+    /// Keep this false for untrusted user or remote content. What the editor reports through
+    /// <see cref="ContentChanged"/> and <see cref="ValueChanged"/> is the HTML the user made or
+    /// pasted, and it is not sanitized: sanitize it on the server before rendering it as HTML,
+    /// here or anywhere else.
     /// </summary>
     [Parameter]
     public bool RenderTrustedHtml { get; set; }
@@ -390,7 +393,7 @@
             return content;
         }
 
-        var withoutTags = System.Text.RegularExpressions.Regex.Replace(content, "<[^>]*>", string.Empty);
+        var withoutTags = System.Text.RegularExpressions.Regex.Replace(content, "<[^<>]*>", string.Empty);
         return System.Net.WebUtility.HtmlDecode(withoutTags);
     }
 

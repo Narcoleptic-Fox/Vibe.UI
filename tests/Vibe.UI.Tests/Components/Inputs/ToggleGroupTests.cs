@@ -170,7 +170,7 @@ public class ToggleGroupTests : TestBase
         var group = cut.Find(".vibe-toggle-group");
         group.ClassList.ShouldContain("editor-formatting");
         group.GetAttribute("data-testid")!.ShouldBe("toggle-group");
-        group.GetAttribute("aria-orientation")!.ShouldBe("vertical");
+        group.GetAttribute("data-orientation")!.ShouldBe("vertical");
         group.GetAttribute("aria-disabled")!.ShouldBe("true");
     }
 
