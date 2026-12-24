@@ -6,8 +6,8 @@ We release patches for security vulnerabilities for the following versions:
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.x.x   | :white_check_mark: |
-| < 1.0   | :x:                |
+| The newest release, pre-releases included | :white_check_mark: |
+| Anything older | :x: |
 
 ## Reporting a Vulnerability
 
@@ -64,8 +64,6 @@ Security updates will be:
 
 ## Contact
 
-For urgent security matters, you can also reach out to:
-- Email: (Add your security contact email)
-- GitHub: @Narcoleptic-Fox
+Use the private report form linked above.
 
 Thank you for helping keep Vibe.UI and its users safe!
