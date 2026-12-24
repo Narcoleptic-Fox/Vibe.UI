@@ -70,7 +70,8 @@ namespace Vibe.UI.Services.Toast
         event EventHandler<ToastEventArgs> OnToastAdded;
         
         /// <summary>
-        /// Raise this to dismiss a toast before its time is up. A toast that runs out closes itself.
+        /// Event raised when a toast notification is removed. A service of your own can also raise it
+        /// to dismiss a toast before its time is up.
         /// </summary>
         event EventHandler<ToastEventArgs> OnToastRemoved;
     }
