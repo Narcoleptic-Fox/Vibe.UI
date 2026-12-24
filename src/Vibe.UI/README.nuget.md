@@ -52,6 +52,7 @@ builder.Services.AddVibeUI();
 
 ```razor
 @using Vibe.UI.Components
+@using Vibe.UI.Enums
 
 <Button Variant="ButtonVariant.Primary">Click me</Button>
 <Input Label="Name" @bind-Value="name" />
@@ -89,7 +90,7 @@ If using the `Chart` component, add Chart.js:
 
 ```html
 <head>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
     <script src="_content/Vibe.UI/js/vibe-chart.js"></script>
 </head>
 ```

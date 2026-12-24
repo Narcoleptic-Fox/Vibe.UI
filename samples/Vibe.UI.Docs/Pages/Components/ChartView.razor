@@ -208,12 +208,40 @@
         </ul>
     </section>
 
-    <section>
+    <section class="vibe-mb-12">
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Chart types and data</h2>
+        <ul class="vibe-space-y-2 vibe-text-muted-foreground">
+            <li><code>ChartType</code> is <code>Line</code>, <code>Bar</code>, <code>Pie</code>, <code>Doughnut</code>, <code>Radar</code>, <code>PolarArea</code> or <code>Area</code>. Mixed charts are not supported.</li>
+            <li><code>ChartDataBuilder</code> assembles <code>ChartData</code> step by step, and has the shortcuts <code>CreateLineChart</code>, <code>CreateBarChart</code>, <code>CreatePieChart</code>, <code>CreateAreaChart</code> and <code>CreateSampleData</code>.</li>
+            <li>A <code>ChartDataset</code> takes <code>Label</code>, <code>Data</code>, <code>Color</code>, <code>BackgroundColor</code>, <code>BorderColor</code>, <code>BorderWidth</code> and <code>Fill</code>.</li>
+        </ul>
+    </section>
+
+    <section class="vibe-mb-12">
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Installation</h2>
         <p class="vibe-text-muted-foreground vibe-mb-4">
-            Add the component with the CLI, then load Chart.js and the Vibe.UI chart interop script in your app.
+            The component draws with Chart.js, which your app loads itself. Load Chart.js first, then the Vibe.UI chart script. Vibe.UI is tested with Chart.js 4.5.1; version 3 is not supported.
         </p>
-        <CodeBlock Code="vibe add chart" Language="bash" />
+        <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">With the Vibe.UI package</h3>
+        <div class="vibe-mb-8">
+            <CodeBlock Code="@PackageScriptsCode" Language="html" />
+        </div>
+        <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">With the CLI</h3>
+        <p class="vibe-text-muted-foreground vibe-mb-4">
+            <code>vibe init --with-charts</code> copies the chart script into <code>wwwroot/js</code>. Then add the component and load the copied script.
+        </p>
+        <div class="vibe-mb-4">
+            <CodeBlock Code="@CliCommandsCode" Language="bash" />
+        </div>
+        <CodeBlock Code="@CliScriptsCode" Language="html" />
+    </section>
+
+    <section>
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Troubleshooting</h2>
+        <ul class="vibe-space-y-2 vibe-text-muted-foreground">
+            <li>Nothing is drawn: check that Chart.js loads before the Vibe.UI chart script, and that <code>Data</code> has a dataset with values. The browser console names a script that failed to load.</li>
+            <li>The chart does not change: after changing the existing <code>Data</code> object in place, call <code>RefreshAsync()</code>.</li>
+        </ul>
     </section>
 </div>
 
@@ -236,6 +264,21 @@
         labels: ["North", "South", "West"],
         values: [35.0, 40.0, 25.0],
         colors: ["#2563eb", "#14b8a6", "#f59e0b"]);
+
+    private string PackageScriptsCode => """
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script src="_content/Vibe.UI/js/vibe-chart.js"></script>
+""";
+
+    private string CliCommandsCode => """
+vibe init --with-charts
+vibe add chart
+""";
+
+    private string CliScriptsCode => """
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script src="js/vibe-chart.js"></script>
+""";
 
     private string LineChartCode => """
 <Chart Type="ChartType.Line" Data="@chartData" Title="Revenue" Height="320" />
