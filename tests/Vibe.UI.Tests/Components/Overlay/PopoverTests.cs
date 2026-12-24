@@ -69,7 +69,7 @@ public class PopoverTests : TestBase
     }
 
     [Fact]
-    public void Popover_ClosesWithEscapeFromTrigger()
+    public async Task Popover_ClosesWithEscapeFromTrigger()
     {
         var cut = Render<Popover>(parameters => parameters
             .Add(p => p.TriggerContent, builder => builder.AddContent(0, "Details"))
@@ -80,19 +80,19 @@ public class PopoverTests : TestBase
         cut.Find(".popover-content").ShouldNotBeNull();
 
         trigger = cut.Find(".popover-trigger");
-        trigger.KeyDown("Escape");
+        await cut.InvokeAsync(cut.Instance.HandleDialogEscape);
         cut.FindAll(".popover-content").ShouldBeEmpty();
     }
 
     [Fact]
-    public void Popover_ClosesWithEscapeFromInteractiveContent()
+    public async Task Popover_ClosesWithEscapeFromInteractiveContent()
     {
         var cut = Render<Popover>(parameters => parameters
             .Add(p => p.TriggerContent, builder => builder.AddContent(0, "Details"))
             .Add(p => p.Content, builder => builder.AddContent(0, "Popover content")));
 
         cut.Find(".popover-trigger").Click();
-        cut.Find(".popover-content").KeyDown("Escape");
+        await cut.InvokeAsync(cut.Instance.HandleDialogEscape);
 
         cut.FindAll(".popover-content").ShouldBeEmpty();
     }
@@ -126,7 +126,7 @@ public class PopoverTests : TestBase
     }
 
     [Fact]
-    public void Popover_EscapeDoesNotClose_WhenDisabled()
+    public async Task Popover_EscapeDoesNotClose_WhenDisabled()
     {
         var cut = Render<Popover>(parameters => parameters
             .Add(p => p.IsOpen, true)
@@ -134,7 +134,7 @@ public class PopoverTests : TestBase
             .Add(p => p.TriggerContent, builder => builder.AddContent(0, "Details"))
             .Add(p => p.Content, builder => builder.AddContent(0, "Popover content")));
 
-        cut.Find(".popover-trigger").KeyDown("Escape");
+        await cut.InvokeAsync(cut.Instance.HandleDialogEscape);
 
         cut.Find(".popover-content").ShouldNotBeNull();
     }

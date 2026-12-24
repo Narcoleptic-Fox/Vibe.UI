@@ -137,7 +137,12 @@
     private IJSObjectReference? _dialogModule;
     private ElementReference _sheetRef;
     private readonly string _sheetKey = $"vibe-sheet-{Guid.NewGuid():N}";
+    private DotNetObjectReference<Sheet>? _dotNetReference;
     private bool _focusTrapActive;
+
+    // The script tells Escape for this sheet from Escape for a list or calendar open inside it.
+    // A key event that arrives here cannot, so it counts only while the script is not listening.
+    private bool _scriptHandlesEscape;
     private bool _closing;
     private bool _disposed;
 
@@ -207,8 +212,10 @@
                 _dialogModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
                     "import",
                     "./_content/Vibe.UI/js/vibe-dialog.js");
-                await _dialogModule.InvokeVoidAsync("activate", _sheetKey, _sheetRef);
+                _dotNetReference ??= DotNetObjectReference.Create(this);
+                await _dialogModule.InvokeVoidAsync("activate", _sheetKey, _sheetRef, _dotNetReference, CloseOnEscape);
                 _focusTrapActive = true;
+                _scriptHandlesEscape = CloseOnEscape;
             }
             catch (Exception ex) when (IsRecoverableJsInteropException(ex))
             {
@@ -236,11 +243,14 @@
     /// </summary>
     private async Task HandleKeyDown(KeyboardEventArgs e)
     {
-        if (e.Key == "Escape" && CloseOnEscape)
+        if (e.Key == "Escape" && CloseOnEscape && !_scriptHandlesEscape)
         {
             await Close();
         }
     }
+
+    [JSInvokable]
+    public Task HandleDialogEscape() => CloseOnEscape ? Close() : Task.CompletedTask;
 
     /// <summary>
     /// Closes the sheet with an animation.
@@ -301,6 +311,8 @@
             {
             }
         }
+
+        _dotNetReference?.Dispose();
     }
 
     private async Task DeactivateFocusTrapAsync()
@@ -317,6 +329,7 @@
         }
 
         _focusTrapActive = false;
+        _scriptHandlesEscape = false;
     }
 
     private static bool IsRecoverableJsInteropException(Exception exception) =>

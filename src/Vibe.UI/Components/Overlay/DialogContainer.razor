@@ -48,6 +48,11 @@
     // The dialog the focus trap was last set up for. Not a yes or no: a second dialog can open
     // while the first is still being taken down, and it needs a trap and a focus of its own.
     private string? _trappedDialogId;
+    private DotNetObjectReference<DialogContainer>? _dotNetReference;
+
+    // The script tells Escape for this dialog from Escape for a list or calendar open inside it.
+    // A key event that arrives here cannot, so it counts only while the script is not listening.
+    private bool _scriptHandlesEscape;
     private bool _disposed;
     private ElementReference _dialogRef;
     private readonly string _dialogKey = $"vibe-dialog-{Guid.NewGuid():N}";
@@ -159,7 +164,16 @@
 
     private void HandleKeyDown(KeyboardEventArgs e)
     {
-        if (!_disposed && e.Key == "Escape" && CloseOnEscape)
+        if (!_disposed && e.Key == "Escape" && CloseOnEscape && !_scriptHandlesEscape)
+        {
+            CloseDialog();
+        }
+    }
+
+    [JSInvokable]
+    public void HandleDialogEscape()
+    {
+        if (!_disposed && CloseOnEscape)
         {
             CloseDialog();
         }
@@ -190,7 +204,9 @@
                     await _dialogModule.InvokeVoidAsync("deactivate", _dialogKey);
                 }
 
-                await _dialogModule.InvokeVoidAsync("activate", _dialogKey, _dialogRef);
+                _dotNetReference ??= DotNetObjectReference.Create(this);
+                await _dialogModule.InvokeVoidAsync("activate", _dialogKey, _dialogRef, _dotNetReference, CloseOnEscape);
+                _scriptHandlesEscape = CloseOnEscape;
             }
             catch (Exception ex) when (IsRecoverableJsInteropException(ex))
             {
@@ -226,6 +242,8 @@
             {
             }
         }
+
+        _dotNetReference?.Dispose();
     }
 
     private void DisposeSubscriptions()
@@ -252,6 +270,7 @@
     {
         // Cleared first: a dialog that opens while the script is being called sets up its own.
         _trappedDialogId = null;
+        _scriptHandlesEscape = false;
 
         if (_dialogModule != null)
         {

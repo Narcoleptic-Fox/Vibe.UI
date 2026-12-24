@@ -62,6 +62,14 @@ function focusInitial(container) {
   container.focus();
 }
 
+// A list, calendar or menu that is open for the control that has focus. One that only shows
+// because the pointer is over it does not get the key, and so cannot answer to it.
+function hasOpenPanelInUse(container) {
+  return Array.from(container.querySelectorAll('[data-floating], .context-content')).some(
+    (panel) => panel.parentElement.contains(document.activeElement)
+  );
+}
+
 /**
  * Activates focus management for a dialog instance.
  * @param {string} key - Stable key per dialog instance.
@@ -76,6 +84,9 @@ export function activate(key, dialogElement, dotNetRef = null, closeOnEscape = f
 
   const onKeyDown = (e) => {
     if (activeDialogKeys[activeDialogKeys.length - 1] !== key) return;
+
+    // What is open inside the dialog closes first, by itself. The next Escape is the dialog's.
+    if (e.key === 'Escape' && hasOpenPanelInUse(dialogElement)) return;
 
     if (e.key === 'Escape' && closeOnEscape && dotNetRef) {
       e.preventDefault();

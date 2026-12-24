@@ -140,7 +140,7 @@ public class AlertDialogTests : TestBase
     }
 
     [Fact]
-    public void AlertDialog_EscapeInvokesIsOpenChanged_WhenEnabled()
+    public async Task AlertDialog_EscapeInvokesIsOpenChanged_WhenEnabled()
     {
         bool? changedValue = null;
         var cut = Render<AlertDialog>(parameters =>
@@ -151,13 +151,13 @@ public class AlertDialogTests : TestBase
                 .AddChildContent("Delete item?")
         );
 
-        cut.Find(".vibe-alert-dialog").KeyDown("Escape");
+        await cut.InvokeAsync(cut.Instance.HandleDialogEscape);
 
         changedValue.ShouldBe(false);
     }
 
     [Fact]
-    public void AlertDialog_EscapeDoesNotClose_WhenDisabled()
+    public async Task AlertDialog_EscapeDoesNotClose_WhenDisabled()
     {
         bool callbackInvoked = false;
         var cut = Render<AlertDialog>(parameters =>
@@ -168,7 +168,7 @@ public class AlertDialogTests : TestBase
                 .AddChildContent("Delete item?")
         );
 
-        cut.Find(".vibe-alert-dialog").KeyDown("Escape");
+        await cut.InvokeAsync(cut.Instance.HandleDialogEscape);
 
         callbackInvoked.ShouldBeFalse();
     }

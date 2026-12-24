@@ -96,7 +96,8 @@ public class DialogServiceTests : TestBase
         (await Soon(byButton)).IsDismissed.ShouldBeTrue();
 
         var byEscape = Dialogs.ShowAsync<int>("Title", _ => builder => builder.AddContent(0, "Body"));
-        container.WaitForElement(".vibe-dialog-overlay").KeyDown("Escape");
+        container.WaitForElement(".vibe-dialog-overlay");
+        await container.InvokeAsync(container.Instance.HandleDialogEscape);
         (await Soon(byEscape)).IsDismissed.ShouldBeTrue();
 
         var byBackdrop = Dialogs.ShowAsync<int>("Title", _ => builder => builder.AddContent(0, "Body"));
@@ -248,7 +249,8 @@ public class DialogServiceTests : TestBase
         (await Soon(cancel)).ShouldBeFalse();
 
         var escape = Dialogs.ShowConfirmAsync("Delete?", "It cannot be undone.");
-        container.WaitForElement(".vibe-dialog-overlay").KeyDown("Escape");
+        container.WaitForElement(".vibe-dialog-overlay");
+        await container.InvokeAsync(container.Instance.HandleDialogEscape);
         (await Soon(escape)).ShouldBeFalse();
     }
 
@@ -277,7 +279,8 @@ public class DialogServiceTests : TestBase
         (await Soon(cancelled)).ShouldBeNull();
 
         var escaped = Dialogs.ShowPromptAsync("Name", "What is it called?", "Part");
-        container.WaitForElement(".vibe-dialog-overlay").KeyDown("Escape");
+        container.WaitForElement(".vibe-dialog-overlay");
+        await container.InvokeAsync(container.Instance.HandleDialogEscape);
         (await Soon(escaped)).ShouldBeNull();
     }
 
@@ -350,7 +353,8 @@ public class DialogServiceTests : TestBase
         await Soon(byButton);
 
         var byEscape = Dialogs.ShowAlertAsync("Saved", "All done.");
-        container.WaitForElement(".vibe-dialog-overlay").KeyDown("Escape");
+        container.WaitForElement(".vibe-dialog-overlay");
+        await container.InvokeAsync(container.Instance.HandleDialogEscape);
         await Soon(byEscape);
     }
 
