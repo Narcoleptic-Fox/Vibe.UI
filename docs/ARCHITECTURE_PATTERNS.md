@@ -265,6 +265,10 @@ the theme, a paginator and server paging. The columns are QuickGrid's own child 
   `SortBy` as a property name, `SortDescending`, `CancellationToken`) and returns a
   `VibeGridPage<T>` (`Items`, `TotalCount`). It is called once per different question; call
   `RefreshAsync()` when something outside the grid, such as a filter, changes the answer.
+- **No rows.** Until the first answer the rows are a skeleton; later the old rows stay, dimmed.
+  An answer with no rows shows `EmptyText` or `EmptyContent`. A provider that throws shows
+  `ErrorText` with a button to try again, or `ErrorContent` (given a `VibeGridError`); the
+  exception is logged under `Vibe.UI.VibeGrid` and does not reach an error boundary.
 - **Prerendering.** The page fetched while the server prerenders is kept as JSON and used by
   the interactive render, so the provider is not called twice. Two grids of one row type on a
   page need different `StateKey`s; `KeepPrerenderedPage="false"` turns it off.
