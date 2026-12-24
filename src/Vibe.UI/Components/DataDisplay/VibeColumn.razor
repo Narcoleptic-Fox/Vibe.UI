@@ -32,6 +32,14 @@
     [Parameter]
     public Func<TGridItem, string?>? Href { get; set; }
 
+    /// <summary>
+    /// Draws the cell in place of the property's text, given the row. The title, the sort and the
+    /// alignment stay the property's. With an <see cref="Href"/> it is drawn inside the row's
+    /// link, so there it must hold nothing that can itself be clicked.
+    /// </summary>
+    [Parameter]
+    public RenderFragment<TGridItem>? ChildContent { get; set; }
+
     private bool titleIsTheCallSites;
     private bool formatIsTheCallSites;
     private string? metadataFormat;
@@ -87,6 +95,12 @@
 
     private void CellText(RenderTreeBuilder builder, TGridItem item)
     {
+        if (ChildContent is not null)
+        {
+            builder.AddContent(0, ChildContent(item));
+            return;
+        }
+
         if (metadataFormat is null || accessor is null || item is null)
         {
             // No format, or the page's own: QuickGrid's rules, unchanged.
