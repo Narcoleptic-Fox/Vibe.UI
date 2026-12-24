@@ -2,6 +2,27 @@ namespace Vibe.UI.Tests.Components.Advanced;
 
 public class TreeViewTests : TestBase
 {
+    [Theory]
+    [InlineData("Enter")]
+    [InlineData(" ")]
+    public void TreeView_SelectsOnlyTheFocusedItem_WhenAChildIsPicked(string key)
+    {
+        // The key event bubbles: the parent used to select itself right after the child.
+        var selected = new List<string?>();
+        var items = new List<TreeView.TreeNode>
+        {
+            new() { Id = "parent", Label = "Parent", Children = [new() { Id = "child", Label = "Child" }] }
+        };
+        var cut = Render<TreeView>(parameters => parameters
+            .Add(p => p.Items, items)
+            .Add(p => p.SelectedValueChanged, value => selected.Add(value)));
+        cut.FindAll("[role='treeitem']")[0].KeyDown("ArrowRight");
+
+        cut.FindAll("[role='treeitem']")[1].KeyDown(key);
+
+        selected.ShouldBe(["child"]);
+    }
+
     [Fact]
     public void TreeView_Renders_WithDefaultProps()
     {

@@ -269,7 +269,18 @@
     }
 
     [JSInvokable]
-    public Task HandleDialogEscape() => CloseOnEscape ? SetOpenAsync(false) : Task.CompletedTask;
+    public async Task HandleDialogEscape()
+    {
+        if (!CloseOnEscape)
+        {
+            return;
+        }
+
+        await SetOpenAsync(false);
+
+        // JavaScript calls this, so nothing else renders the popover when no parent binds IsOpen.
+        await InvokeAsync(StateHasChanged);
+    }
 
     /// <summary>
     /// Toggles the popover state.

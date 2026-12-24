@@ -5,6 +5,26 @@ namespace Vibe.UI.Tests.Components.Overlay;
 public class TooltipTests : TestBase
 {
     [Fact]
+    public void Tooltip_LeavesFocusAndDescriptionToAControlInItsTrigger()
+    {
+        // The wrapper's own tab stop made every button with a tooltip take two presses of Tab, and
+        // held the description where a screen reader on the button does not read it.
+        JSInterop.SetupModule("./_content/Vibe.UI/js/vibe-dom.js")
+            .Setup<bool>("describeTriggerControl", _ => true)
+            .SetResult(true);
+
+        var cut = Render<Tooltip>(parameters => parameters
+            .Add(p => p.TriggerContent, builder => builder.AddMarkupContent(0, "<button>Save</button>"))
+            .Add(p => p.Content, builder => builder.AddContent(0, "Save the record")));
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find(".trigger").HasAttribute("tabindex").ShouldBeFalse();
+            cut.Find(".trigger").HasAttribute("aria-describedby").ShouldBeFalse();
+        });
+    }
+
+    [Fact]
     public void Tooltip_Renders_WithDefaultProps()
     {
         // Act

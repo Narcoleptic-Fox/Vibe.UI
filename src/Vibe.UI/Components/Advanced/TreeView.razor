@@ -1,7 +1,9 @@
 @namespace Vibe.UI.Components
 @inherits VibeComponent
+@inject IJSRuntime JSRuntime
+@implements IAsyncDisposable
 
-<div @attributes="AdditionalAttributes" class="@CombinedCssClass" role="tree" aria-multiselectable="@AriaBool(MultiSelect)">
+<div @ref="_treeReference" @attributes="AdditionalAttributes" class="@CombinedCssClass" role="tree" aria-multiselectable="@AriaBool(MultiSelect)">
     @if (RootItems.Count > 0)
     {
         @for (var index = 0; index < RootItems.Count; index++)
@@ -29,6 +31,8 @@
     private readonly HashSet<string> _expandedNodes = new();
     private readonly HashSet<string> _selectedNodes = new();
     private string? _currentSelectedValue;
+    private ElementReference _treeReference;
+    private IJSObjectReference? _domModule;
 
     [Parameter]
     public List<TreeNode>? Items { get; set; }
@@ -109,6 +113,43 @@
 
         await OnNodeExpand.InvokeAsync(node);
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _domModule = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Vibe.UI/js/vibe-dom.js");
+            await _domModule.InvokeVoidAsync("initializeTreeNavigation", _treeReference);
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_domModule is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _domModule.DisposeAsync();
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
+
+    private static bool IsRecoverableJsInteropException(Exception exception) =>
+        exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
 
     private static string AriaBool(bool value) => value ? "true" : "false";
 

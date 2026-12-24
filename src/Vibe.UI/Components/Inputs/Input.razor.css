@@ -136,13 +136,23 @@
 
 /* ==================== Error and Helper Text ==================== */
 .vibe-input-error {
+    overflow-wrap: anywhere;
     margin-top: 0.25rem;
     font-size: 0.875rem;
     color: var(--vibe-destructive-text);
 }
 
 .vibe-input-helper {
+    overflow-wrap: anywhere;
     margin-top: 0.25rem;
     font-size: 0.875rem;
     color: var(--vibe-muted-foreground);
+}
+
+/* Forced colors (Windows high contrast) drops box-shadow, so focus is drawn as an outline there. */
+@media (forced-colors: active) {
+    .vibe-input-wrapper.vibe-input-focused {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
 }

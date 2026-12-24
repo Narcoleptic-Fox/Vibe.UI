@@ -2,6 +2,40 @@ namespace Vibe.UI.Tests.Components.DateTime;
 
 public class CalendarTests : TestBase
 {
+    [Theory]
+    [InlineData("ArrowLeft", 2024, 5, 31)]
+    [InlineData("ArrowRight", 2024, 6, 2)]
+    [InlineData("ArrowUp", 2024, 5, 25)]
+    [InlineData("ArrowDown", 2024, 6, 8)]
+    [InlineData("Home", 2024, 5, 26)]
+    [InlineData("End", 2024, 6, 1)]
+    [InlineData("PageUp", 2024, 5, 1)]
+    [InlineData("PageDown", 2024, 7, 1)]
+    public void Calendar_MovesItsOneTabStop_WithTheKeyboard(string key, int year, int month, int day)
+    {
+        var date = new System.DateTime(2024, 6, 1);
+        var cut = Render<Calendar>(parameters => parameters.Add(p => p.SelectedDate, date));
+
+        FindDateButton(cut, date).KeyDown(key);
+
+        var expected = FindDateButton(cut, new System.DateTime(year, month, day));
+        cut.FindAll("[role='gridcell'][tabindex='0']").Single().GetAttribute("aria-label")
+            .ShouldBe(expected.GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void Calendar_KeepsTheKeyboardInsideTheAllowedDates()
+    {
+        var minimum = new System.DateTime(2024, 6, 10);
+        var cut = Render<Calendar>(parameters => parameters
+            .Add(p => p.SelectedDate, new System.DateTime(2024, 6, 12))
+            .Add(p => p.MinDate, minimum));
+
+        FindDateButton(cut, new System.DateTime(2024, 6, 12)).KeyDown("ArrowUp");
+
+        FindDateButton(cut, minimum).GetAttribute("tabindex").ShouldBe("0");
+    }
+
     [Fact]
     public void Calendar_Renders_WithDefaultProps()
     {
