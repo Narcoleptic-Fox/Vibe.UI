@@ -108,6 +108,33 @@ public class VibeGridPageTests : E2ETestBase
         style[6].ShouldBe("true", "the table fills the grid");
     }
 
+    // QuickGrid's own stylesheet is not a theme: it makes a header cell the containing block
+    // of the column options popup and the resize handle, which it positions absolutely, and
+    // keeps room for an unsorted column's sort arrow. It reaches the page only through the
+    // app's bundle, {App}.styles.css, which imports it. A page that links Vibe.UI's bundle by
+    // itself loads none of it, and the header cell stays position: static.
+    [Fact]
+    public async Task QuickGridsOwnStylesheetIsLoaded()
+    {
+        await OpenAsync();
+
+        var position = await Page.EvaluateAsync<string>(
+            "() => getComputedStyle(document.querySelector('.vibe-grid table.quickgrid thead th')).position"
+        );
+
+        position.ShouldBe("relative", "QuickGrid's stylesheet makes a header cell the containing block");
+    }
+
+    // See ScopedStylesheets: linking a library's bundle by hand loses QuickGrid's or loads
+    // Vibe.UI's twice.
+    [Fact]
+    public async Task EachScopedStylesheetIsLoadedOnce()
+    {
+        await OpenAsync();
+
+        await ScopedStylesheets.ShouldEachBeLoadedOnceAsync(Page);
+    }
+
     [Fact]
     public async Task TheSortArrowIsDrawnInTheTextColourAndTurnsOverForDescending()
     {

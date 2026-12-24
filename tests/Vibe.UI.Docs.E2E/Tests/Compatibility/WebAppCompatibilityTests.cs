@@ -12,6 +12,14 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
     protected override CompatibilityApp App => CompatibilityApp.WebApp;
 
     [Fact]
+    public async Task EachScopedStylesheetIsLoadedOnce()
+    {
+        await NavigateToSmokePageAsync("/", "webapp-static-smoke");
+
+        await ScopedStylesheets.ShouldEachBeLoadedOnceAsync(Page);
+    }
+
+    [Fact]
     public async Task StaticSsrRendersVibeUiComponents()
     {
         await NavigateToSmokePageAsync("/", "webapp-static-smoke");
