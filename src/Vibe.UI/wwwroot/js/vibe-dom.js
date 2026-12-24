@@ -53,10 +53,19 @@ export function focusElement(elementId) {
         return;
       }
 
-      element.focus({ preventScroll: true });
+      focusInPlace(element);
       resolve(document.activeElement === element);
     });
   });
+}
+
+// Leaves the page where it is, but shows the element in a panel that is too tall for the window
+// and scrolls by itself.
+function focusInPlace(element) {
+  element.focus({ preventScroll: true });
+  if (element.closest("[data-floating]")) {
+    element.scrollIntoView({ behavior: "instant", block: "nearest", inline: "nearest" });
+  }
 }
 
 function isStaleGridCell(element) {
@@ -112,7 +121,7 @@ export function initializeGridNavigationGuard(gridElement) {
 
     const tabStop = scope.querySelector('[role="gridcell"][tabindex="0"]');
     if (tabStop && tabStop !== active) {
-      tabStop.focus({ preventScroll: true });
+      focusInPlace(tabStop);
     }
   }).observe(gridElement, {
     subtree: true,
