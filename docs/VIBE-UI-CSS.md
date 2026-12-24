@@ -92,7 +92,7 @@ Generate options:
 | `--ignore`           | empty             | Known non-utility classes to exclude    |
 
 `Vibe.UI.CLI` exposes the same generator through `vibe css`, with watch,
-scan-only, and verbose modes. See [CLI](CLI.md).
+scan-only, and verbose modes. See the [CLI readme](../src/Vibe.UI.CLI/README.cli.md).
 
 For application CI, enable strict scanning so unsupported classes cannot be
 silently skipped:

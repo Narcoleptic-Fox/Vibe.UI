@@ -72,6 +72,9 @@ Routes:
 - `/grid/twice/keyed`, `/grid/twice/unkeyed` - one component that holds a grid, placed twice on a page, and a third grid under a key of its own
 - `/grid/static` - a grid on a page with no render mode, beside an interactive one
 - `/grid/rows` - a static page whose rows are links, with a button before the link's column and a link and a button after it; `/grid/rows/{id}` and `/grid/rows/other/{id}` are where they go
+- `/nav/one`, `/nav/two`, `/nav/one/detail` - one static page on three addresses, holding `Link`s with `Match` three times: static, Interactive Server and Interactive WebAssembly. Each set must mark the current page after a navigation the framework does in place
+- `/services/per-user` - a dialog and a toast opened from code, to check that one user of a server app does not see another's
+- `/services/container-outside` - broken on purpose: the `DialogContainer` is on the static page and the code that calls the dialog service is in an interactive component, so they do not share a service
 
 ## The interactive boundary
 
