@@ -93,6 +93,8 @@ about each.
   closed the whole dialog, with what had been typed in it.
 - The suggestions of `Mentions` stay closed after Escape when the page around it renders.
 - Escape closes a `Popover` whose `IsOpen` is not bound.
+- Opening the calendar of a `DatePicker` or `DateRangePicker` with Space or Down no longer scrolls
+  the page.
 - `DateRangePicker` shows the range the page passes back, so a page that turns a range down keeps
   its own.
 - A click is no longer lost when leaving a field makes its message appear or go and the form moves.

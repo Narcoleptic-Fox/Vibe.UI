@@ -7,7 +7,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <div class="@CombinedClass" @attributes="AdditionalAttributes" @ref="_rootReference">
-    <div class="date-input-wrapper">
+    <div class="date-input-wrapper" @ref="_inputWrapperReference">
         <Input
             Id="@_inputId"
             class="date-input"
@@ -26,6 +26,7 @@
             @onkeydown="HandleInputKeyDown" />
 
         <button id="@_triggerId"
+                @ref="_triggerReference"
                 type="button"
                 class="date-icon"
                 disabled="@Disabled"
@@ -155,6 +156,8 @@
     private readonly string _componentId = $"datepicker-{Guid.NewGuid():N}";
     private IJSObjectReference? _domModule;
     private ElementReference _rootReference;
+    private ElementReference _inputWrapperReference;
+    private ElementReference _triggerReference;
     private ElementReference _gridReference;
     private DateTime? _focusedDate;
     private DateTime? _previousDate;
@@ -607,7 +610,7 @@
         var elementId = _pendingFocusElementId;
         _pendingFocusElementId = null;
 
-        if (!IsOpen && elementId is null)
+        if (!firstRender && !IsOpen && elementId is null)
         {
             return;
         }
@@ -616,6 +619,14 @@
         {
             _domModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
                 "import", "./_content/Vibe.UI/js/vibe-dom.js");
+
+            if (firstRender)
+            {
+                // These keys open the calendar, and would also scroll the page. Space on the
+                // button is left alone, because the browser turns it into the click.
+                await _domModule.InvokeVoidAsync("initializeKeyGuard", _inputWrapperReference, "input", new[] { " ", "ArrowDown" });
+                await _domModule.InvokeVoidAsync("initializeKeyGuard", _triggerReference, "button", new[] { "ArrowDown" });
+            }
 
             if (IsOpen)
             {
