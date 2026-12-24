@@ -4,6 +4,7 @@
 @implements IAsyncDisposable
 
 <div @attributes="RootAttributes"
+    @ref="_rootReference"
     @onmouseenter="OnMouseEnterAsync" @onmouseleave="OnMouseLeave"
     @onfocusin="OnFocusInAsync" @onfocusout="OnFocusOut" @onkeydown="OnKeyDown">
     <div class="trigger"
@@ -14,7 +15,7 @@
          data-state="@CurrentState">
         @TriggerContent
     </div>
-    <div class="tooltip-content @(_isVisible ? "visible" : "")"
+    <div class="tooltip-content tooltip-@NormalizedPlacement tooltip-center @(_isVisible ? "visible" : "")"
          id="@TooltipId"
          role="tooltip"
          aria-hidden="@AriaHidden"
@@ -28,6 +29,7 @@
     private bool _isDisposed;
     private bool _isVisible;
     private CancellationTokenSource? _showDelayCts;
+    private ElementReference _rootReference;
     private ElementReference _triggerReference;
     private IJSObjectReference? _domModule;
     private bool _hasTriggerControl;
@@ -154,6 +156,9 @@
         {
             StateHasChanged();
         }
+
+        await FloatingPanel.WatchAsync(
+            JSRuntime, "./_content/Vibe.UI/js/vibe-floating.js", _rootReference, ".trigger", ".tooltip-content.visible", staysInDocument: true);
     }
 
     /// <summary>
