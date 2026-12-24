@@ -100,6 +100,7 @@ function Assert-Step {
 # The vendored infrastructure must keep the library's own layout. A folder named the same as
 # its parent (Vibe/Services/Dialog/Dialog) means a subfolder was written twice: it still
 # compiles, so nothing else here would notice.
+# .vibe/backups is skipped: it keeps old files at the paths they had. Windows lists it; Linux hides it.
 function Assert-NoDoubledFolders {
     param(
         [Parameter(Mandatory = $true)][string]$AppPath,
@@ -107,7 +108,7 @@ function Assert-NoDoubledFolders {
     )
 
     $vibeRoots = @(Get-ChildItem -LiteralPath $AppPath -Directory -Recurse -Filter "Vibe" |
-        Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' })
+        Where-Object { $_.FullName -notmatch '[\\/](bin|obj|\.vibe)[\\/]' })
     if ($vibeRoots.Count -eq 0) {
         throw "Found no Vibe/ folder in $AppPath ($What) to check."
     }
