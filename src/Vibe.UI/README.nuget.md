@@ -1,6 +1,6 @@
 # Vibe.UI
 
-Modern Blazor component library with 111 components. Inspired by shadcn/ui.
+Modern Blazor component library with 107 components. Inspired by shadcn/ui.
 
 Requires the .NET 10 SDK. This is a beta release; APIs may change before stable
 1.0.

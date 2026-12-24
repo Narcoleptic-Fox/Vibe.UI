@@ -1,5 +1,7 @@
 # Vibe.UI.CSS beta core profile
 
+*Last checked against the source 2026-12-22.*
+
 This document is the compatibility contract for `Vibe.UI.CSS` in
 `1.0.0-beta`. It defines the Tailwind-style surface that is release-gated. It
 does not claim that Vibe.UI.CSS is a drop-in replacement for the Tailwind CSS

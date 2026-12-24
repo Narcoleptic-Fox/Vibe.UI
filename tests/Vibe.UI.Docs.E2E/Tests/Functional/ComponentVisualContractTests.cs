@@ -124,24 +124,6 @@ public class ComponentVisualContractTests : E2ETestBase
     }
 
     [Fact]
-    public async Task VirtualScrollTracksNativeAndProgrammaticScrolling()
-    {
-        await NavigateAndWaitForBlazorAsync("/components/virtualscroll");
-
-        var viewport = Page.Locator(".vibe-virtual-scroll").First;
-        await viewport.GetByText("Item 1", new() { Exact = true }).WaitForAsync();
-
-        await viewport.EvaluateAsync("element => { element.scrollTop = 4800; element.dispatchEvent(new Event('scroll')); }");
-        await viewport.GetByText("Item 101", new() { Exact = true }).WaitForAsync();
-        (await viewport.EvaluateAsync<double>("element => element.scrollTop")).ShouldBe(4800);
-
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Jump to item 501" }).ClickAsync();
-        await viewport.GetByText("Item 501", new() { Exact = true }).WaitForAsync();
-        (await viewport.EvaluateAsync<double>("element => element.scrollTop")).ShouldBe(24000);
-        await Page.GetByText("Jumped to item 501.", new() { Exact = true }).WaitForAsync();
-    }
-
-    [Fact]
     public async Task TableKeepsMobileCellsReadableWhileOverflowingHorizontally()
     {
         await Page.SetViewportSizeAsync(390, 844);
