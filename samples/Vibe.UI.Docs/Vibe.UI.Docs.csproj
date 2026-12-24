@@ -29,6 +29,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
+    <PackageReference Include="Markdig" Version="1.8.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -45,6 +46,11 @@
     <Compile Include="..\..\src\Vibe.UI.CLI\Theming\ThemeStylesheet.cs" Link="ThemeEditor\Shared\ThemeStylesheet.cs" />
     <Compile Include="..\..\src\Vibe.UI.CLI\Theming\WcagContrast.cs" Link="ThemeEditor\Shared\WcagContrast.cs" />
     <Compile Include="..\..\src\Vibe.UI\Services\Theme\ThemePaletteData.g.cs" Link="ThemeEditor\Shared\ThemePaletteData.g.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The What's new page shows the repository's changelog, so the two can't disagree. -->
+    <EmbeddedResource Include="..\..\CHANGELOG.md" Link="CHANGELOG.md" LogicalName="CHANGELOG.md" />
   </ItemGroup>
 
   <ItemGroup>

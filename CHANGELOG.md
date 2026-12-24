@@ -3,6 +3,8 @@
 Changes to the four Vibe.UI packages, which are released together at one version: `Vibe.UI`,
 `Vibe.UI.CSS`, `Vibe.UI.CLI` and `Vibe.UI.FluentValidation`.
 
+## Unreleased
+
 ## 1.0.0-beta (2026-12-24)
 
 The first beta. Compared with `1.0.0-alpha1`, the last alpha. Many of these changes
