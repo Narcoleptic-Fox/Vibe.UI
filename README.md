@@ -5,9 +5,34 @@
 [![codecov](https://codecov.io/gh/Narcoleptic-Fox/Vibe.UI/branch/main/graph/badge.svg)](https://codecov.io/gh/Narcoleptic-Fox/Vibe.UI)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A Blazor component library in the style of [shadcn/ui](https://ui.shadcn.com/): Razor components
-you can copy into your project and own, a Tailwind-style utility CSS generator that needs no
-Node.js, and a CLI that ties the two together.
+Blazor forms that fill themselves in from your FluentValidation rules. Write the validator once,
+and each field takes its label, required marker and limits from it:
+
+```csharp
+public class CreateUserValidator : AbstractValidator<CreateUser>
+{
+    public CreateUserValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(50).WithName("Full name");
+        RuleFor(x => x.Seats).InclusiveBetween(1, 20);
+    }
+}
+```
+
+```razor
+<Form Model="user" OnValidSubmit="Save">
+    <FluentValidator />
+    <PropertyInput For="() => user.Name" />
+    <PropertyInput For="() => user.Seats" />
+    <Button Type="submit">Create</Button>
+</Form>
+```
+
+`Vibe.UI` is a component library in the style of [shadcn/ui](https://ui.shadcn.com/): Razor
+components you can reference as a package, or copy into your project and own. It comes with a CLI
+that does the copying and a Tailwind-style utility CSS generator that runs on .NET, without
+Node.js. Forms read DataAnnotations too; the FluentValidation part is a separate package,
+[`Vibe.UI.FluentValidation`](src/Vibe.UI.FluentValidation/README.nuget.md).
 
 > **Status: `1.0.0-beta`, for .NET 10.** The API can still change before 1.0.
 >
@@ -136,6 +161,7 @@ Common options: `-y, --yes` skips prompts, `-p, --path <path>` sets the project 
 ## Documentation
 
 - [Documentation index](docs/README.md)
+- [Changelog](CHANGELOG.md) and [upgrading from 1.0.0-alpha1](docs/UPGRADING.md)
 - [CLI](docs/CLI.md) and [CSS setup](docs/CSS-SETUP.md)
 - [Vibe.UI.CSS](docs/VIBE-UI-CSS.md) and its [supported utility profile](docs/Vibe.UI.CSS.CoreProfile.md)
 - [Component behavior profile](docs/Vibe.UI.ComponentBetaProfile.md)
