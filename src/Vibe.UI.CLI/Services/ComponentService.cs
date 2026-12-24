@@ -144,114 +144,95 @@ public class ComponentService
         string? customName = null,
         string? customOutputDir = null)
     {
-        var component = GetComponent(componentName);
-        if (component == null)
-            throw new InvalidOperationException($"Component '{componentName}' not found.");
+        var files = await RenderComponentAsync(projectPath, componentsDir, componentName, customName, customOutputDir);
+        var fileChangeDetector = new FileChangeDetector(projectPath);
 
-        // Determine target directory. By default, we use a flat structure (all components directly
-        // in componentsDir) to match the shadcn/ui pattern. This makes imports simpler and components
-        // easier to discover. Users can override this with customOutputDir to maintain their own
-        // organizational structure (e.g., category subdirectories).
+        foreach (var file in files)
+        {
+            var target = Path.Combine(projectPath, file.Path);
+            if (File.Exists(target))
+            {
+                if (!overwrite)
+                {
+                    continue;
+                }
+
+                // Edited, or with no record of what was installed: keep a copy of what is replaced.
+                if ((await ComponentEditCheck.FindAsync(projectPath, [file])).Edited.Count > 0)
+                {
+                    var backupPath = await fileChangeDetector.CreateBackupAsync(target);
+                    Console.WriteLine($"⚠️  File was modified. Backup created: {Path.GetRelativePath(projectPath, backupPath)}");
+                }
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            await File.WriteAllTextAsync(target, file.Content);
+            await fileChangeDetector.SaveFileHashAsync(file.Path, FileChangeDetector.ComputeFileHash(target));
+        }
+    }
+
+    /// <summary>
+    /// The files <see cref="InstallComponentAsync"/> writes for a component, with the names,
+    /// namespaces and module paths they get in this project. Nothing is written.
+    /// </summary>
+    public async Task<IReadOnlyList<ComponentFile>> RenderComponentAsync(
+        string projectPath,
+        string componentsDir,
+        string componentName,
+        string? customName = null,
+        string? customOutputDir = null)
+    {
+        var component = GetComponent(componentName)
+            ?? throw new InvalidOperationException($"Component '{componentName}' not found.");
+
+        // By default, we use a flat structure (all components directly in componentsDir) to match
+        // the shadcn/ui pattern. This makes imports simpler and components easier to discover.
+        // Users can override this with customOutputDir to maintain their own organizational
+        // structure (e.g., category subdirectories).
         var targetDir = string.IsNullOrEmpty(customOutputDir)
             ? GetProjectRelativePath(projectPath, componentsDir, "componentsDir")
             : GetProjectRelativePath(projectPath, customOutputDir, "customOutputDir");
-
-        Directory.CreateDirectory(targetDir);
-
-        // Determine component file name - use custom name or original name
         var outputComponentName = customName ?? component.Name;
-
-        // Get source component path
         var sourcePath = GetComponentSourcePath(component.Name, component.Category);
 
-        // Copy .razor file with safety checks
-        var razorFile = Path.Combine(targetDir, $"{outputComponentName}.razor");
-        var fileChangeDetector = new FileChangeDetector(projectPath);
+        var razorContent = await GetComponentContentAsync(sourcePath, component.Name);
+        razorContent = RewriteModulePathsForSourceInstallation(razorContent);
 
-        if (!File.Exists(razorFile) || overwrite)
+        // Rename component if custom name provided
+        if (!string.IsNullOrEmpty(customName))
         {
-            //Check if file has been modified before overwriting
-            if (File.Exists(razorFile) && overwrite)
-            {
-                var relativePath = Path.GetRelativePath(projectPath, razorFile);
-                var storedHash = await fileChangeDetector.GetStoredHashAsync(relativePath);
-
-                if (storedHash != null)
-                {
-                    var currentHash = FileChangeDetector.ComputeFileHash(razorFile);
-                    if (currentHash != storedHash)
-                    {
-                        // File has been modified - create backup
-                        var backupPath = await fileChangeDetector.CreateBackupAsync(razorFile);
-                        Console.WriteLine($"⚠️  File was modified. Backup created: {Path.GetRelativePath(projectPath, backupPath)}");
-                    }
-                }
-            }
-
-            var razorContent = await GetComponentContentAsync(sourcePath, component.Name);
-            razorContent = RewriteModulePathsForSourceInstallation(razorContent);
-
-            // Rename component if custom name provided
-            if (!string.IsNullOrEmpty(customName))
-            {
-                razorContent = RenameComponentInContent(razorContent, component.Name, customName);
-            }
-
-            // Update namespace if custom output directory provided
-            if (!string.IsNullOrEmpty(customOutputDir))
-            {
-                razorContent = UpdateNamespace(razorContent, customOutputDir, projectPath);
-            }
-
-            await File.WriteAllTextAsync(razorFile, razorContent);
-
-            // Save new checksum
-            var newRelativePath = Path.GetRelativePath(projectPath, razorFile);
-            var newHash = FileChangeDetector.ComputeFileHash(razorFile);
-            await fileChangeDetector.SaveFileHashAsync(newRelativePath, newHash);
+            razorContent = RenameComponentInContent(razorContent, component.Name, customName);
         }
 
-        // Copy .razor.css file if it exists with safety checks
+        // Update namespace if custom output directory provided
+        if (!string.IsNullOrEmpty(customOutputDir))
+        {
+            razorContent = UpdateNamespace(razorContent, customOutputDir, projectPath);
+        }
+
+        var files = new List<ComponentFile>
+        {
+            new(RelativeTarget($"{outputComponentName}.razor"), razorContent),
+        };
+
         var sourceCssPath = $"{sourcePath}.css";
         if (File.Exists(sourceCssPath))
         {
-            var cssFile = Path.Combine(targetDir, $"{outputComponentName}.razor.css");
-            if (!File.Exists(cssFile) || overwrite)
+            var cssContent = await File.ReadAllTextAsync(sourceCssPath);
+
+            // Update CSS class names if renamed
+            if (!string.IsNullOrEmpty(customName))
             {
-                // Check if CSS file has been modified before overwriting
-                if (File.Exists(cssFile) && overwrite)
-                {
-                    var relativePath = Path.GetRelativePath(projectPath, cssFile);
-                    var storedHash = await fileChangeDetector.GetStoredHashAsync(relativePath);
-
-                    if (storedHash != null)
-                    {
-                        var currentHash = FileChangeDetector.ComputeFileHash(cssFile);
-                        if (currentHash != storedHash)
-                        {
-                            // File has been modified - create backup
-                            var backupPath = await fileChangeDetector.CreateBackupAsync(cssFile);
-                            Console.WriteLine($"⚠️  File was modified. Backup created: {Path.GetRelativePath(projectPath, backupPath)}");
-                        }
-                    }
-                }
-
-                var cssContent = await File.ReadAllTextAsync(sourceCssPath);
-
-                // Update CSS class names if renamed
-                if (!string.IsNullOrEmpty(customName))
-                {
-                    cssContent = RenameCssClasses(cssContent, component.Name, customName);
-                }
-
-                await File.WriteAllTextAsync(cssFile, cssContent);
-
-                // Save new checksum
-                var newRelativePath = Path.GetRelativePath(projectPath, cssFile);
-                var newHash = FileChangeDetector.ComputeFileHash(cssFile);
-                await fileChangeDetector.SaveFileHashAsync(newRelativePath, newHash);
+                cssContent = RenameCssClasses(cssContent, component.Name, customName);
             }
+
+            files.Add(new(RelativeTarget($"{outputComponentName}.razor.css"), cssContent));
         }
+
+        return files;
+
+        string RelativeTarget(string fileName) =>
+            Path.GetRelativePath(projectPath, Path.Combine(targetDir, fileName));
     }
 
     private Dictionary<string, ComponentInfo> InitializeComponents()

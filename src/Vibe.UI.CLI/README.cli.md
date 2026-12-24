@@ -191,9 +191,14 @@ Options:
 ### `vibe list`
 Shows all available components.
 
-### `vibe update <component>`
-Updates an existing tracked component after confirmation. Locally modified
-tracked files are backed up before replacement.
+### `vibe update [component]`
+Updates one component, or every installed one after confirmation. A component you
+edited is skipped, and the lines that differ from this CLI's version are shown.
+
+Options:
+- `--force` - Replace edited components too. Your version is copied to `.vibe/backups` first
+- `--diff` - Show every line that differs, not only the first 40 of each file
+- `-y` - Skip confirmation prompt. It does not replace edited components
 
 It does not touch the infrastructure in `Vibe/`. If that was written by an older CLI, or
 by one that did not record its version, it says so and names `vibe update --infrastructure`.
