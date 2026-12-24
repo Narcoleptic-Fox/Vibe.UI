@@ -68,19 +68,19 @@ Vibe.UI/
 ## How to Contribute
 
 ### Reporting Bugs
-- Use the [Bug Report template](.github/ISSUE_TEMPLATE/bug_report.yml)
+- Use the [Bug Report template](ISSUE_TEMPLATE/bug_report.yml)
 - Search existing issues first to avoid duplicates
 - Provide a minimal reproducible example
 - Include version numbers and environment details
 
 ### Suggesting Features
-- Use the [Feature Request template](.github/ISSUE_TEMPLATE/feature_request.yml)
+- Use the [Feature Request template](ISSUE_TEMPLATE/feature_request.yml)
 - Explain the use case and benefits
 - Provide examples or mockups if possible
 - Discuss in [GitHub Discussions](https://github.com/Narcoleptic-Fox/Vibe.UI/discussions) first for major changes
 
 ### Improving Documentation
-- Use the [Documentation template](.github/ISSUE_TEMPLATE/documentation.yml)
+- Use the [Documentation template](ISSUE_TEMPLATE/documentation.yml)
 - Documentation PRs are always welcome!
 - Update both code comments and user-facing docs
 
