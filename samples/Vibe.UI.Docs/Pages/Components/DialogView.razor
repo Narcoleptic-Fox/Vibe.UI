@@ -148,6 +148,8 @@
             <div class="vibe-flex vibe-flex-wrap vibe-gap-3 vibe-mb-4">
                 <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-confirm" OnClick="AskToConfirm">Confirm</Button>
                 <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-prompt" OnClick="AskForText">Prompt</Button>
+                <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-warning" OnClick="AskWithAWarning">Warning</Button>
+                <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-reason" OnClick="AskForAReason">Require a reason</Button>
                 <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-typed" OnClick="AskHowMany">A typed answer</Button>
             </div>
             <p class="vibe-text-sm vibe-text-muted-foreground" data-testid="dialog-service-result">@serviceResult</p>
@@ -398,7 +400,7 @@
 
     private async Task AskToConfirm()
     {
-        bool confirmed = await Dialogs.ShowConfirmAsync("Remove the part?", "It cannot be undone.", "Remove", "Keep");
+        bool confirmed = await Dialogs.ShowConfirmAsync("Remove the part?", "It cannot be undone.", "Remove", "Keep", DialogTone.Destructive);
         serviceResult = confirmed ? "Confirm: true" : "Confirm: false";
     }
 
@@ -406,6 +408,19 @@
     {
         string? name = await Dialogs.ShowPromptAsync("Rename", "What should it be called?", "Part 7");
         serviceResult = name is null ? "Prompt: cancelled" : $"Prompt: \"{name}\"";
+    }
+
+    private async Task AskWithAWarning()
+    {
+        bool confirmed = await Dialogs.ShowConfirmAsync("Reopen the order?", "The customer is told.", "Reopen", tone: DialogTone.Warning);
+        serviceResult = confirmed ? "Warning: true" : "Warning: false";
+    }
+
+    private async Task AskForAReason()
+    {
+        string? reason = await Dialogs.ShowPromptAsync(
+            "Cancel the order", "Why is it cancelled?", okText: "Cancel order", cancelText: "Keep it", required: true, tone: DialogTone.Destructive);
+        serviceResult = reason is null ? "Reason: none given" : $"Reason: \"{reason}\"";
     }
 
     private async Task AskHowMany()
@@ -422,10 +437,14 @@
 
     private string ServiceCode => @"@inject IDialogService Dialogs
 
-bool confirmed = await Dialogs.ShowConfirmAsync(""Remove the part?"", ""It cannot be undone."", ""Remove"", ""Keep"");
+bool confirmed = await Dialogs.ShowConfirmAsync(""Remove the part?"", ""It cannot be undone."", ""Remove"", ""Keep"", DialogTone.Destructive);
 
 // The text, which may be empty, or null when cancelled or dismissed.
 string? name = await Dialogs.ShowPromptAsync(""Rename"", ""What should it be called?"", ""Part 7"");
+
+// The button waits for an answer, which comes back trimmed.
+string? reason = await Dialogs.ShowPromptAsync(
+    ""Cancel the order"", ""Why is it cancelled?"", okText: ""Cancel order"", required: true, tone: DialogTone.Destructive);
 
 // Content written in place, given the handle that ends the dialog.
 DialogResult<int> result = await Dialogs.ShowAsync<int>(""How many?"", dialog =>
