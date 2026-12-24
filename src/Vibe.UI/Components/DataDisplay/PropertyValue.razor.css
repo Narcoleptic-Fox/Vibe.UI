@@ -1,0 +1,31 @@
+/* PropertyValue: a label over a value, in the type sizes of a form field. */
+
+.vibe-property-value {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.property-value-label {
+    color: var(--vibe-muted-foreground);
+    font-weight: 500;
+}
+
+.property-value-content {
+    min-width: 0;
+    margin: 0;
+    color: var(--vibe-foreground);
+    overflow-wrap: anywhere;
+}
+
+/* Text entered over several lines is shown over several lines. */
+.property-value-text {
+    white-space: pre-line;
+}
+
+.property-value-empty {
+    color: var(--vibe-muted-foreground);
+}

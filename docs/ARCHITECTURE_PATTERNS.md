@@ -169,7 +169,7 @@ Value controls are generic over the bound type, so a page binds its model's prop
 
 ## Property metadata
 
-`PropertyInput`, `FormField For=` and `VibeColumn` ask one service,
+`PropertyInput`, `PropertyValue`, `FormField For=` and `VibeColumn` ask one service,
 `IPropertyMetadataResolver` (`src/Vibe.UI/Metadata/`), for a property's label, description,
 placeholder, required marker, length and range limits, format, data type and control. The
 resolver asks every registered `IPropertyMetadataProvider` in `Order`, and each provider only
@@ -243,6 +243,10 @@ It writes the value into the model in place, through a compiled setter that also
 The form then renders once per committed change, so content that depends on another field
 stays current. `FormField For=` gives the same label, description, required marker and error
 around a control you write yourself.
+
+`PropertyValue<TValue>` is the read-only counterpart, for a page that shows a record:
+`<PropertyValue For="() => item.CreatedOn" />` writes the label and the value, formatted by the
+property's metadata. Child content draws the typed value in its place, such as a `Badge`.
 
 ---
 

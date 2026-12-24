@@ -1,0 +1,110 @@
+@namespace Vibe.UI.Components
+@using System.ComponentModel.DataAnnotations
+@using System.Linq.Expressions
+@using Vibe.UI.Metadata
+@typeparam TValue
+@inherits Base.VibeComponent
+@inject IPropertyMetadataResolver Resolver
+
+@* The read-only counterpart of PropertyInput. A description list of its own, so that the label and
+   the value belong together for a screen reader wherever the page puts it. The text and its
+   element are on one line: the stylesheet keeps the line breaks of a text value. *@
+<dl @attributes="AdditionalAttributes" class="@CombinedClass">
+    <dt class="property-value-label">@LabelText</dt>
+    @if (IsEmpty)
+    {
+        <dd class="property-value-content property-value-empty">@EmptyText</dd>
+    }
+    else if (ChildContent is not null)
+    {
+        <dd class="property-value-content">@ChildContent(binding.Value)</dd>
+    }
+    else
+    {
+        <dd class="property-value-content property-value-text">@DisplayText</dd>
+    }
+</dl>
+
+@code {
+    private static readonly System.Type ValueType = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
+
+    private PropertyBinding<TValue> binding = default!;
+
+    /// <summary>
+    /// The property to show, as <c>() =&gt; item.Name</c>. The label and the format follow from it.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Expression<Func<TValue>> For { get; set; } = default!;
+
+    /// <summary>Overrides the label from the property's metadata.</summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    /// <summary>
+    /// Overrides the format from the property's metadata: a format string such as <c>C0</c>, or a
+    /// composite one such as <c>{0:C0} each</c>.
+    /// </summary>
+    [Parameter]
+    public string? Format { get; set; }
+
+    /// <summary>What is shown when the value is null or blank text.</summary>
+    [Parameter]
+    public string EmptyText { get; set; } = "—";
+
+    /// <summary>
+    /// How to draw the value, given as <c>context</c>, in place of its text: a <c>Badge</c>, a link.
+    /// Not used when there is no value; <see cref="EmptyText"/> is shown then.
+    /// </summary>
+    [Parameter]
+    public RenderFragment<TValue>? ChildContent { get; set; }
+
+    /// <inheritdoc />
+    protected override string ComponentClass => "vibe-property-value";
+
+    // Never empty: a value with no label says nothing about what it is.
+    private string? LabelText => string.IsNullOrWhiteSpace(Label) ? binding.Metadata.Label : Label;
+
+    private bool IsEmpty => binding.Value is null || (binding.Value is string text && string.IsNullOrWhiteSpace(text));
+
+    private string? DisplayText
+    {
+        get
+        {
+            object value = binding.Value!;
+
+            // A value nobody should read over a shoulder. Eight dots, not one for each character.
+            if (binding.Metadata.DataType == DataType.Password)
+            {
+                return "••••••••";
+            }
+
+            string? format = string.IsNullOrEmpty(Format) ? binding.Metadata.Format : Format;
+            if (!string.IsNullOrEmpty(format))
+            {
+                return PropertyFormat.Apply(format, value);
+            }
+
+            return value switch
+            {
+                // The words PropertyInput and the inputs offer for the same values.
+                bool yes => yes ? "Yes" : "No",
+                Enum when Enum.IsDefined(ValueType, value) => ConventionMetadataProvider.ToLabel(value.ToString()!),
+                DateTime or DateTimeOffset when binding.Metadata.DataType == DataType.Date => PropertyFormat.Apply("d", value),
+                _ => value.ToString(),
+            };
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (For is null)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(PropertyValue<TValue>)} needs a {nameof(For)} expression, such as For=\"() => item.Name\".");
+        }
+
+        // Bound again on every parameter set: the parent may have replaced the model.
+        binding = Resolver.Bind(For);
+    }
+}
