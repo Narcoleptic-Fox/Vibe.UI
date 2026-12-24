@@ -18,6 +18,10 @@ about each.
 - `FormField` takes `For` instead of `ValidationFor`, and reads its label, description and required
   marker from the model.
 - `Form` no longer shows a validation summary or runs the browser's own validation unless asked to.
+- `Combobox` with `AllowFreeText` also takes the text as its value when focus leaves the box. Every
+  `Combobox` closes its list then, and drops an unfinished search.
+- `vibe update` skips a component you edited and shows how it differs, instead of replacing it.
+  `--force` replaces it after copying your version to `.vibe/backups`; `--diff` shows every line.
 - `IDialogService` answers are typed. `ShowAsync` replaces `ShowCustomAsync`, and
   `ShowPromptAsync` returns `null` when it is cancelled.
 - `IDialogService` and `IToastService` are scoped instead of singletons.
@@ -34,9 +38,12 @@ about each.
 ### Added
 
 - `VibeGrid` and `VibeColumn`: a data grid over Microsoft's QuickGrid that pages and sorts through a
-  provider.
+  provider. It draws a skeleton while the first page loads, and has messages for no rows and for a
+  provider that throws, with a button to try again.
 - `PropertyInput`: one form field from one model property. The control, label, required marker and
   limits come from the property.
+- `PropertyValue`: a property's label and value in one line, from the same metadata as
+  `PropertyInput`.
 - `Vibe.UI.FluentValidation`, a new package that reads labels, required markers and limits from
   FluentValidation validators and writes their errors into the form.
 - `Select` binds typed values, and the bound inputs tell the form's `EditContext` when they change.
@@ -51,6 +58,10 @@ about each.
 ### Fixed
 
 - On Blazor Server, a dialog or toast opened by one user was shown to every user of that server.
-- `vibe add` copies every component and package that a component needs to compile.
+- `vibe add` and `vibe update` bring every component and package that a component needs to compile.
+- `vibe update` no longer stops at a component of your own in the components folder.
+- `MultiSelect` draws only the options near view when more than 50 match, and its list scrolls to
+  follow the arrow keys. Up with nothing highlighted goes to the last option.
+- Enter that picks an option in `MultiSelect` or `Combobox` no longer submits the form around it.
 - Refreshing a project that `1.0.0-alpha1` set up no longer leaves each service in it twice, which
   did not compile.

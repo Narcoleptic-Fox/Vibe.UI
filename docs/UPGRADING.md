@@ -18,7 +18,10 @@ The refresh replaces files in `Vibe/`, so commit your work first.
    the one you already use, and for a color. It replaces `Vibe/`, the scripts in `wwwroot/js`, and
    `wwwroot/css/vibe-base.css`, which needs the tokens the new components use.
 3. Delete the components listed as removed below from your components folder.
-4. Run `vibe update` to replace the rest. A file you edited is copied to `.vibe/backups` first.
+4. Run `vibe update` to replace the components you have not edited. It skips the ones you have, and
+   shows how they differ. An alpha component may not compile against the beta's `Vibe/`, so run
+   `vibe update <component> --force` for each one it skipped, then carry your changes over from the
+   copy it leaves in `.vibe/backups`.
 5. Build, and work through the table below.
 
 The alpha put the dialog, theme and toast services one folder too deep, in
@@ -77,6 +80,11 @@ A dialog with a typed answer:
   `<DialogContainer />`. It used to wait forever.
 - **Service lifetimes.** `IDialogService` and `IToastService` are scoped. Inject them into components
   or scoped services. A singleton can't take them.
+- **Combobox.** The list closes when focus leaves the box, and a search left unfinished goes back to
+  the selected option's label. With `AllowFreeText`, the text becomes the value when focus leaves as
+  well as on Enter, Enter picks a suggestion only when the arrow keys moved to it or the text is its
+  whole label, and emptying the box clears a `string`. Set `Clearable="false"` to prevent that. CSS
+  that targets `.combobox-backdrop` does nothing now.
 - **Toggle groups.** Pressing the selected item of a single `ToggleGroup` clears it only when the
   bound type can be null.
 - **Colors.** The default theme is Tide, which is teal. `vibe-base.css` now also sets the page's
