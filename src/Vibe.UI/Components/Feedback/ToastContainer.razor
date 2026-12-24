@@ -174,7 +174,9 @@
 
         while (_toasts.Count > EffectiveMaxToasts)
         {
+            var oldest = _toasts[0];
             _toasts.RemoveAt(0);
+            NotifyRemoved(oldest);
         }
 
         StateHasChanged();
@@ -192,6 +194,16 @@
         {
             _toasts.Remove(toast);
             StateHasChanged();
+            NotifyRemoved(toast);
+        }
+    }
+
+    // The container hears this too, but the toast is no longer in its list by then.
+    private void NotifyRemoved(ToastItem toast)
+    {
+        if (ToastService is Vibe.UI.Services.Toast.ToastService service)
+        {
+            service.NotifyRemoved(toast.Source);
         }
     }
 
@@ -229,6 +241,7 @@
 
         return new ToastItem
         {
+            Source = args,
             Id = id,
             Title = NormalizeOptionalText(args.Title),
             Description = NormalizeOptionalText(args.Description),
@@ -282,6 +295,7 @@
 
     private class ToastItem
     {
+        public required ToastEventArgs Source { get; init; }
         public string Id { get; set; } = string.Empty;
         public string? Title { get; set; }
         public string? Description { get; set; }

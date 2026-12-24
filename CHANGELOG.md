@@ -71,14 +71,7 @@ about each.
 - `vibe update` no longer stops at a component of your own in the components folder.
 - `MultiSelect` draws only the options near view when more than 50 match, and its list scrolls to
   follow the arrow keys. Up with nothing highlighted goes to the last option.
-- The suggestions of `Mentions` stay closed after Escape when the page around it renders.
-- Escape in an open list, calendar or menu inside a dialog, sheet or popover closes only that. It
-  closed the whole dialog, with what had been typed in it.
-- `DropdownMenu`, `Popover`, `DatePicker`, `DateRangePicker`, `ColorPicker`, and the lists of
-  `Combobox`, `MultiSelect` and `Mentions` open above the page, so a scrolling or clipping parent, such as a dialog, no longer
-  cuts them off. They open on the opposite side when there is no room on their own.
-- Tab leaves a `TransferList`, and Escape closes a `Popover` whose `IsOpen` is not bound. Both held
-  keyboard users in place.
+- Tab leaves a `TransferList`. It held keyboard users in place.
 - The close button on a toast from `IToastService` works with the mouse. The toast waits while it is
   pointed at or has focus, and only errors and warnings interrupt a screen reader. A duration of 0
   keeps it open until it is closed.
@@ -92,6 +85,14 @@ about each.
   setting.
 - An indeterminate `Checkbox` shows its dash natively, and `Tag` text has enough contrast.
 - `EmptyState` has the styles its title, description, icon and action were missing.
+- `DropdownMenu`, `Popover`, `DatePicker`, `DateRangePicker`, `ColorPicker`, and the lists of
+  `Combobox`, `MultiSelect` and `Mentions` open above the page, so a scrolling or clipping parent,
+  such as a dialog, no longer cuts them off. They open on the opposite side when there is no room on
+  their own.
+- Escape in an open list, calendar or menu inside a dialog, sheet or popover closes only that. It
+  closed the whole dialog, with what had been typed in it.
+- The suggestions of `Mentions` stay closed after Escape when the page around it renders.
+- Escape closes a `Popover` whose `IsOpen` is not bound.
 - `DateRangePicker` shows the range the page passes back, so a page that turns a range down keeps
   its own.
 - A click is no longer lost when leaving a field makes its message appear or go and the form moves.
