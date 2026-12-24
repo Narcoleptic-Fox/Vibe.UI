@@ -107,6 +107,25 @@
             <CodeBlock Code="@SizeCode" Language="razor" />
         </div>
 
+        <div class="vibe-mb-10">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Long lists</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-3">
+                There is nothing to turn on. When more than 50 options match, only the ones in and
+                near the visible part of the list are drawn, and the rest are drawn as the list
+                scrolls. Search still covers every option. This list has 500.
+            </p>
+            <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4">
+                <div class="vibe-max-w-md vibe-space-y-2">
+                    <MultiSelect Id="multiselect-parts" Label="Parts" Items="partIds" ItemTemplate="PartName"
+                                 Placeholder="Any part" @bind-SelectedItems="selectedPartIds" />
+                    <output id="multiselect-parts-value" class="vibe-block vibe-text-sm vibe-text-muted-foreground">
+                        Value: @Show(selectedPartIds)
+                    </output>
+                </div>
+            </div>
+            <CodeBlock Code="@LongListCode" Language="razor" />
+        </div>
+
         <div>
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Disabled</h3>
             <p class="vibe-text-muted-foreground vibe-mb-3">
@@ -175,6 +194,7 @@
     private List<string> selectedFrameworks = ["Blazor"];
     private List<int> selectedOwnerIds = [];
     private List<string> selectedTags = ["Bug", "Urgent"];
+    private List<int> selectedPartIds = [];
     private List<string> smallTags = ["Bug"];
     private List<string> mediumTags = ["Bug"];
     private List<string> largeTags = ["Bug"];
@@ -192,6 +212,10 @@
     };
 
     private readonly List<int> ownerIds = Owners.Keys.ToList();
+
+    private readonly List<int> partIds = Enumerable.Range(1, 500).ToList();
+
+    private static string PartName(int id) => $"Part {id:000}";
 
     private static string OwnerName(int id) => Owners[id];
 
@@ -222,6 +246,8 @@
     [
         "The text box has the combobox role and controls a listbox that allows several selections",
         "Arrow keys move through the options, Enter picks or unpicks one, and Escape closes the list",
+        "Each option states its position and the size of the whole list, so a long list is counted in full although only part of it is drawn",
+        "The list scrolls to keep the highlighted option visible",
         "The list closes when focus leaves the text box, by Tab or by a click elsewhere, so two selects never have lists open at once",
         "The highlighted option is announced through aria-activedescendant, and picked options through aria-selected",
         "Each tag's remove button is named after its item, and the clear button says what it clears",
@@ -266,6 +292,19 @@
         <MultiSelect Label="Small" Items="tags" Size="ComponentSize.Small" @bind-SelectedItems="selected" />
         <MultiSelect Label="Medium" Items="tags" @bind-SelectedItems="selected" />
         <MultiSelect Label="Large" Items="tags" Size="ComponentSize.Large" @bind-SelectedItems="selected" />
+        """;
+
+    private const string LongListCode = """
+        <MultiSelect Label="Parts" Items="partIds" ItemTemplate="PartName" Placeholder="Any part"
+                     @bind-SelectedItems="selectedPartIds" />
+
+        @code {
+            private List<int> selectedPartIds = [];
+
+            private readonly List<int> partIds = Enumerable.Range(1, 500).ToList();
+
+            private static string PartName(int id) => $"Part {id:000}";
+        }
         """;
 
     private const string DisabledCode = """
