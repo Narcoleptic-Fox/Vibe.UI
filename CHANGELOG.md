@@ -83,7 +83,8 @@ about each.
 - Windows high contrast themes show focus and which option is on, checked or selected, in every
   input, `Tabs`, `Stepper`, `Progress` and `Pagination`. More components follow the reduced motion
   setting.
-- An indeterminate `Checkbox` shows its dash natively, and `Tag` text has enough contrast.
+- An indeterminate `Checkbox` shows its dash natively, and a `Checkbox` without a label is easier to
+  hit: its target is 24 pixels wide. `Tag` text has enough contrast.
 - `EmptyState` has the styles its title, description, icon and action were missing.
 - `DropdownMenu`, `Popover`, `DatePicker`, `DateRangePicker`, `ColorPicker`, and the lists of
   `Combobox`, `MultiSelect` and `Mentions` open above the page, so a scrolling or clipping parent,
