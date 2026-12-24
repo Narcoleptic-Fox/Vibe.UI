@@ -22,12 +22,15 @@ Add to your `App.razor`, `_Host.cshtml`, or `index.html`:
     <!-- Design tokens, themes, reset -->
     <link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
 
-    <!-- Scoped component styles (required) -->
-    <link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
+    <!-- Your app's scoped bundle: it imports Vibe.UI's and QuickGrid's (required) -->
+    <link href="MyApp.styles.css" rel="stylesheet" />
 </head>
 ```
 
-That's it! Component styles are scoped via `.razor.css` files and bundled into `Vibe.UI.bundle.scp.css`.
+`MyApp` is your project's assembly name; in a Blazor Web App write it as
+`@Assets["MyApp.styles.css"]`. The Blazor templates already link it. Do not link
+`_content/Vibe.UI/Vibe.UI.bundle.scp.css` yourself: that leaves out QuickGrid's styles, and
+beside the app's bundle it loads Vibe.UI's twice.
 
 **Optional:** Add utility classes:
 

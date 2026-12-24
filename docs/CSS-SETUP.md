@@ -1,494 +1,114 @@
-# Vibe.UI CSS Setup Guide
+# Vibe.UI CSS setup
 
-This guide explains how to include and configure Vibe.UI CSS in your Blazor application.
+*Last checked 2026-12-22, on .NET 10.*
 
-For scanner, generator, command-line, and MSBuild target behavior, see
-[Vibe.UI.CSS](VIBE-UI-CSS.md).
+Which stylesheets a Blazor app links to use Vibe.UI, and why. For the scanner, generator,
+command line and MSBuild targets, see [Vibe.UI.CSS](VIBE-UI-CSS.md). For colors and dark mode,
+see [THEMING.md](THEMING.md).
 
-## Overview
+## The rule
 
-Vibe.UI uses a multi-layered CSS architecture:
+Link Vibe.UI's token and utility stylesheets, then your app's own scoped bundle,
+`{YourApp}.styles.css`. Never link `_content/Vibe.UI/Vibe.UI.bundle.scp.css` yourself.
 
-1. **Base Styles** (`vibe-base.css`) - Required foundation styles
-2. **Component Scoped Styles** (`Vibe.UI.bundle.scp.css`) - Automatically bundled component styles
-3. **Utility Classes** (`vibe-utilities.css`) - Optional helper classes
+```mermaid
+flowchart TD
+    A["{YourApp}.styles.css<br/>(linked by the page)"] -->|"@import"| Q["QuickGrid's scoped bundle<br/>(VibeGrid's columns, header cells, options popup)"]
+    A -->|"@import"| V["Vibe.UI's scoped bundle<br/>(every component's .razor.css)"]
+    A --> O["your own components' .razor.css"]
+    style A fill:#1f6f3f,color:#fff
+```
 
-## Quick Start
+The .NET build writes one scoped bundle per app. It `@import`s the bundle of every Razor class
+library the app references, Vibe.UI and Microsoft's QuickGrid included, each by its
+fingerprinted file name (`Vibe.UI.<hash>.bundle.scp.css`). So:
 
-### Option 1: Minimal Setup (Recommended)
+| What the page links | Result |
+| --- | --- |
+| `{YourApp}.styles.css` | Vibe.UI's and QuickGrid's scoped styles, each once. **Correct** |
+| `_content/Vibe.UI/Vibe.UI.bundle.scp.css` only | No QuickGrid styles. A `VibeGrid` header cell is `position: static`, though QuickGrid positions a column's options popup and resize handle absolutely against it; an unsorted sortable column keeps no room for its sort arrow |
+| both | Vibe.UI's scoped styles load twice, under two addresses (the plain name and the fingerprinted one) |
 
-Include only the essential CSS files in your app's `_Host.cshtml`, `_Layout.cshtml`, or `index.html`:
+Microsoft documents the same: a library's scoped styles reach the app through the app's
+bundle, and the library's bundle is not linked by hand
+([CSS isolation, Razor class library support](https://learn.microsoft.com/aspnet/core/blazor/components/css-isolation#razor-class-library-rcl-support)).
+The Blazor project templates already link the app's bundle; keep that link.
+
+## Stylesheets
+
+| File | Needed | Holds | Size, raw / gzip |
+| --- | --- | --- | --- |
+| `_content/Vibe.UI/css/vibe-base.css` | yes | color tokens for light and dark, radii, font sizes, shadows, control heights, keyframes | 11 KB / 3 KB |
+| `_content/Vibe.UI/css/vibe-utilities.css` | when you use the prebuilt `vibe-*` utility classes or the spacing tokens | spacing scale, utilities | 13 KB / 2.5 KB |
+| `_content/Vibe.UI/css/vibe-preflight.css` | opt-in | a Tailwind-style reset of native elements across the whole page | 2.4 KB / 1.1 KB |
+| `{YourApp}.styles.css` | yes | imports Vibe.UI's scoped bundle (368 KB / 50 KB) and QuickGrid's (8.6 KB / 2.5 KB), plus your own scoped CSS | |
+
+Sizes are from a Release publish of the docs site on the date above. If you generate utilities
+with Vibe.UI.CSS, link its output (for example `css/Vibe.UI.CSS`) in place of
+`vibe-utilities.css`.
+
+## Standalone Blazor WebAssembly
+
+`wwwroot/index.html`, with `MyApp` your project's assembly name:
 
 ```html
 <head>
-    <!-- Vibe.UI Base Styles (REQUIRED) -->
-    <link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-
-    <!-- Vibe.UI Component Styles (REQUIRED) -->
-    <link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
+    <base href="/" />
+    <link rel="stylesheet" href="_content/Vibe.UI/css/vibe-base.css" />
+    <link rel="stylesheet" href="_content/Vibe.UI/css/vibe-utilities.css" />
+    <link rel="stylesheet" href="MyApp.styles.css" />
+    <link rel="stylesheet" href="css/app.css" />
 </head>
 ```
 
-### Option 2: Full Setup with Utilities
+The address is relative, so it follows `<base href>` when the app is served under a path
+such as `/MyApp/`, and the bundle's `@import`s resolve against the bundle itself.
 
-If you want to use utility classes for quick styling:
+## Blazor Web App (static SSR, Interactive Server, WebAssembly or Auto)
 
-```html
-<head>
-    <!-- Vibe.UI Base Styles (REQUIRED) -->
-    <link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-
-    <!-- Vibe.UI Utility Classes (OPTIONAL) -->
-    <link href="_content/Vibe.UI/css/vibe-utilities.css" rel="stylesheet" />
-
-    <!-- Vibe.UI Component Styles (REQUIRED) -->
-    <link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-</head>
-```
-
-### Option 3: Granular Control
-
-For maximum control over what CSS is loaded:
-
-```html
-<head>
-    <!-- Base Styles (Required) -->
-    <link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-
-    <!-- Utility Classes (Optional) -->
-    <link href="_content/Vibe.UI/css/vibe-utilities.css" rel="stylesheet" />
-
-    <!-- Component Styles (Required) -->
-    <link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-</head>
-```
-
-## CSS Architecture Explained
-
-### 1. Base Styles (`vibe-base.css`)
-
-**Status:** REQUIRED
-
-**Contains:**
-- CSS Variables (Design tokens)
-- Light and dark theme definitions
-- CSS reset
-- Animation keyframes
-- Core theme system
-
-**Purpose:** Provides the foundation for all Vibe.UI components. Without this file, components will not render correctly.
-
-**Size:** ~10KB
-
-### 2. Component Scoped Styles (`Vibe.UI.bundle.scp.css`)
-
-**Status:** REQUIRED
-
-**Contains:**
-- Automatically generated scoped CSS for all components
-- Compiled from all `*.razor.css` files
-- Styles are scoped with unique identifiers to prevent conflicts
-
-**How it works:**
-Blazor automatically bundles all component-specific CSS files at build time. Each component's styles are scoped using attribute selectors (e.g., `[b-a1b2c3d4]`), ensuring styles only apply to their intended components.
-
-**Important:** This bundle is generated by the Blazor build system and must be referenced separately from other CSS files.
-
-**Size:** ~25-30KB (varies based on components used)
-
-### 3. Utility Classes (`vibe-utilities.css`)
-
-**Status:** OPTIONAL
-
-**Contains:**
-- Layout utilities (flexbox, grid, spacing)
-- Typography utilities (font sizes, weights, alignment)
-- Color utilities (text, background colors)
-- Border utilities (radius, borders)
-- Animation utilities
-- Display utilities
-
-**Purpose:** Provides Tailwind-like utility classes for rapid prototyping and quick styling without writing custom CSS.
-
-**When to use:**
-- Rapid prototyping
-- Small applications
-- Quick styling needs
-
-**When to skip:**
-- Production apps with custom CSS
-- When minimizing bundle size is critical
-- When you don't need utility classes
-
-**Size:** ~15KB
-
-### 4. Combined Bundle
-
-Vibe.UI does not currently ship a combined `vibe-all.css` bundle. Reference `vibe-base.css` and, when needed, `vibe-utilities.css` explicitly, then load the scoped component bundle.
-
-## Blazor Server vs Blazor WebAssembly
-
-The CSS setup is identical for both hosting models:
-
-### Blazor Server
-
-Add CSS links to `_Host.cshtml` or `_Layout.cshtml`:
-
-```html
-<!DOCTYPE html>
-<html>
-<head>
-    <link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-    <link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-</head>
-<body>
-    @RenderBody()
-</body>
-</html>
-```
-
-### Blazor WebAssembly
-
-Add CSS links to `wwwroot/index.html`:
-
-```html
-<!DOCTYPE html>
-<html>
-<head>
-    <link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-    <link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-</head>
-<body>
-    <div id="app"></div>
-</body>
-</html>
-```
-
-### .NET 10 Blazor Web App (Auto/InteractiveServer/InteractiveWebAssembly)
-
-Add CSS links to `Components/App.razor`:
+`Components/App.razor` in the server project:
 
 ```razor
-<!DOCTYPE html>
-<html>
 <head>
-    <HeadOutlet />
-    <link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-    <link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-</head>
-<body>
-    <Routes />
-</body>
-</html>
-```
-
-## Theme Customization
-
-Vibe.UI uses CSS variables for theming, making customization straightforward.
-
-### Customizing Colors
-
-Override CSS variables in your own CSS file (loaded after Vibe.UI styles):
-
-```css
-/* custom-theme.css */
-:root {
-    /* Override primary color */
-    --vibe-primary: hsl(210 100% 50%);
-    --vibe-primary-foreground: hsl(0 0% 100%);
-
-    /* Override success color */
-    --vibe-success: hsl(120 75% 40%);
-    --vibe-success-foreground: hsl(0 0% 100%);
-
-    /* Override border radius */
-    --vibe-radius: 0.25rem; /* Smaller corners */
-}
-
-/* Dark mode overrides */
-.dark {
-    --vibe-primary: hsl(210 100% 60%);
-}
-```
-
-### Complete Theme Variables
-
-Available CSS variables for customization:
-
-```css
-:root {
-    /* Core Colors */
-    --vibe-background: hsl(0 0% 100%);
-    --vibe-foreground: hsl(240 10% 3.9%);
-    --vibe-card: hsl(0 0% 100%);
-    --vibe-card-foreground: hsl(240 10% 3.9%);
-    --vibe-popover: hsl(0 0% 100%);
-    --vibe-popover-foreground: hsl(240 10% 3.9%);
-
-    /* Semantic Colors */
-    --vibe-primary: hsl(240 5.9% 10%);
-    --vibe-primary-foreground: hsl(0 0% 98%);
-    --vibe-secondary: hsl(240 4.8% 95.9%);
-    --vibe-secondary-foreground: hsl(240 5.9% 10%);
-    --vibe-muted: hsl(240 4.8% 95.9%);
-    --vibe-muted-foreground: hsl(240 3.8% 46.1%);
-    --vibe-accent: hsl(240 4.8% 95.9%);
-    --vibe-accent-foreground: hsl(240 5.9% 10%);
-    --vibe-destructive: hsl(0 84.2% 60.2%);
-    --vibe-destructive-foreground: hsl(0 0% 98%);
-
-    /* Status Colors */
-    --vibe-success: hsl(142 76% 36%);
-    --vibe-success-foreground: hsl(0 0% 100%);
-    --vibe-warning: hsl(38 92% 50%);
-    --vibe-warning-foreground: hsl(0 0% 100%);
-    --vibe-info: hsl(217 91% 60%);
-    --vibe-info-foreground: hsl(0 0% 100%);
-
-    /* UI Elements */
-    --vibe-border: hsl(240 5.9% 90%);
-    --vibe-input: hsl(240 5.9% 90%);
-    --vibe-ring: hsl(240 10% 3.9%);
-
-    /* Border Radius */
-    --vibe-radius: 0.5rem;
-    --vibe-radius-sm: 0.3rem;
-    --vibe-radius-md: 0.5rem;
-    --vibe-radius-lg: 0.75rem;
-    --vibe-radius-xl: 1rem;
-
-    /* Spacing */
-    --vibe-spacing-1: 0.25rem;  /* 4px */
-    --vibe-spacing-2: 0.5rem;   /* 8px */
-    --vibe-spacing-3: 0.75rem;  /* 12px */
-    --vibe-spacing-4: 1rem;     /* 16px */
-    /* ... up to spacing-12 */
-
-    /* Shadows */
-    --vibe-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --vibe-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-    --vibe-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-
-    /* Transitions */
-    --vibe-transition: all 0.2s ease;
-    --vibe-transition-fast: all 0.15s ease;
-    --vibe-transition-slow: all 0.3s ease;
-}
-```
-
-### Creating Custom Color Schemes
-
-Example of creating a brand-specific theme:
-
-```css
-/* brand-theme.css */
-:root {
-    /* Brand colors */
-    --vibe-primary: hsl(280 100% 50%);        /* Purple */
-    --vibe-primary-foreground: hsl(0 0% 100%);
-
-    --vibe-secondary: hsl(280 30% 96%);       /* Light purple */
-    --vibe-secondary-foreground: hsl(280 100% 25%);
-
-    --vibe-accent: hsl(45 100% 51%);          /* Gold */
-    --vibe-accent-foreground: hsl(0 0% 0%);
-
-    /* Rounded corners */
-    --vibe-radius: 1rem;
-}
-```
-
-### Dark Mode Support
-
-Vibe.UI automatically supports dark mode. Apply the `.dark` class to your root element:
-
-```html
-<html class="dark">
-```
-
-Or toggle dynamically:
-
-```csharp
-// In your component
-private async Task ToggleDarkMode()
-{
-    await JS.InvokeVoidAsync("document.documentElement.classList.toggle", "dark");
-}
-```
-
-## Performance Considerations
-
-### Bundle Size Analysis
-
-Typical CSS sizes when using Vibe.UI:
-
-| File                      | Size (uncompressed) | Size (gzipped) |
-| ------------------------- | ------------------- | -------------- |
-| `vibe-base.css`           | ~10KB               | ~2KB           |
-| `vibe-utilities.css`      | ~15KB               | ~3KB           |
-| `Vibe.UI.bundle.scp.css`  | ~30KB               | ~5KB           |
-| **Total (Base + Scoped)** | **~40KB**           | **~7KB**       |
-| **Total (All CSS)**       | **~55KB**           | **~10KB**      |
-
-### Optimization Tips
-
-1. **Use minimal setup** - Only include `vibe-base.css` and `Vibe.UI.bundle.scp.css` if you don't need utilities
-2. **Enable HTTP compression** - CSS compresses extremely well (70-80% reduction)
-3. **Use CDN caching** - Static CSS files cache well
-4. **Generated utilities** - Vibe.UI.CSS emits only recognized utilities found in scanned source
-5. **Source installs** - If using the CLI approach, install only the components you need
-
-### Loading Order
-
-Always load CSS in this order for best performance:
-
-```html
-<!-- 1. Base styles (foundation) -->
-<link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-
-<!-- 2. Optional utilities -->
-<link href="_content/Vibe.UI/css/vibe-utilities.css" rel="stylesheet" />
-
-<!-- 3. Component scoped styles -->
-<link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-
-<!-- 4. Your custom overrides -->
-<link href="css/custom-theme.css" rel="stylesheet" />
-```
-
-## Troubleshooting
-
-### Components not styled correctly
-
-**Problem:** Components render but don't look right.
-
-**Solution:** Ensure `vibe-base.css` is loaded. This file contains the CSS variables that components depend on.
-
-```html
-<link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-```
-
-### Scoped styles not applying
-
-**Problem:** Component-specific styles aren't working.
-
-**Solution:** Make sure `Vibe.UI.bundle.scp.css` is included:
-
-```html
-<link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-```
-
-Verify the file exists at `_content/Vibe.UI/Vibe.UI.bundle.scp.css` in your published output.
-
-### Dark mode not working
-
-**Problem:** Dark theme colors not applying.
-
-**Solution:** Add the `.dark` class to your HTML or body element:
-
-```html
-<html class="dark">
-```
-
-Or use JavaScript to toggle:
-
-```javascript
-document.documentElement.classList.add('dark');
-```
-
-### Custom theme colors not applying
-
-**Problem:** CSS variable overrides aren't working.
-
-**Solution:** Ensure your custom CSS is loaded AFTER Vibe.UI styles:
-
-```html
-<!-- Vibe.UI styles first -->
-<link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-
-<!-- Your overrides last -->
-<link href="css/custom-theme.css" rel="stylesheet" />
-```
-
-### File not found errors
-
-**Problem:** Getting 404 errors for CSS files.
-
-**Solution:**
-- For NuGet package users: Files should be at `_content/Vibe.UI/...`
-- For CLI users: Files should be in your `wwwroot/css/` directory
-- Check that the package reference is correct in your `.csproj`
-
-## Best Practices
-
-1. **Always include base styles** - `vibe-base.css` is required for all components
-2. **Always include scoped styles** - `Vibe.UI.bundle.scp.css` is required for component-specific styles
-3. **Load utilities conditionally** - Only include `vibe-utilities.css` if you use utility classes
-4. **Override with custom CSS** - Load your theme customizations after Vibe.UI styles
-5. **Use CSS variables** - Customize themes by overriding CSS variables rather than component styles
-6. **Enable compression** - Ensure your server compresses CSS files
-7. **Leverage browser caching** - Set appropriate cache headers for static CSS files
-8. **Test dark mode** - Always test your app in both light and dark themes
-
-## Examples
-
-### Minimal Blazor Server App
-
-```html
-<!-- _Host.cshtml -->
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My App</title>
-    <base href="~/" />
-    <link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-    <link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-    <link href="css/site.css" rel="stylesheet" />
-</head>
-<body>
-    <component type="typeof(App)" render-mode="ServerPrerendered" />
-</body>
-</html>
-```
-
-### Minimal Blazor WASM App
-
-```html
-<!-- wwwroot/index.html -->
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My App</title>
     <base href="/" />
-    <link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-    <link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-</head>
-<body>
-    <div id="app">Loading...</div>
-    <script src="_framework/blazor.webassembly.js"></script>
-</body>
-</html>
-```
-
-### With Custom Theme
-
-```html
-<head>
-    <!-- Vibe.UI styles -->
-    <link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-    <link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-
-    <!-- Custom theme overrides -->
-    <link href="css/brand-theme.css" rel="stylesheet" />
+    <link rel="stylesheet" href="_content/Vibe.UI/css/vibe-base.css" />
+    <link rel="stylesheet" href="_content/Vibe.UI/css/vibe-utilities.css" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["MyApp.styles.css"]" />
+    <ImportMap />
+    <HeadOutlet />
 </head>
 ```
+
+`MyApp` is the server project's assembly name. Link only the server project's bundle: it
+carries the libraries' bundles for every render mode, and a client project in the same solution
+needs no link of its own. Do not add a link to Vibe.UI's bundle beside it.
+
+Safari may log a 404 for `/<page path>/_content/Vibe.UI/Vibe.UI.<hash>.bundle.scp.css` on
+pages below the root. It comes from a preload header the SDK sends, nothing is missing, and the
+styles still load: see [Compatibility](Compatibility.md#a-404-in-safaris-console-on-pages-below-the-root).
+
+## Components installed with the CLI
+
+`vibe add` copies a component's `.razor` and `.razor.css` into your project, so its scoped
+styles are part of your app's own bundle; link `{YourApp}.styles.css` as above. `vibe init`
+copies `vibe-base.css` and `vibe-utilities.css` into `wwwroot/css/` and prints the links to add
+for your project's layout. A copied `VibeGrid` brings the QuickGrid package with it, and the
+app's bundle imports QuickGrid's styles the same way.
+
+## Order
+
+1. `vibe-preflight.css`, if you use it
+2. `vibe-base.css`
+3. `vibe-utilities.css` or the generated utilities
+4. `{YourApp}.styles.css` and your own stylesheets
+5. Your theme overrides last, so they win over the tokens
+
+## Overriding tokens
+
+Set the variables in a stylesheet loaded after `vibe-base.css`:
 
 ```css
-/* css/brand-theme.css */
 :root {
     --vibe-primary: hsl(220 90% 56%);
     --vibe-primary-foreground: hsl(0 0% 100%);
@@ -500,48 +120,16 @@ document.documentElement.classList.add('dark');
 }
 ```
 
-## CLI vs NuGet Package CSS Differences
+The token names, the three built-in themes and how to write a theme file for the CLI are in
+[THEMING.md](THEMING.md). Dark mode is the `dark` class on the root element; `<ThemeToggle />`
+sets it.
 
-### NuGet Package (This Document)
+## Troubleshooting
 
-CSS files are included in the package and referenced via `_content/Vibe.UI/...`:
-
-```html
-<link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-<link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-```
-
-### CLI Approach
-
-CSS files are copied to your project's `wwwroot` directory and referenced directly:
-
-```html
-<link href="css/vibe-base.css" rel="stylesheet" />
-<link href="css/vibe-utilities.css" rel="stylesheet" />
-```
-
-No scoped styles bundle needed with CLI - styles are integrated directly into your components.
-
-## Additional Resources
-
-- [Vibe.UI repository](https://github.com/Narcoleptic-Fox/Vibe.UI)
-- [Theming Guide](THEMING.md)
-- [Blazor CSS Isolation](https://docs.microsoft.com/en-us/aspnet/core/blazor/components/css-isolation)
-- [CSS Variables (MDN)](https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties)
-
-## Summary
-
-**Minimal setup (recommended):**
-```html
-<link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-<link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-```
-
-**Full setup with utilities:**
-```html
-<link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-<link href="_content/Vibe.UI/css/vibe-utilities.css" rel="stylesheet" />
-<link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
-```
-
-Choose the setup that best fits your needs and follow Blazor best practices for optimal performance.
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Components have no colors, radii or heights | `vibe-base.css` is not loaded | link it before the other Vibe stylesheets |
+| Components are unstyled boxes | the app's scoped bundle is not loaded | link `{YourApp}.styles.css`; check the browser's network tab for a 404 on it |
+| `VibeGrid` header cells are `position: static` (QuickGrid makes them `relative`) | the page links Vibe.UI's bundle in place of the app's | replace that link with `{YourApp}.styles.css` |
+| The network tab shows two `Vibe.UI*.bundle.scp.css` files | the page links Vibe.UI's bundle beside the app's | remove the link to Vibe.UI's bundle |
+| Token overrides do nothing | the overrides load before `vibe-base.css` | load them after it |
