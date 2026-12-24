@@ -2,6 +2,32 @@ namespace Vibe.UI.Tests.Components.Navigation;
 
 public class PaginationTests : TestBase
 {
+    [Theory]
+    [InlineData(".pagination-first", 3, 1)]
+    [InlineData(".pagination-prev", 2, 1)]
+    [InlineData(".pagination-last", 1, 3)]
+    public void Pagination_KeepsFocusOnEveryArrowThatReachesAnEnd(string arrow, int from, int to)
+    {
+        var chosen = new List<int>();
+        var cut = Render<Pagination>(parameters => parameters
+            .Add(p => p.CurrentPage, from)
+            .Add(p => p.TotalPages, 3)
+            .Add(p => p.ShowFirstLast, true)
+            .Add(p => p.PageChanged, page => chosen.Add(page)));
+
+        cut.Find(arrow).Click();
+        // It can still be pressed while it has focus, and stays where it is.
+        cut.Find(arrow).Click();
+
+        chosen.ShouldBe([to]);
+        cut.Find(arrow).HasAttribute("disabled").ShouldBeFalse();
+        cut.Find(arrow).GetAttribute("aria-disabled").ShouldBe("true");
+
+        cut.Find(arrow).Blur();
+
+        cut.Find(arrow).HasAttribute("disabled").ShouldBeTrue();
+    }
+
     [Fact]
     public void Pagination_KeepsFocusOnTheArrowThatReachesTheLastPage()
     {

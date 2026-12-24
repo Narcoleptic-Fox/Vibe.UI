@@ -1,7 +1,87 @@
+using Microsoft.JSInterop;
+
 namespace Vibe.UI.Tests.Components.Inputs;
 
 public class TagInputTests : TestBase
 {
+    private const string DomModule = "./_content/Vibe.UI/js/vibe-dom.js";
+
+    [Fact]
+    public void TagInput_KeepsItsOwnKeysFromTheForm()
+    {
+        var script = JSInterop.SetupModule(DomModule);
+        script.Mode = JSRuntimeMode.Loose;
+
+        Render<TagInput>(parameters => parameters.Add(p => p.Separator, ";"));
+
+        script.Invocations["initializeKeyGuard"].Single().Arguments[2]
+            .ShouldBe(new[] { "Enter", "ArrowDown", "ArrowUp", ";" });
+    }
+
+    [Fact]
+    public void TagInput_ArrowsGoAroundTheSuggestions_AndKeepTheChosenOneInView()
+    {
+        var script = JSInterop.SetupModule(DomModule);
+        script.Mode = JSRuntimeMode.Loose;
+        var cut = Render<TagInput>(parameters => parameters
+            .Add(p => p.Suggestions, new List<string> { "React", "Vue" }));
+
+        foreach (var expected in new[] { "React", "Vue", "React" })
+        {
+            cut.Find(".tag-input").KeyDown("ArrowDown");
+
+            var active = cut.Find(".tag-suggestion[aria-selected='true']");
+            active.TextContent.Trim().ShouldBe(expected);
+            script.Invocations["scrollIntoView"][^1].Arguments[0].ShouldBe(active.Id);
+        }
+    }
+
+    [Fact]
+    public void TagInput_ArrowWithNothingToSuggest_LeavesTheListClosed()
+    {
+        var cut = Render<TagInput>(parameters => parameters
+            .Add(p => p.Suggestions, new List<string> { "React" }));
+
+        cut.Find(".tag-input").Input("zzz");
+        cut.Find(".tag-input").KeyDown("ArrowDown");
+
+        cut.FindAll(".tag-suggestions").ShouldBeEmpty();
+        cut.Find(".tag-input").HasAttribute("aria-activedescendant").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task TagInput_WorksWhenItsScriptFails()
+    {
+        var script = JSInterop.SetupModule(DomModule);
+        script.SetupVoid("initializeKeyGuard", _ => true).SetException(new JSException("blocked"));
+        script.SetupVoid("scrollIntoView", _ => true).SetException(new JSException("blocked"));
+        var added = new List<string>();
+        var cut = Render<TagInput>(parameters => parameters
+            .Add(p => p.Suggestions, new List<string> { "React" })
+            .Add(p => p.OnTagAdded, tag => added.Add(tag)));
+
+        cut.Find(".tag-input").KeyDown("ArrowDown");
+        cut.Find(".tag-input").KeyDown("Enter");
+
+        added.ShouldBe(["React"]);
+        await cut.Instance.DisposeAsync();
+    }
+
+    [Fact]
+    public void TagInput_ClickingASuggestion_AddsItAndEmptiesTheBox()
+    {
+        var added = new List<string>();
+        var cut = Render<TagInput>(parameters => parameters
+            .Add(p => p.Suggestions, new List<string> { "React", "Vue" })
+            .Add(p => p.OnTagAdded, tag => added.Add(tag)));
+
+        cut.Find(".tag-input").Input("vu");
+        cut.Find(".tag-suggestion").Click();
+
+        added.ShouldBe(["Vue"]);
+        cut.Find(".tag-input").GetAttribute("value").ShouldBeNullOrEmpty();
+    }
+
     [Fact]
     public void TagInput_PicksASuggestionWithTheKeyboard()
     {
