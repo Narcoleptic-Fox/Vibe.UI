@@ -186,7 +186,7 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
             return 0;
         }
 
-        await InfrastructureInstaller.CopyAsync(projectPath, toWrite);
+        var backup = await InfrastructureInstaller.CopyAsync(projectPath, toWrite);
         if (adapterChanges is not null)
         {
             await FluentValidationAdapterInstaller.ApplyProjectChangesAsync(adapterChanges);
@@ -198,6 +198,7 @@ public class UpdateCommand : AsyncCommand<UpdateCommand.Settings>
         AnsiConsole.MarkupLine(
             $"[green]✓[/] Infrastructure refreshed from CLI {InfrastructureStamp.CurrentVersion}: {toWrite.Count} files."
         );
+        InfrastructureUpdatePrompt.WriteBackupNote(backup);
         if (adapterChanges is not null)
         {
             InitCommand.WriteFluentValidationSummary(adapterChanges);
