@@ -32,7 +32,7 @@
                     <ul>
                         <li>Full source code ownership</li>
                         <li>Customize any component</li>
-                        <li>No package dependencies</li>
+                        <li>No Vibe.UI package dependency</li>
                         <li>shadcn/ui style workflow</li>
                     </ul>
                 </div>
@@ -90,7 +90,8 @@
 
     <section>
         <h2>Your first component</h2>
-        <p>Once you've added a component, use it in your Razor pages:</p>
+        <p>Link the stylesheets and register the services as <code>vibe init</code> tells you when it ends, or as in
+        <a href="@GetUrl("installation")">Installation</a>. Then use a component in any page. The CLI has added its namespaces to <code>_Imports.razor</code>.</p>
         <CodeBlock Code="@FirstComponentCode" Language="razor" />
     </section>
 
@@ -139,20 +140,19 @@ vibe add input";
     private string ProjectStructureCode => @"MyProject/
 ├── Vibe/                    ← Infrastructure
 │   ├── Base/
-│   ├── Services/
-│   └── Themes/
+│   └── Services/
 ├── Components/
 │   └── vibe/                ← Components
 │       ├── Button.razor
 │       ├── Card.razor
 │       └── Input.razor
 ├── wwwroot/
-│   └── js/
-│       └── themeInterop.js
+│   ├── css/                 ← vibe-base.css, vibe-utilities.css
+│   └── js/                  ← vibe-theme.js and the scripts components use
+├── vibe.json
 └── Program.cs";
 
     private string FirstComponentCode => @"@page ""/demo""
-@using MyProject.Components.vibe
 
 <h1>My First Vibe.UI Component</h1>
 

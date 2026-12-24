@@ -34,7 +34,7 @@
             <h4>Options</h4>
             <ul>
                 <li><code>--minimal</code> - Install minimal infrastructure only</li>
-                <li><code>--no-theme</code> - Skip theme files</li>
+                <li><code>--no-theme</code> - Leave out the script <code>ThemeToggle</code> uses</li>
                 <li><code>--with-charts</code> - Copy the chart interop script; load Chart.js separately</li>
                 <li><code>--with-css</code> - Add build-time CSS generation; hosted Web Apps use one server-owned output</li>
                 <li><code>--theme &lt;file&gt;</code> - Apply a theme file instead of choosing a built-in base color (see <code>vibe theme apply</code>)</li>
@@ -44,7 +44,7 @@
             <h4>What it does</h4>
             <ul>
                 <li>Creates <code>Vibe/</code> directory with base classes and services</li>
-                <li>Copies theme management files</li>
+                <li>Copies the stylesheets to <code>wwwroot/css/</code>, with the base color you choose</li>
                 <li>Adds required JavaScript files to <code>wwwroot/js/</code></li>
                 <li>Creates <code>vibe.json</code> configuration file</li>
             </ul>
@@ -110,7 +110,7 @@
 
         <div class="vibe-rounded-xl vibe-border vibe-border-border vibe-bg-card vibe-p-6">
             <h3><code>vibe add</code></h3>
-            <p>Add a component to your project.</p>
+            <p>Add a component to your project, with the components it needs. It takes one component at a time.</p>
 
             <h4>Usage</h4>
             <CodeBlock Code="@AddUsageCode" Language="bash" />
@@ -136,12 +136,8 @@
 
             <h4>Options</h4>
             <ul>
-                <li><code>--category &lt;name&gt;</code> - Filter by category</li>
-                <li><code>--installed</code> - Show only installed components</li>
+                <li><code>--names</code> - Print only the component names, one per line, for scripts</li>
             </ul>
-
-            <h4>Examples</h4>
-            <CodeBlock Code="@ListExamplesCode" Language="bash" />
         </div>
 
         <div class="vibe-rounded-xl vibe-border vibe-border-border vibe-bg-card vibe-p-6">
@@ -155,6 +151,7 @@
             <ul>
                 <li><code>--force</code> - Replace components you have edited too</li>
                 <li><code>--diff</code> - Show every line that differs in a skipped component</li>
+                <li><code>--infrastructure</code> - Refresh the files <code>vibe init</code> copied, not the components or colors</li>
             </ul>
 
             <Alert>
@@ -171,8 +168,7 @@
         <h3>Configuration Options</h3>
         <ul>
             <li><code>componentsDirectory</code> - Where components are installed (default: <code>Components/vibe</code>)</li>
-            <li><code>infrastructure</code> - Whether infrastructure is installed</li>
-            <li><code>version</code> - Vibe.UI CLI version</li>
+            <li><code>infrastructureVersion</code> - The CLI version that wrote the files in <code>Vibe/</code></li>
         </ul>
     </section>
 
@@ -226,7 +222,7 @@
 
         <Alert Variant="AlertVariant.Info">
             <h3 class="vibe-mt-0">Version control</h3>
-            <p>Commit <code>vibe.json</code> to version control to track which components are installed.</p>
+            <p>Commit <code>vibe.json</code> and <code>.vibe/checksums.json</code>. The second is how <code>vibe update</code> knows which components you edited.</p>
         </Alert>
 
         <Alert Variant="AlertVariant.Info">
@@ -236,7 +232,7 @@
 
         <Alert Variant="AlertVariant.Info">
             <h3 class="vibe-mt-0">Updates</h3>
-            <p>Run <code>vibe list --installed</code> periodically to check which components you have and consider updating them.</p>
+            <p>After updating the CLI, run <code>vibe update</code> for the components and <code>vibe update --infrastructure</code> for the files in <code>Vibe/</code>.</p>
         </Alert>
     </section>
 </div>
@@ -299,27 +295,14 @@ vibe add button --name PrimaryButton
 # Add to custom directory
 vibe add card --output Features/Products
 
-# Add multiple components
-vibe add button card input
-
 # Overwrite existing component
 vibe add button --overwrite";
 
     private string ListUsageCode => @"vibe list [options]
 
 # Examples
-vibe list                    # Show all components
-vibe list --category Input   # Show Input components only
-vibe list --installed        # Show installed components";
-
-    private string ListExamplesCode => @"# List all components
-vibe list
-
-# List specific category
-vibe list --category Form
-
-# List installed components
-vibe list --installed";
+vibe list                    # Show all components, by category
+vibe list --names            # Only the names, one per line";
 
     private string UpdateComponentCode => @"vibe update [component] [options]
 
@@ -329,9 +312,13 @@ vibe update                  # Update all components
 vibe update button --force   # Replace it even if you edited it";
 
     private string ConfigCode => @"{
+  ""projectType"": ""Blazor WebAssembly"",
+  ""theme"": ""both"",
   ""componentsDirectory"": ""Components/vibe"",
-  ""infrastructure"": true,
-  ""version"": ""0.1.0""
+  ""cssVariables"": true,
+  ""tailwind"": null,
+  ""aliases"": null,
+  ""infrastructureVersion"": ""1.0.0-beta""
 }";
 
     private string NewProjectWorkflow => @"# 1. Create new Blazor project
@@ -344,8 +331,9 @@ dotnet tool install -g Vibe.UI.CLI --add-source path/to/Vibe.UI/artifacts/nupkg 
 # 3. Initialize Vibe.UI
 vibe init
 
-# 4. Add components
-vibe add button card input
+# 4. Add components, one at a time
+vibe add button
+vibe add card
 
 # 5. Run project
 dotnet run";
@@ -360,24 +348,21 @@ vibe init
 vibe add datepicker
 vibe add dialog";
 
-    private string UpdateWorkflow => @"# Check installed components
-vibe list --installed
-
-# Update specific component
+    private string UpdateWorkflow => @"# Update specific component
 vibe update button
 
-# Update all components
+# Update every installed component
 vibe update";
 
     private Dictionary<string, List<string>> ComponentCategories => new()
     {
-        ["Input"] = new() { "Button", "Checkbox", "ColorPicker", "ImageCropper", "Input", "RadioGroup", "Rating", "Select", "Slider", "Switch", "Textarea" },
+        ["Inputs"] = new() { "Button", "Checkbox", "ColorPicker", "ImageCropper", "Input", "RadioGroup", "Rating", "Select", "Slider", "Switch", "TextArea" },
         ["Form"] = new() { "Form", "FormField", "PropertyInput" },
         ["DataDisplay"] = new() { "Avatar", "Badge", "Chart", "PropertyValue", "Table", "Tag", "VibeGrid" },
         ["Layout"] = new() { "Card", "AspectRatio", "Container", "Grid", "Resizable", "Separator", "Sheet", "Splitter", "Stack" },
         ["Navigation"] = new() { "Breadcrumb", "Link", "Menu", "Pagination", "Sidebar", "Stepper" },
-        ["Overlay"] = new() { "AlertDialog", "Dialog", "Dropdown", "Popover", "Tooltip" },
-        ["Feedback"] = new() { "Alert", "Confetti", "Notification", "Progress", "Skeleton", "Spinner", "Toast" },
+        ["Overlay"] = new() { "AlertDialog", "Dialog", "HoverCard", "Popover", "Tooltip" },
+        ["Feedback"] = new() { "Alert", "Confetti", "NotificationCenter", "Progress", "Skeleton", "Spinner", "Toast" },
         ["Advanced"] = new() { "DragDrop", "FileUpload", "KanbanBoard", "RichTextEditor", "TreeView" },
         ["Disclosure"] = new() { "Accordion", "Carousel", "Collapsible" },
         ["DateTime"] = new() { "Calendar", "DatePicker", "DateRangePicker" },
