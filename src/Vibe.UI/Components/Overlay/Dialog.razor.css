@@ -145,3 +145,10 @@
         flex-direction: column;
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .vibe-dialog-overlay,
+    .vibe-dialog {
+        animation: none;
+    }
+}
