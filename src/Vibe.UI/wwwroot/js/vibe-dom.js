@@ -5,6 +5,7 @@
 
 const initializedGridNavigationGuards = new WeakSet();
 const initializedExpandedKeyGuards = new WeakSet();
+const initializedOptionKeyGuards = new WeakSet();
 const listScrollStates = new WeakMap();
 
 /**
@@ -158,6 +159,34 @@ export function initializeExpandedKeyGuard(element) {
   });
 
   initializedExpandedKeyGuards.add(element);
+}
+
+/**
+ * Keeps Enter in a combobox from also submitting the form around it when the key is the
+ * control's own. The key still reaches the component.
+ * @param {HTMLElement} input - The combobox's text box
+ * @param {boolean} ownsEnter - True when Enter always acts on the control, false when it does so
+ * only while an option is highlighted in the open list
+ */
+export function initializeOptionKeyGuard(input, ownsEnter) {
+  if (!input || initializedOptionKeyGuards.has(input)) {
+    return;
+  }
+
+  input.addEventListener("keydown", (event) => {
+    // During text composition Enter accepts the composed text, and submits nothing.
+    if (event.key !== "Enter" || event.isComposing) return;
+
+    const picksAnOption =
+      input.getAttribute("aria-expanded") === "true" &&
+      Boolean(input.getAttribute("aria-activedescendant"));
+
+    if (ownsEnter || picksAnOption) {
+      event.preventDefault();
+    }
+  });
+
+  initializedOptionKeyGuards.add(input);
 }
 
 /**
@@ -331,6 +360,7 @@ window.VibeDom = {
   getParentBoundingRect,
   focusElement,
   initializeGridNavigationGuard,
+  initializeOptionKeyGuard,
   scrollIntoView,
   revealListOption,
   getScrollPosition,

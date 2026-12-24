@@ -4,11 +4,12 @@
 @using Microsoft.AspNetCore.Components.Forms
 @typeparam TValue
 @implements IDisposable
+@inject IJSRuntime JSRuntime
 @inherits Base.VibeComponent
 
 <div @attributes="AdditionalAttributes" class="@CombinedClass">
     <div class="combobox-trigger">
-        <input id="@InputId" type="text" class="combobox-input" placeholder="@Placeholder" value="@InputValue"
+        <input @ref="_inputReference" id="@InputId" type="text" class="combobox-input" placeholder="@Placeholder" value="@InputValue"
             @oninput="OnInputChanged" @onfocus="OpenDropdown" @onclick="OpenDropdown" @onclick:stopPropagation="true" @onblur="OnInputBlur" @onkeydown="OnKeyDown" disabled="@Disabled"
             readonly="@ReadOnly" autocomplete="off" role="combobox" aria-label="@AriaLabel"
             aria-labelledby="@AriaLabelledBy" aria-autocomplete="list" aria-haspopup="listbox"
@@ -73,6 +74,34 @@
         await ValueChanged.InvokeAsync(value);
         formField.NotifyChanged();
     }
+
+    private ElementReference _inputReference;
+
+    /// <inheritdoc/>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            // The guard lives on the text box, so the module is not needed after this.
+            await using var module = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Vibe.UI/js/vibe-dom.js");
+
+            // Enter that picks an option must not submit a form as well. Any other Enter may:
+            // with free text it takes the text and submits, as a plain text box does.
+            await module.InvokeVoidAsync("initializeOptionKeyGuard", _inputReference, false);
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
+
+    private static bool IsRecoverableJsInteropException(Exception exception) =>
+        exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
 
     public void Dispose() => formField.Dispose();
 
