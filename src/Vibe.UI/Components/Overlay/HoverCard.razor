@@ -1,12 +1,15 @@
 @namespace Vibe.UI.Components
 @inherits Base.VibeComponent
 @implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
 
 <div @attributes="RootAttributes"
+     @ref="_rootReference"
      @onmouseenter="OnMouseEnterAsync"
      @onmouseleave="OnMouseLeaveAsync"
      @onfocusin="OnFocusInAsync"
-     @onfocusout="OnFocusOutAsync">
+     @onfocusout="OnFocusOutAsync"
+     @onkeydown="OnKeyDownAsync">
     <div class="hovercard-trigger"
          role="button"
          tabindex="@TriggerTabIndex"
@@ -14,15 +17,14 @@
          aria-haspopup="dialog"
          aria-controls="@_contentId"
          aria-disabled="@AriaDisabled"
-         data-state="@CurrentState"
-         @onkeydown="OnKeyDownAsync">
+         data-state="@CurrentState">
         @TriggerContent
     </div>
 
     @if (_isOpen)
     {
         <div id="@_contentId"
-             class="hovercard-content @PositionClass"
+             class="hovercard-content @PositionClass hovercard-center"
              role="dialog"
              aria-label="@EffectiveAriaLabel"
              aria-labelledby="@NormalizedAriaLabelledBy"
@@ -35,6 +37,7 @@
 
 @code {
     private readonly string _contentId = $"vibe-hovercard-content-{Guid.NewGuid():N}";
+    private ElementReference _rootReference;
     private bool _hasSeenIsOpenParameter;
     private bool _isDisposed;
     private bool _isOpen;
@@ -184,6 +187,16 @@
             _isOpen = IsOpen;
             _lastIsOpenParameter = IsOpen;
             _hasSeenIsOpenParameter = true;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await FloatingPanel.WatchAsync(
+                JSRuntime, "./_content/Vibe.UI/js/vibe-floating.js", _rootReference, ".hovercard-trigger", ".hovercard-content");
         }
     }
 

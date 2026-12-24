@@ -6,6 +6,10 @@
    TAG INPUT CONTAINER
    ---------------------------------------- */
 
+.vibe-tag-input {
+    position: relative;
+}
+
 ::deep .tag-input-container {
     display: flex;
     flex-wrap: wrap;
@@ -123,6 +127,19 @@
     border: 1px solid var(--vibe-border);
     border-radius: var(--vibe-radius);
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    max-height: 18rem;
+    overflow-y: auto;
+}
+
+/* Opened above the page by vibe-floating.js, where no scrolling or clipping parent can cut it off.
+   The rule before this one places it until the script is there, or if it never is. */
+::deep .tag-suggestions[data-floating] {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    margin: 0;
+    color: var(--vibe-foreground);
+    max-height: min(18rem, var(--vibe-floating-max-height, 18rem));
 }
 
 /* ----------------------------------------
@@ -140,6 +157,12 @@
     transition: all 0.2s ease;
 }
 
+::deep .tag-suggestion.active {
+    outline: 2px solid var(--vibe-ring);
+    outline-offset: 1px;
+}
+
+::deep .tag-suggestion.active,
 ::deep .tag-suggestion:hover {
     background-color: var(--vibe-accent);
     color: var(--vibe-accent-foreground);

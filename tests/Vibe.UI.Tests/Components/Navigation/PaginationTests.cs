@@ -3,6 +3,24 @@ namespace Vibe.UI.Tests.Components.Navigation;
 public class PaginationTests : TestBase
 {
     [Fact]
+    public void Pagination_KeepsFocusOnTheArrowThatReachesTheLastPage()
+    {
+        // The browser takes focus from a button that becomes disabled, back to the top of the page.
+        var cut = Render<Pagination>(parameters => parameters
+            .Add(p => p.CurrentPage, 2)
+            .Add(p => p.TotalPages, 3));
+
+        cut.Find(".pagination-next").Click();
+
+        cut.Find(".pagination-next").HasAttribute("disabled").ShouldBeFalse();
+        cut.Find(".pagination-next").GetAttribute("aria-disabled").ShouldBe("true");
+
+        cut.Find(".pagination-next").Blur();
+
+        cut.Find(".pagination-next").HasAttribute("disabled").ShouldBeTrue();
+    }
+
+    [Fact]
     public void Pagination_Renders_WithDefaultProps()
     {
         // Act

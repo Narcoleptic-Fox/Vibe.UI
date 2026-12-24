@@ -51,17 +51,15 @@
     border-radius: var(--vibe-radius-sm);
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
     overflow-wrap: anywhere;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
-    transform: scale(0.95);
+    /* Not merely transparent: a hidden tooltip near the edge would make the page scroll sideways.
+       A description is read from it all the same. */
+    display: none;
 }
 
 /* Visible State */
 .tooltip-content.visible {
-    pointer-events: auto;
-    opacity: 1;
-    transform: scale(1);
+    display: block;
+    animation: tooltipFadeIn 0.15s ease-out;
 }
 
 /* Covers the gap to the trigger, so the pointer can move onto the tooltip without closing it. */
@@ -79,11 +77,7 @@
 .vibe-tooltip-top .tooltip-content {
     bottom: calc(100% + 0.5rem);
     left: 50%;
-    transform: translateX(-50%) scale(0.95);
-}
-
-.vibe-tooltip-top .tooltip-content.visible {
-    transform: translateX(-50%) scale(1);
+    transform: translateX(-50%);
 }
 
 /* Arrow for Top */
@@ -107,11 +101,7 @@
 .vibe-tooltip-bottom .tooltip-content {
     top: calc(100% + 0.5rem);
     left: 50%;
-    transform: translateX(-50%) scale(0.95);
-}
-
-.vibe-tooltip-bottom .tooltip-content.visible {
-    transform: translateX(-50%) scale(1);
+    transform: translateX(-50%);
 }
 
 /* Arrow for Bottom */
@@ -135,11 +125,7 @@
 .vibe-tooltip-left .tooltip-content {
     right: calc(100% + 0.5rem);
     top: 50%;
-    transform: translateY(-50%) scale(0.95);
-}
-
-.vibe-tooltip-left .tooltip-content.visible {
-    transform: translateY(-50%) scale(1);
+    transform: translateY(-50%);
 }
 
 /* Arrow for Left */
@@ -163,11 +149,7 @@
 .vibe-tooltip-right .tooltip-content {
     left: calc(100% + 0.5rem);
     top: 50%;
-    transform: translateY(-50%) scale(0.95);
-}
-
-.vibe-tooltip-right .tooltip-content.visible {
-    transform: translateY(-50%) scale(1);
+    transform: translateY(-50%);
 }
 
 /* Arrow for Right */
@@ -199,15 +181,11 @@
         right: auto;
         bottom: calc(100% + 0.5rem);
         left: 50%;
-        transform: translateX(-50%) scale(0.95);
+        transform: translateX(-50%);
     }
 
     .vibe-tooltip-left .tooltip-content.visible,
-    .vibe-tooltip-right .tooltip-content.visible {
-        transform: translateX(-50%) scale(1);
-    }
-
-    .vibe-tooltip-left .tooltip-content::after,
+        .vibe-tooltip-left .tooltip-content::after,
     .vibe-tooltip-right .tooltip-content::after {
         top: 100%;
         right: auto;
@@ -226,29 +204,56 @@
 @keyframes tooltipFadeIn {
     from {
         opacity: 0;
-        transform: scale(0.95);
-    }
-
-    to {
-        opacity: 1;
-        transform: scale(1);
     }
 }
 
-@keyframes tooltipFadeOut {
-    from {
-        opacity: 1;
-        transform: scale(1);
-    }
+/* ----------------------------------------
+   ABOVE THE PAGE
+   Opened there by vibe-floating.js, where no scrolling or clipping parent and no screen edge can
+   cut it off. The rules before this place it until the script is there, or if it never is.
+   ---------------------------------------- */
 
-    to {
-        opacity: 0;
-        transform: scale(0.95);
-    }
+.vibe-tooltip .tooltip-content.visible[data-floating] {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    margin: 0;
+    /* The arrow and the bridge to the trigger are outside the box. */
+    overflow: visible;
+    transform: none;
+}
+
+.vibe-tooltip .tooltip-content.visible[data-floating]::after {
+    inset: auto;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 0;
+    background: inherit;
+    transform: rotate(45deg);
+}
+
+.vibe-tooltip .tooltip-content[data-floating][data-side="top"]::after {
+    bottom: -0.25rem;
+    left: calc(var(--vibe-floating-arrow) - 0.25rem);
+}
+
+.vibe-tooltip .tooltip-content[data-floating][data-side="bottom"]::after {
+    top: -0.25rem;
+    left: calc(var(--vibe-floating-arrow) - 0.25rem);
+}
+
+.vibe-tooltip .tooltip-content[data-floating][data-side="left"]::after {
+    right: -0.25rem;
+    top: calc(var(--vibe-floating-arrow) - 0.25rem);
+}
+
+.vibe-tooltip .tooltip-content[data-floating][data-side="right"]::after {
+    left: -0.25rem;
+    top: calc(var(--vibe-floating-arrow) - 0.25rem);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .tooltip-content {
-        transition: none;
+    .tooltip-content.visible {
+        animation: none;
     }
 }
