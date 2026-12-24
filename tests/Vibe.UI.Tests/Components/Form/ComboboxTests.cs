@@ -324,13 +324,13 @@ public class ComboboxTests : TestBase
     }
 
     [Fact]
-    public void Combobox_BackdropClosesDropdown()
+    public void Combobox_LeavingTheBoxClosesDropdown()
     {
         var cut = Render<Combobox<string>>(parameters => parameters
             .Add(p => p.Options, CreateOptions()));
 
         cut.Find("input").Focus();
-        cut.Find(".combobox-backdrop").Click();
+        cut.Find("input").Blur();
 
         cut.FindAll(".combobox-content").ShouldBeEmpty();
     }

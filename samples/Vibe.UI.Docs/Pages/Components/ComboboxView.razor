@@ -106,14 +106,20 @@
         <div>
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Free text and clearing</h3>
             <p class="vibe-text-muted-foreground vibe-mb-3">
-                With <code>AllowFreeText</code>, pressing Enter on text that matches no option uses the
-                text itself. It is converted to the value's type in the invariant culture, so the page
-                size below accepts "40", and text that is not a number is ignored rather than reported.
+                With <code>AllowFreeText</code> the combobox is a text box with suggestions: the text is
+                the value once Enter is pressed or focus leaves the box. Enter picks a suggestion only
+                when the arrow keys moved to it, so "Lis" is not turned into "Lisbon". The text is
+                converted to the value's type in the invariant culture, so the page size below accepts
+                "40". Text that is not a number is not reported, and the box goes back to the number it had.
+            </p>
+            <p class="vibe-text-muted-foreground vibe-mb-3">
+                Without <code>AllowFreeText</code>, typing only searches. When focus leaves the box it
+                shows the selected option again.
             </p>
             <p class="vibe-text-muted-foreground vibe-mb-3">
                 <code>Clearable</code> decides whether emptying the box sets the value to nothing. It is
                 on by default for a nullable value type such as <code>int?</code> or a nullable enum,
-                and off otherwise, so a <code>string</code> needs it set.
+                and for a <code>string</code> that takes free text. It is off otherwise.
             </p>
             <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4">
                 <div class="vibe-grid vibe-gap-6 sm:vibe-grid-cols-2">
@@ -126,7 +132,7 @@
                     </div>
                     <div class="vibe-space-y-2">
                         <label for="combobox-city" class="vibe-block vibe-text-sm vibe-font-medium vibe-text-foreground">City</label>
-                        <Combobox Id="combobox-city" Options="cities" AllowFreeText="true" Clearable="true"
+                        <Combobox Id="combobox-city" Options="cities" AllowFreeText="true"
                                   Placeholder="Any city" @bind-Value="city" />
                         <output id="combobox-city-value" class="vibe-block vibe-text-sm vibe-text-muted-foreground">
                             Value: @Show(city)
@@ -135,6 +141,31 @@
                 </div>
             </div>
             <CodeBlock Code="@FreeTextCode" Language="razor" />
+        </div>
+
+        <div class="vibe-mt-10">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Suggestions in a form</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-3">
+                A free-text field that suggests what is already in use, such as the owner of an item.
+                The names can arrive after the form is shown: the list fills in, and text already
+                typed stays. Over a model whose properties are <code>init</code>-only, write through
+                <code>IPropertyMetadataResolver</code> as the
+                <a href="components/propertyinput" class="vibe-text-primary vibe-underline">PropertyInput page</a> shows.
+            </p>
+            <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4">
+                <div class="vibe-max-w-md vibe-space-y-2">
+                    <Form Model="item" OnValidSubmit="SaveItem">
+                        <FormField Id="combobox-item-owner" For="() => item.Owner" Description="Suggestions are owners already in use.">
+                            <Combobox Options="ownerNames" AllowFreeText="true" Placeholder="Nobody" @bind-Value="item.Owner" />
+                        </FormField>
+                        <Button Type="submit" Class="vibe-mt-4">Save item</Button>
+                    </Form>
+                    <output id="combobox-item-saved" class="vibe-block vibe-text-sm vibe-text-muted-foreground">
+                        @saved
+                    </output>
+                </div>
+            </div>
+            <CodeBlock Code="@FormCode" Language="razor" />
         </div>
     </section>
 
@@ -230,6 +261,21 @@
     private TaskState? state;
     private int pageSize = 25;
     private string? city;
+    private readonly ItemModel item = new();
+    private string saved = "Not saved yet";
+
+    private sealed class ItemModel
+    {
+        [System.ComponentModel.DataAnnotations.StringLength(100)]
+        public string? Owner { get; set; }
+    }
+
+    private void SaveItem() => saved = $"Saved owner: {Show(item.Owner)}";
+
+    private readonly List<ComboboxOption<string>> ownerNames =
+        new[] { "Annabel Reyes", "Kenji Mori", "Priya Nair" }
+            .Select(name => new ComboboxOption<string> { Label = name, Value = name })
+            .ToList();
 
     private readonly List<ComboboxOption<string>> frameworks =
     [
@@ -269,13 +315,13 @@
         ("Options", "IReadOnlyList<IComboboxOption<TValue>>?", "null", "The choices, usually a List<ComboboxOption<TValue>>. When omitted and TValue is an enum or nullable enum, one option per enum value"),
         ("Value", "TValue?", "default", "The selected value; supports @bind-Value"),
         ("ValueChanged", "EventCallback<TValue?>", "none", "Called when the value changes"),
-        ("AllowFreeText", "bool", "false", "Enter on text that matches no option reports the text, converted to TValue in the invariant culture; text that does not convert is ignored"),
-        ("Clearable", "bool?", "true for nullable value types", "Emptying the box sets the value to default"),
+        ("AllowFreeText", "bool", "false", "Take text that matches no option: it is reported on Enter and when focus leaves the box, converted to TValue in the invariant culture. Text that does not convert is not reported"),
+        ("Clearable", "bool?", "true for nullable value types, and for string with AllowFreeText", "Emptying the box sets the value to default"),
         ("Placeholder", "string", "\"Select an option...\"", "Text shown in the empty box"),
         ("Id", "string?", "generated", "ID of the text box, for a label's for attribute"),
         ("HelperText", "string?", "null", "Help shown under the box when there is no error, linked with aria-describedby"),
         ("ErrorMessage", "string?", "null", "Error shown under the box; marks it invalid"),
-        ("EmptyText", "string", "\"No results found.\"", "Shown in the list when nothing matches"),
+        ("EmptyText", "string", "\"No results found.\"", "Shown in the list when nothing matches; with AllowFreeText the list closes instead"),
         ("Size", "ComponentSize", "Medium", "Small, Medium or Large: 32, 40 or 48 pixels high"),
         ("Disabled", "bool", "false", "Disable the combobox"),
         ("ReadOnly", "bool", "false", "Show the value without allowing changes"),
@@ -296,6 +342,7 @@
     [
         "The text box has the combobox role and controls a listbox of options",
         "Arrow keys move through the options, Enter picks one, and Escape closes the list",
+        "The list closes when focus leaves the box, by Tab or by a press elsewhere",
         "The highlighted option is announced through aria-activedescendant",
         "Helper text and error messages are linked with aria-describedby",
         "There is no built-in visible label: use a label element pointing at Id, or AriaLabel",
@@ -348,12 +395,30 @@
     private const string FreeTextCode = """
         <Combobox Id="page-size" Options="pageSizes" AllowFreeText="true" @bind-Value="pageSize" />
 
-        <Combobox Id="city" Options="cities" AllowFreeText="true" Clearable="true"
+        <Combobox Id="city" Options="cities" AllowFreeText="true"
                   Placeholder="Any city" @bind-Value="city" />
 
         @code {
-            private int pageSize = 25;   // typing 40 and Enter sets 40; "abc" is ignored
-            private string? city;        // Clearable: emptying the box sets null
+            private int pageSize = 25;   // typing 40 sets 40; "abc" goes back to the last number
+            private string? city;        // emptying the box sets null
+        }
+        """;
+
+    private const string FormCode = """
+        <Form Model="item" OnValidSubmit="Save">
+            <FormField For="() => item.Owner" Description="Suggestions are owners already in use.">
+                <Combobox Options="ownerNames" AllowFreeText="true" Placeholder="Nobody" @bind-Value="item.Owner" />
+            </FormField>
+            <Button Type="submit">Save item</Button>
+        </Form>
+
+        @code {
+            private List<ComboboxOption<string>> ownerNames = [];
+
+            protected override async Task OnInitializedAsync() =>
+                ownerNames = (await Items.GetOwnerNamesAsync())
+                    .Select(name => new ComboboxOption<string> { Label = name, Value = name })
+                    .ToList();
         }
         """;
 }
