@@ -269,7 +269,7 @@ the theme, a paginator and server paging. The columns are QuickGrid's own child 
 
 - **Provider.** `ItemsProvider` takes a `VibeGridRequest` (`Page` from zero, `PageSize`,
   `SortBy` as a property name, `SortDescending`, `CancellationToken`) and returns a
-  `VibeGridPage<T>` (`Items`, `TotalCount`). It is called once per different question; call
+  `VibeGridPage<T>` (`Items`, from any `IEnumerable<T>`, and `TotalCount`). It is called once per different question; call
   `RefreshAsync()` when something outside the grid, such as a filter, changes the answer.
 - **No rows.** Until the first answer the rows are a skeleton; later the old rows stay, dimmed.
   An answer with no rows shows `EmptyText` or `EmptyContent`. A provider that throws shows
@@ -283,7 +283,13 @@ the theme, a paginator and server paging. The columns are QuickGrid's own child 
 - **Columns.** `VibeColumn<TGridItem, TProp>` is QuickGrid's `PropertyColumn` with its title and
   format taken from the property metadata when the call site sets none. `Href` makes the cell a
   real link that covers its row: click, keyboard, middle click and "open in new tab" all work.
-  A row for which `Href` returns null or empty is plain text.
+  A row for which `Href` returns null or empty is plain text. Child content draws the cell in
+  place of the property's text, given the row.
+- **List page options.** All off by default. `Toolbar` is a slot above the table.
+  `PageSizeOptions` offers page sizes; `@bind-PageSize` follows the choice. `MaxHeight` makes the
+  rows scroll under a header that stays. `ResizableColumns` puts a handle on each column's edge,
+  for a pointer or the arrow keys. `wwwroot/js/vibe-grid.js` does the resizing without calling
+  .NET, in a layer beside QuickGrid's table and not in it.
 - **Narrow screens.** At 640 px and under, a table wider than the grid scrolls sideways inside
   it. The scroll box takes focus so the keyboard can scroll it, and is named by `AriaLabel`.
 
