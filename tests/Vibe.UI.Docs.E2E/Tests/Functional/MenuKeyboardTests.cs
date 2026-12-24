@@ -89,7 +89,9 @@ public class MenuKeyboardTests : E2ETestBase
         var area = Page.GetByTestId("dropdown-scroll-area");
         var trigger = area.GetByRole(AriaRole.Button, new() { Name = "Actions for A-1042" });
         await area.EvaluateAsync("e => e.scrollIntoView({ block: 'center', behavior: 'instant' })");
-        await trigger.ClickAsync();
+        // Clicked from here: Playwright's click can scroll the button to the window's edge first,
+        // where the menu opens upwards.
+        await trigger.EvaluateAsync("e => e.click()");
 
         var menu = area.Locator(".dropdown-content");
         var last = menu.GetByRole(AriaRole.Menuitem, new() { Name = "Cancel" });
