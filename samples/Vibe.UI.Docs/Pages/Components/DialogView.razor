@@ -142,6 +142,8 @@
                             <TriggerContent>Who can own a task?</TriggerContent>
                             <Content>Anyone on the project. The owner gets the reminders.</Content>
                         </Popover>
+                        <ColorPicker @bind-Value="labelColor" />
+                        <Mentions Suggestions="reviewers" AriaLabel="Reviewers" Placeholder="@("Type @ to add a reviewer")" />
                         <Combobox Options="people" @bind-Value="owner" AriaLabel="Owner" Placeholder="Owner" />
                     </div>
                 </ChildContent>
@@ -352,6 +354,9 @@
     private DateTime? workStart;
     private DateTime? workEnd;
     private string? owner;
+    private string labelColor = "#0f766e";
+    private readonly List<Mentions.MentionSuggestion> reviewers =
+        [new() { Id = "amal", Name = "Amal" }, new() { Id = "bea", Name = "Bea" }, new() { Id = "chen", Name = "Chen" }];
     private List<string> chosenLabels = [];
     private readonly List<string> labels = ["Bug", "Design", "Docs", "Research", "Testing", "Urgent"];
     private readonly List<ComboboxOption<string>> people =

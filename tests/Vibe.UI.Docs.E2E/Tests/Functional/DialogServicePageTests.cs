@@ -231,6 +231,8 @@ public class DialogServicePageTests : E2ETestBase
     [InlineData(".multiselect-input", ".multiselect-dropdown", 720)]
     [InlineData(".popover-trigger", ".popover-content", 720)]
     [InlineData(".combobox-input", ".combobox-content", 720)]
+    [InlineData(".vibe-color-picker-preview", ".vibe-color-picker-popover", 720)]
+    [InlineData(".mentions-input", ".mentions-suggestions", 720)]
     // A window with too little room on either side: the panel gets shorter and scrolls.
     [InlineData(".date-icon", ".date-popup", 420)]
     [InlineData(".combobox-input", ".combobox-content", 420)]
@@ -240,7 +242,7 @@ public class DialogServicePageTests : E2ETestBase
         await OpenAsync();
         await Page.GetByTestId("dialog-fields-open").ClickAsync();
         var fields = Page.GetByTestId("dialog-fields");
-        await fields.Locator(opener).ClickAsync();
+        await OpenPanelAsync(fields, opener);
         var panel = fields.Locator(panelSelector);
         await panel.WaitForAsync();
         await panel.EvaluateAsync("e => Promise.all(e.getAnimations().map(animation => animation.finished))");
@@ -264,6 +266,41 @@ public class DialogServicePageTests : E2ETestBase
             var width = (await panel.BoundingBoxAsync()).ShouldNotBeNull().Width;
             var anchor = panelSelector == ".combobox-content" ? ".combobox-trigger" : ".multiselect-container";
             width.ShouldBe((await fields.Locator(anchor).BoundingBoxAsync()).ShouldNotBeNull().Width, 1);
+        }
+    }
+
+    [Theory]
+    [InlineData(".date-icon", ".date-popup")]
+    [InlineData(".daterange-icon", ".daterange-popup")]
+    [InlineData(".multiselect-input", ".multiselect-dropdown")]
+    [InlineData(".popover-trigger", ".popover-content")]
+    [InlineData(".combobox-input", ".combobox-content")]
+    [InlineData(".vibe-color-picker-preview", ".vibe-color-picker-popover")]
+    [InlineData(".mentions-input", ".mentions-suggestions")]
+    public async Task EscapeClosesAPanelInADialogBeforeTheDialog(string opener, string panelSelector)
+    {
+        await OpenAsync();
+        await Page.GetByTestId("dialog-fields-open").ClickAsync();
+        var fields = Page.GetByTestId("dialog-fields");
+        await OpenPanelAsync(fields, opener);
+        await fields.Locator($"{panelSelector}[data-floating]").WaitForAsync();
+
+        await Page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(fields.Locator(panelSelector)).ToHaveCountAsync(0);
+        // Focus is back in the field, and not on the button that opened the dialog.
+        await Page.WaitForFunctionAsync(
+            "() => document.querySelector('[data-testid=dialog-fields]')?.contains(document.activeElement)");
+
+        await Page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(fields).ToHaveCountAsync(0);
+    }
+
+    private static async Task OpenPanelAsync(ILocator fields, string opener)
+    {
+        await fields.Locator(opener).ClickAsync();
+        if (opener == ".mentions-input")
+        {
+            await fields.Locator(opener).PressSequentiallyAsync("@");
         }
     }
 
