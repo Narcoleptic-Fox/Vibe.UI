@@ -14,14 +14,15 @@ namespace Vibe.UI.Services.Toast
         public event EventHandler<ToastEventArgs>? OnToastAdded;
 
         /// <summary>
-        /// Lets a service of your own dismiss a toast early. This one never raises it: a toast times
-        /// itself, because only the toast knows that someone is still pointing at it or reading it.
+        /// Event raised when a toast has left the screen: it ran out, was closed, or made room.
         /// </summary>
-        public event EventHandler<ToastEventArgs>? OnToastRemoved
-        {
-            add { }
-            remove { }
-        }
+        public event EventHandler<ToastEventArgs>? OnToastRemoved;
+
+        /// <summary>
+        /// Raises <see cref="OnToastRemoved"/>. The container calls this, because a toast times
+        /// itself: only the toast knows that someone is still pointing at it or reading it.
+        /// </summary>
+        public void NotifyRemoved(ToastEventArgs toast) => OnToastRemoved?.Invoke(this, toast);
 
         /// <summary>
         /// Shows a default toast notification.
