@@ -56,7 +56,8 @@
                     </div>
                 </CarouselItem>
             </Carousel>
-            <output class="vibe-block vibe-mt-3 vibe-text-sm vibe-text-muted-foreground">Slide @(activeIndex + 1) of 3</output>
+            @* Not an output: that is a live region, and would announce every automatic slide. *@
+            <p class="vibe-mt-3 vibe-text-sm vibe-text-muted-foreground">Slide @(activeIndex + 1) of 3</p>
         </div>
     </section>
 
@@ -74,7 +75,7 @@
 
     <section class="vibe-mb-12">
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-6">API Reference</h2>
-        <div class="vibe-overflow-x-auto" tabindex="0">
+        <div class="vibe-overflow-x-auto" tabindex="0" role="group" aria-label="API Reference">
             <table class="vibe-w-full vibe-text-sm">
                 <thead><tr class="vibe-border-b vibe-border-border">
                     <th class="vibe-text-left vibe-py-3 vibe-px-4 vibe-font-medium">Name</th>

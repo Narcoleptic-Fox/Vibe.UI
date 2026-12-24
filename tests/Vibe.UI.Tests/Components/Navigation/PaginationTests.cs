@@ -96,7 +96,7 @@ public class PaginationTests : TestBase
         var activeButton = cut.Find(".pagination-link.active");
         activeButton.TextContent.Trim().ShouldBe("3");
         activeButton.GetAttribute("aria-current").ShouldBe("page");
-        activeButton.GetAttribute("aria-label").ShouldBe("Page 3, current page");
+        activeButton.GetAttribute("aria-label").ShouldBe("Page 3", "aria-current already says it is the current page");
     }
 
     [Fact]

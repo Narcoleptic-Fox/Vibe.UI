@@ -218,22 +218,22 @@ public class ComponentVisualContractTests : E2ETestBase
         await Page.SetViewportSizeAsync(1280, 900);
         await NavigateAndWaitForBlazorAsync("/components/kanbanboard");
 
-        var source = Page.Locator(".kanban-card[aria-label='Map component inventory']");
+        var source = Page.GetByRole(AriaRole.Group, new() { Name = "Map component inventory", Exact = true });
         var destination = Page.Locator(".kanban-column").Nth(1).Locator(".kanban-cards");
         await source.DragToAsync(destination);
 
-        (await destination.Locator(".kanban-card[aria-label='Map component inventory']").CountAsync()).ShouldBe(1);
+        (await destination.GetByRole(AriaRole.Group, new() { Name = "Map component inventory", Exact = true }).CountAsync()).ShouldBe(1);
         await Page.GetByText(
             "Moved Map component inventory from backlog to active.",
             new() { Exact = true }).WaitForAsync();
 
         await NavigateAndWaitForBlazorAsync("/components/kanbanboard");
-        source = Page.Locator(".kanban-card[aria-label='Map component inventory']");
+        source = Page.GetByRole(AriaRole.Group, new() { Name = "Map component inventory", Exact = true });
         await source.FocusAsync();
         await source.PressAsync("Control+ArrowRight");
 
         destination = Page.Locator(".kanban-column").Nth(1).Locator(".kanban-cards");
-        (await destination.Locator(".kanban-card[aria-label='Map component inventory']").CountAsync()).ShouldBe(1);
+        (await destination.GetByRole(AriaRole.Group, new() { Name = "Map component inventory", Exact = true }).CountAsync()).ShouldBe(1);
         (await source.EvaluateAsync<bool>("element => document.activeElement === element")).ShouldBeTrue();
     }
 
@@ -364,16 +364,16 @@ public class ComponentVisualContractTests : E2ETestBase
         await stars.Nth(3).PressAsync("ArrowRight");
         await Page.GetByText("Selected rating: 5", new() { Exact = true }).WaitForAsync();
         (await rating.GetByRole(AriaRole.Radio, new() { Checked = true }).GetAttributeAsync("aria-label"))
-            .ShouldBe("5 stars, selected");
+            .ShouldBe("5 out of 5 stars");
         await Page.WaitForFunctionAsync(
-            "() => document.activeElement?.getAttribute('aria-label') === '5 stars, selected'");
+            "() => document.activeElement?.getAttribute('aria-label') === '5 out of 5 stars'");
         (await stars.Nth(4).EvaluateAsync<bool>("element => document.activeElement === element")).ShouldBeTrue();
         (await rating.Locator("[role='radio'][aria-checked='true']").CountAsync()).ShouldBe(1);
 
         await stars.Nth(4).ClickAsync();
         await Page.GetByText("Selected rating: 4.5", new() { Exact = true }).WaitForAsync();
         (await rating.GetByRole(AriaRole.Radio, new() { Checked = true }).GetAttributeAsync("aria-label"))
-            .ShouldBe("4.5 stars, selected");
+            .ShouldBe("4.5 out of 5 stars");
     }
 
     [Fact]

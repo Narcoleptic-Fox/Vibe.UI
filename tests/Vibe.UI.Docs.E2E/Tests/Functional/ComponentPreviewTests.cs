@@ -186,7 +186,7 @@ public class ComponentPreviewTests : E2ETestBase
             "select[name*='variant'], " +
             "[data-prop='variant'], " +
             ".prop-tweaker select, " +
-            "[aria-label*='Variant']"
+            "select[aria-label*='Variant']"
         ).First;
 
         if (await variantSelector.IsVisibleAsync())
@@ -218,7 +218,7 @@ public class ComponentPreviewTests : E2ETestBase
         var sizeControl = Page.Locator(
             "select[name*='size'], " +
             "[data-prop='size'], " +
-            "[aria-label*='Size']"
+            "select[aria-label*='Size']"
         ).First;
 
         if (await sizeControl.IsVisibleAsync())

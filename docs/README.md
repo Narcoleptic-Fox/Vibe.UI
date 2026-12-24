@@ -7,7 +7,7 @@ implementation disagree. Each component's own reference, with live examples, is 
 
 ## Using Vibe.UI
 
-- [Repository README](../README.md) - status, building from source, first use, and project navigation
+- [Repository README](../README.md) - status, installation, first use, and project navigation
 - [Upgrading](UPGRADING.md) - what changed since `1.0.0-alpha1` and what to write instead
 - [CSS setup](CSS-SETUP.md) - which stylesheets an app links, and troubleshooting
 - [Theming](THEMING.md) - tokens, the built-in themes, dark mode, and the three ways to change colors
