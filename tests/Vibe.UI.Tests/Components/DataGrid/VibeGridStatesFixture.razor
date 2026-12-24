@@ -1,0 +1,49 @@
+@* A grid whose provider answers when the test says so, with rows, with none or with a failure.
+   VibeGridStatesTests drives this. *@
+@using Microsoft.AspNetCore.Components.QuickGrid
+
+<VibeGrid @ref="Grid" TGridItem="Row" ItemsProvider="Provide" ItemKey="row => row.Id"
+          EmptyContent="@(CustomContent ? CustomEmpty : null)"
+          ErrorContent="@(CustomContent ? CustomError : null)">
+    <PropertyColumn Property="row => row.Name" Sortable="true" />
+</VibeGrid>
+
+<button id="poke" type="button" @onclick="() => pokes++">Poked @pokes</button>
+
+@code {
+    public sealed record Row(int Id, string Name);
+
+    public sealed record Asked(VibeGridRequest Request, TaskCompletionSource<VibeGridPage<Row>> Answer);
+
+    private static readonly RenderFragment CustomEmpty = @<a id="add" href="new">Add the first one</a>;
+
+    private RenderFragment<VibeGridError> CustomError =>
+        error => @<button id="again" type="button" @onclick="error.RetryAsync">@error.Exception.Message</button>;
+
+    private int pokes;
+
+    [Parameter]
+    public bool CustomContent { get; set; }
+
+    /// <summary>Answers at once, in place of waiting for the test.</summary>
+    [Parameter]
+    public Func<VibeGridRequest, VibeGridPage<Row>>? AnswerAtOnce { get; set; }
+
+    public VibeGrid<Row> Grid { get; private set; } = default!;
+
+    /// <summary>Every question asked, each with the answer the test has yet to give.</summary>
+    public List<Asked> Questions { get; } = [];
+
+    // Not async: what AnswerAtOnce throws is thrown by the call, before there is a task.
+    private ValueTask<VibeGridPage<Row>> Provide(VibeGridRequest request)
+    {
+        var asked = new Asked(request, new TaskCompletionSource<VibeGridPage<Row>>());
+        Questions.Add(asked);
+        return AnswerAtOnce is null
+            ? new ValueTask<VibeGridPage<Row>>(asked.Answer.Task)
+            : ValueTask.FromResult(AnswerAtOnce(request));
+    }
+
+    public static VibeGridPage<Row> Page(int count, int total) =>
+        new(Enumerable.Range(1, count).Select(i => new Row(i, $"Row {i}")).ToList(), total);
+}

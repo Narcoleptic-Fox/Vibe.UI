@@ -7,6 +7,7 @@ implementation disagree.
 ## Start here
 
 - [Repository README](../README.md) - status, building from source, first use, and project navigation
+- [Upgrading](UPGRADING.md) - what changed since `1.0.0-alpha1` and what to write instead
 - [Architecture](ARCHITECTURE.md) - component installation structure and architectural decisions
 - [Compatibility](Compatibility.md) - standalone WebAssembly and hosted Blazor Web App support
 - [CLI](CLI.md) - command behavior, topology detection, templates, and overwrite safety

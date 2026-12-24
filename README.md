@@ -5,19 +5,38 @@
 [![codecov](https://codecov.io/gh/Narcoleptic-Fox/Vibe.UI/branch/main/graph/badge.svg)](https://codecov.io/gh/Narcoleptic-Fox/Vibe.UI)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A Blazor component library in the style of [shadcn/ui](https://ui.shadcn.com/): Razor components
-you can copy into your project and own, a Tailwind-style utility CSS generator that needs no
-Node.js, and a CLI that ties the two together.
+Blazor forms that fill themselves in from your FluentValidation rules. Write the validator once,
+and each field takes its label, required marker and limits from it:
 
-> **Status: pre-release, and the API is changing.**
+```csharp
+public class CreateUserValidator : AbstractValidator<CreateUser>
+{
+    public CreateUserValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(50).WithName("Full name");
+        RuleFor(x => x.Seats).InclusiveBetween(1, 20);
+    }
+}
+```
+
+```razor
+<Form Model="user" OnValidSubmit="Save">
+    <FluentValidator />
+    <PropertyInput For="() => user.Name" />
+    <PropertyInput For="() => user.Seats" />
+    <Button Type="submit">Create</Button>
+</Form>
+```
+
+`Vibe.UI` is a component library in the style of [shadcn/ui](https://ui.shadcn.com/): Razor
+components you can reference as a package, or copy into your project and own. It comes with a CLI
+that does the copying and a Tailwind-style utility CSS generator that runs on .NET, without
+Node.js. Forms read DataAnnotations too; the FluentValidation part is a separate package,
+[`Vibe.UI.FluentValidation`](src/Vibe.UI.FluentValidation/README.nuget.md).
+
+> **Status: `1.0.0-beta`, for .NET 10.** The API can still change before 1.0.
 >
-> - `main` is an unpublished `1.0.0-beta` that targets .NET 10.
-> - NuGet currently has `1.0.0-alpha1`, which targets .NET 9 and is older than everything
->   documented here.
-> - The data table and form inputs are being redesigned around typed, expression-based APIs.
->   Expect breaking changes there before a beta is published.
->
-> To use what this README describes, build from source as shown below.
+> - **Not on NuGet yet.** NuGet has only `1.0.0-alpha1`, which targets .NET 9 and is older than everything here. Build from source as shown below.
 
 ## What is in the box
 
@@ -26,6 +45,7 @@ Node.js, and a CLI that ties the two together.
 | `Vibe.UI` | The component library: inputs, forms, overlays, navigation, data display, feedback, theming |
 | `Vibe.UI.CSS` | Build-time utility CSS generator. Scans your Razor and C# for class names and emits only what you use |
 | `Vibe.UI.CLI` | The `vibe` tool. Copies component source into your project and runs the CSS generator |
+| `Vibe.UI.FluentValidation` | Optional. Reads labels, required markers and limits from FluentValidation validators, and writes their errors into the form's `EditContext` |
 
 Browse the components in the [live catalog](https://narcoleptic-fox.github.io/Vibe.UI/), run
 `vibe list`, or read the source under [`src/Vibe.UI/Components`](src/Vibe.UI/Components).
@@ -63,8 +83,13 @@ Add a project reference to `src/Vibe.UI/Vibe.UI.csproj`, then load the styles in
 
 ```html
 <link href="_content/Vibe.UI/css/vibe-base.css" rel="stylesheet" />
-<link href="_content/Vibe.UI/Vibe.UI.bundle.scp.css" rel="stylesheet" />
+<link href="MyApp.styles.css" rel="stylesheet" />
 ```
+
+`MyApp.styles.css` is your app's own scoped bundle (in a Blazor Web App,
+`@Assets["MyApp.styles.css"]`); the Blazor templates already link it. It imports the scoped
+styles of Vibe.UI and of Microsoft's QuickGrid, which `VibeGrid` is built on. Do not link
+`_content/Vibe.UI/Vibe.UI.bundle.scp.css` yourself.
 
 Register the services in every process that renders components, server and client:
 
@@ -101,25 +126,23 @@ switches by toggling the `.dark` class on `<html>`.
 
 ## Theming
 
-Themes are CSS variables, the same approach shadcn/ui uses. Light values live on `:root`, dark
-values under `.dark`:
+Themes are CSS variables with shadcn/ui's token names. Light values live on `:root`, dark
+values under `.dark`, and a stylesheet loaded after `vibe-base.css` can override any of them:
 
 ```css
 :root {
-  --vibe-background: #ffffff;
-  --vibe-foreground: #111111;
-  --vibe-primary: #0066cc;
+  --vibe-primary: hsl(220 90% 56%);
+  --vibe-primary-foreground: hsl(0 0% 100%);
 }
 
 .dark {
-  --vibe-background: #0f172a;
-  --vibe-foreground: #f8fafc;
-  --vibe-primary: #3b82f6;
+  --vibe-primary: hsl(220 90% 64%);
 }
 ```
 
-`vibe init` asks for a base color and writes the matching variables. The full token list and the
-runtime theme API are in [Theming](docs/THEMING.md).
+Three themes ship: Tide (the default), Ink and Dune. `vibe init` asks which one, or takes a
+theme file of your own with `--theme <file>`; `vibe theme apply <file>` changes it later. The
+full token list is in [Theming](docs/THEMING.md).
 
 ## CLI
 
@@ -128,7 +151,8 @@ runtime theme API are in [Theming](docs/THEMING.md).
 | `vibe init` | Set up Vibe.UI in a project: infrastructure, base CSS, color scheme |
 | `vibe add <component>` | Copy a component and its dependencies into your project |
 | `vibe list` | List the available components |
-| `vibe update [component]` | Update installed components |
+| `vibe update [component]` | Update installed components; `--infrastructure` refreshes what `vibe init` copied |
+| `vibe theme apply <file>` | Write a theme file into the project's `vibe-base.css` |
 | `vibe css` | Generate utility CSS with the Vibe.UI.CSS engine |
 
 Common options: `-y, --yes` skips prompts, `-p, --path <path>` sets the project directory. Run
@@ -137,6 +161,7 @@ Common options: `-y, --yes` skips prompts, `-p, --path <path>` sets the project 
 ## Documentation
 
 - [Documentation index](docs/README.md)
+- [Changelog](CHANGELOG.md) and [upgrading from 1.0.0-alpha1](docs/UPGRADING.md)
 - [CLI](docs/CLI.md) and [CSS setup](docs/CSS-SETUP.md)
 - [Vibe.UI.CSS](docs/VIBE-UI-CSS.md) and its [supported utility profile](docs/Vibe.UI.CSS.CoreProfile.md)
 - [Component behavior profile](docs/Vibe.UI.ComponentBetaProfile.md)
@@ -168,7 +193,7 @@ The browser suites in `tests/Vibe.UI.Docs.E2E` need Playwright browsers installe
 [Visual regression](docs/VISUAL-REGRESSION.md).
 
 ```
-src/      Vibe.UI, Vibe.UI.CSS, Vibe.UI.CLI
+src/      Vibe.UI, Vibe.UI.CSS, Vibe.UI.CLI, Vibe.UI.FluentValidation
 tests/    unit suites for each, plus Vibe.UI.Docs.E2E (browser)
 samples/  Vibe.UI.Docs (the catalog site) and hosting compatibility fixtures
 docs/     guides and reference

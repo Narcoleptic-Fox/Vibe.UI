@@ -25,7 +25,8 @@
 
     Two more apps check `vibe update --infrastructure`. One is initialised, given components,
     then damaged the way an older or edited project would be (shared types and metadata
-    missing, a base class replaced, no version stamp) and refreshed. The other is a hosted app
+    missing, a base class replaced, service files one folder too deep as 1.0.0-alpha1 wrote
+    them, no version stamp) and refreshed. The other is a hosted app
     initialised without the adapter, which `vibe update --infrastructure --with-fluentvalidation`
     then adds, run from the solution root as a user would. Each must then compile, its Vibe/ tree
     must equal a freshly initialised one file for file, and what update promises not to touch
@@ -99,6 +100,7 @@ function Assert-Step {
 # The vendored infrastructure must keep the library's own layout. A folder named the same as
 # its parent (Vibe/Services/Dialog/Dialog) means a subfolder was written twice: it still
 # compiles, so nothing else here would notice.
+# .vibe/backups is skipped: it keeps old files at the paths they had. Windows lists it; Linux hides it.
 function Assert-NoDoubledFolders {
     param(
         [Parameter(Mandatory = $true)][string]$AppPath,
@@ -106,7 +108,7 @@ function Assert-NoDoubledFolders {
     )
 
     $vibeRoots = @(Get-ChildItem -LiteralPath $AppPath -Directory -Recurse -Filter "Vibe" |
-        Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' })
+        Where-Object { $_.FullName -notmatch '[\\/](bin|obj|\.vibe)[\\/]' })
     if ($vibeRoots.Count -eq 0) {
         throw "Found no Vibe/ folder in $AppPath ($What) to check."
     }
@@ -448,6 +450,19 @@ $updVibe = Join-Path $updTemplatePath "Vibe"
 Remove-Item -LiteralPath (Join-Path $updVibe "Metadata") -Recurse -Force
 Remove-Item -LiteralPath (Join-Path $updVibe "Components") -Recurse -Force
 Set-Content -LiteralPath (Join-Path $updVibe "Base/VibeComponent.cs") -Value "// replaced by the vendoring gate" -Encoding utf8NoBOM
+
+# 1.0.0-alpha1 wrote Services/Dialog/Dialog. Left in place beside the refreshed files, those copies
+# declare every service type twice.
+foreach ($service in @("Dialog", "Theme", "Toast")) {
+    $serviceDirectory = Join-Path $updVibe "Services/$service"
+    $serviceFiles = @(Get-ChildItem -LiteralPath $serviceDirectory -File)
+    if ($serviceFiles.Count -eq 0) {
+        throw "Expected vibe init to write files to $serviceDirectory."
+    }
+    $doubledDirectory = Join-Path $serviceDirectory $service
+    New-Item -ItemType Directory -Path $doubledDirectory | Out-Null
+    $serviceFiles | Move-Item -Destination $doubledDirectory
+}
 
 $updConfigPath = Join-Path $updTemplatePath "vibe.json"
 $updConfig = Get-Content -LiteralPath $updConfigPath -Raw | ConvertFrom-Json

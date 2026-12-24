@@ -110,6 +110,72 @@ public class UpdateInfrastructureTests : IDisposable
             ?? throw new DirectoryNotFoundException("The tests run from inside the repository.");
     }
 
+    /// <summary>
+    /// 1.0.0-alpha1 wrote Services/Dialog/Dialog where the CLI now writes Services/Dialog. Left
+    /// beside the new file, the old one declares the same types and the project does not compile.
+    /// </summary>
+    [Fact]
+    public async Task Infrastructure_MovesFilesAnOlderCliWroteOneFolderTooDeepToTheBackups()
+    {
+        await InitAsync();
+        var current = Path.Combine(_root, "Vibe", "Base", "VibeComponent.cs");
+        var template = await File.ReadAllTextAsync(current);
+        File.Delete(current);
+        var doubled = Path.Combine(_root, "Vibe", "Base", "Base");
+        Directory.CreateDirectory(doubled);
+        await File.WriteAllTextAsync(Path.Combine(doubled, "VibeComponent.cs"), "// edited");
+
+        var result = await UpdateAsync(infrastructure: true, skipPrompts: true);
+
+        result.Should().Be(0);
+        (await File.ReadAllTextAsync(current)).Should().Be(template);
+        Directory.Exists(doubled).Should().BeFalse();
+        var backup = Directory
+            .GetFiles(Path.Combine(_root, ".vibe", "backups"), "*", SearchOption.AllDirectories)
+            .Should()
+            .ContainSingle()
+            .Subject;
+        backup.Should().EndWith(Path.Combine("Vibe", "Base", "Base", "VibeComponent.cs"));
+        (await File.ReadAllTextAsync(backup)).Should().Be("// edited");
+        _console.Output.Should().Contain(Path.Combine("Vibe", "Base", "Base", "VibeComponent.cs"));
+    }
+
+    [Fact]
+    public async Task Init_OverAnOlderProject_MovesTheDoubledFilesToTheBackupsToo()
+    {
+        await InitAsync();
+        var doubled = Path.Combine(_root, "Vibe", "Base", "Base");
+        Directory.CreateDirectory(doubled);
+        await File.WriteAllTextAsync(Path.Combine(doubled, "VibeComponent.cs"), "// old");
+
+        await InitAsync(writeProject: false);
+
+        Directory.Exists(doubled).Should().BeFalse();
+        Directory
+            .GetFiles(Path.Combine(_root, ".vibe", "backups"), "*", SearchOption.AllDirectories)
+            .Should()
+            .ContainSingle();
+        _console.Output.Should().Contain("one folder too deep");
+    }
+
+    [Fact]
+    public async Task Infrastructure_LeavesTheUsersOwnFilesInADoubledFolder()
+    {
+        await InitAsync();
+        var own = Path.Combine(_root, "Vibe", "Base", "Base", "Mine.cs");
+        Directory.CreateDirectory(Path.GetDirectoryName(own)!);
+        await File.WriteAllTextAsync(own, "// mine");
+        await File.WriteAllTextAsync(
+            Path.Combine(Path.GetDirectoryName(own)!, "VibeComponent.cs"),
+            "// old"
+        );
+
+        await UpdateAsync(infrastructure: true, skipPrompts: true);
+
+        Directory.GetFiles(Path.GetDirectoryName(own)!).Should().Equal(own);
+        (await File.ReadAllTextAsync(own)).Should().Be("// mine");
+    }
+
     [Fact]
     public async Task Infrastructure_WithoutTheAdapter_DoesNotAddIt()
     {

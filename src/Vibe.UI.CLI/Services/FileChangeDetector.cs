@@ -33,16 +33,19 @@ public class FileChangeDetector
     }
 
     /// <summary>
-    /// Checks if a file has been modified since installation.
+    /// Whether <paramref name="text"/> is what <paramref name="recordedHash"/> was taken from.
+    /// Git can check a file out with other line endings than the CLI wrote, which is not an edit.
     /// </summary>
-    public async Task<bool> HasFileBeenModifiedAsync(string filePath, string originalHash)
-    {
-        if (!File.Exists(filePath))
-            return false;
+    public static bool Matches(string text, string recordedHash) =>
+        new[] { text, text.ReplaceLineEndings("\n"), text.ReplaceLineEndings("\r\n") }
+            .Any(form => ComputeTextHash(form) == recordedHash);
 
-        var currentHash = ComputeFileHash(filePath);
-        return currentHash != originalHash;
-    }
+    /// <summary>Whether two texts are the same apart from their line endings.</summary>
+    public static bool SameText(string left, string right) =>
+        left.ReplaceLineEndings("\n") == right.ReplaceLineEndings("\n");
+
+    private static string ComputeTextHash(string text) =>
+        Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 
     /// <summary>
     /// Saves the original hash of a file for future comparison.
@@ -75,7 +78,14 @@ public class FileChangeDetector
     public async Task<string?> GetStoredHashAsync(string relativePath)
     {
         var checksums = await LoadChecksumsAsync();
-        return checksums.TryGetValue(relativePath, out var hash) ? hash : null;
+        if (checksums.TryGetValue(relativePath, out var hash))
+        {
+            return hash;
+        }
+
+        // The project may have been set up on Windows and be updated on Linux, or the reverse.
+        var portable = relativePath.Replace('\\', '/');
+        return checksums.FirstOrDefault(entry => entry.Key.Replace('\\', '/') == portable).Value;
     }
 
     /// <summary>

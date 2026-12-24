@@ -2,6 +2,7 @@
 @using System.Runtime.CompilerServices
 @using System.Text.Json
 @using Microsoft.AspNetCore.Components.QuickGrid
+@using Microsoft.Extensions.Logging
 @typeparam TGridItem
 @* Named as QuickGrid names it, and cascaded, so that a PropertyColumn written inside
    works out its row type as it does inside a QuickGrid. *@
@@ -11,19 +12,59 @@
 @inject IServiceProvider Services
 
 @* Microsoft's QuickGrid with the parts every page otherwise repeats: the pagination state, a
-   paginator bound to it, the vibe theme, and one answer per question asked of the server. The
-   columns are QuickGrid's own, written as its child content. *@
+   paginator bound to it, the vibe theme, one answer per question asked of the server, and
+   something to say while there are no rows. The columns are QuickGrid's own, written as its
+   child content. *@
 <div class="@CombinedClass" @attributes="AdditionalAttributes">
     @* On a narrow screen a table wider than the grid scrolls sideways in here, and the page
        does not (the rule is in the stylesheet). The keyboard has to be able to scroll it too,
        so it takes focus, and what takes focus needs a name. A group and not a region: a page
        of grids is not a page of landmarks. *@
-    <div class="vibe-grid-scroll" tabindex="0" role="group" aria-label="@EffectiveAriaLabel">
-        <QuickGrid @ref="grid" TGridItem="TGridItem" ItemsProvider="provider" Pagination="pagination" Theme="vibe"
+    <div @ref="scrollBox" class="vibe-grid-scroll" tabindex="0" role="group" aria-label="@EffectiveAriaLabel"
+         aria-busy="@(loading ? "true" : null)">
+        <QuickGrid @ref="grid" TGridItem="TGridItem" ItemsProvider="provider" Pagination="pagination" Theme="vibe" Class="@TableClass"
                    ItemKey="@(ItemKey ?? DefaultItemKey)" RowClass="RowClass">
             @ChildContent
         </QuickGrid>
     </div>
+
+    @* Outside the box that scrolls, so a message stays in view when the table is wider. Always
+       here, because a screen reader announces what changes inside a status and may miss a
+       status that arrives with its text already in it. *@
+    <div role="status">
+        @if (ShowSkeleton)
+        {
+            <span class="vibe-grid-loading-text">@LoadingText</span>
+        }
+        else if (answer == Answer.Empty)
+        {
+            <div class="vibe-grid-message @(loading ? "vibe-grid-message-stale" : null)">
+                @if (EmptyContent is not null)
+                {
+                    @EmptyContent
+                }
+                else
+                {
+                    @EmptyText
+                }
+            </div>
+        }
+    </div>
+
+    @if (failure is not null && !loading)
+    {
+        <div class="vibe-grid-message" role="alert">
+            @if (ErrorContent is not null)
+            {
+                @ErrorContent(failure)
+            }
+            else
+            {
+                <span>@ErrorText</span>
+                <Button Variant="ButtonVariant.Outline" Size="ComponentSize.Small" OnClick="RetryAsync">@RetryText</Button>
+            }
+        </div>
+    }
 
     @if (ShowPagination && PageCount > 1)
     {
@@ -41,6 +82,18 @@
     private readonly PaginationState pagination = new();
     private readonly GridItemsProvider<TGridItem> provider;
     private QuickGrid<TGridItem>? grid;
+    private ElementReference scrollBox;
+
+    // What the last question came to, and whether a newer one is still out. Kept apart, because
+    // what is shown while waiting depends on what was there before: rows are dimmed, an empty
+    // message stays, and only a table with nothing to say is drawn as a skeleton.
+    private Answer answer;
+    private bool loading;
+    private VibeGridError? failure;
+
+    // The question that failed. QuickGrid repeats a question at its next render if the answer
+    // changed the total, and a server that is down must not be asked again by every render.
+    private RequestKey? failedKey;
 
     // The last page fetched and the question it answered. The same question asked again is
     // answered from here, because QuickGrid does ask again: it notes the state of its pagination
@@ -77,7 +130,8 @@
     /// <summary>
     /// Fetches one page. Called once for each different question: on load, and on a change of
     /// page, page size or sort. The same question is not asked twice in a row unless
-    /// <see cref="RefreshAsync"/> is called.
+    /// <see cref="RefreshAsync"/> is called. When it throws, the grid logs the exception and shows
+    /// <see cref="ErrorText"/> or <see cref="ErrorContent"/>; no error boundary sees it.
     /// </summary>
     [Parameter, EditorRequired]
     public Func<VibeGridRequest, ValueTask<VibeGridPage<TGridItem>>> ItemsProvider { get; set; } = default!;
@@ -117,6 +171,39 @@
     [Parameter]
     public Func<TGridItem, string?>? RowClass { get; set; }
 
+    /// <summary>What the grid says when the provider answers with no rows.</summary>
+    [Parameter]
+    public string EmptyText { get; set; } = "No results.";
+
+    /// <summary>
+    /// Shown in place of <see cref="EmptyText"/>, for a message with an action in it. The grid
+    /// does not know why there is nothing: that a filter is set is for the page to say.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? EmptyContent { get; set; }
+
+    /// <summary>
+    /// What a screen reader is told while the first page loads. On screen the rows are drawn as
+    /// a skeleton.
+    /// </summary>
+    [Parameter]
+    public string LoadingText { get; set; } = "Loading";
+
+    /// <summary>What the grid says when the provider throws.</summary>
+    [Parameter]
+    public string ErrorText { get; set; } = "The rows could not be loaded.";
+
+    /// <summary>The text of the button that asks again after a failure.</summary>
+    [Parameter]
+    public string RetryText { get; set; } = "Try again";
+
+    /// <summary>
+    /// Shown in place of <see cref="ErrorText"/> and its button. It is given the exception and a
+    /// way to ask again.
+    /// </summary>
+    [Parameter]
+    public RenderFragment<VibeGridError>? ErrorContent { get; set; }
+
     /// <summary>
     /// Tells this grid's prerendered page apart from another's. The page the server fetches
     /// while prerendering is kept for the interactive render under the row type and this key.
@@ -138,6 +225,14 @@
 
     /// <inheritdoc />
     protected override string ComponentClass => "vibe-grid";
+
+    private bool ShowSkeleton => loading && (answer is Answer.None or Answer.Failed);
+
+    // On the table, because the rows these style are QuickGrid's.
+    private string? TableClass =>
+        ShowSkeleton ? "vibe-grid-skeleton"
+        : answer is Answer.Empty or Answer.Failed ? "vibe-grid-no-rows"
+        : null;
 
     private int PageCount => (pagination.LastPageIndex ?? 0) + 1;
 
@@ -219,7 +314,8 @@
 
     /// <summary>
     /// Asks the provider again. Call it when something outside the grid has changed what the
-    /// provider would answer: a filter, or a row added or removed.
+    /// provider would answer: a filter, or a row added or removed. A provider that throws does
+    /// not make this throw: the grid shows the failure.
     /// </summary>
     /// <param name="toFirstPage">Go back to the first page, as a changed filter needs.</param>
     public async Task RefreshAsync(bool toFirstPage = false)
@@ -236,6 +332,15 @@
         }
     }
 
+    // Focus moves before the question is asked. The button that was pressed goes away with the
+    // message, and focus on something that goes away starts again at the top of the page. Moved
+    // after the answer instead, it could be taken from wherever the user had gone meanwhile.
+    private async Task RetryAsync()
+    {
+        await scrollBox.FocusAsync(preventScroll: true);
+        await RefreshAsync();
+    }
+
     private async ValueTask<GridItemsProviderResult<TGridItem>> ProvideAsync(GridItemsProviderRequest<TGridItem> request)
     {
         int pageSize = request.Count ?? pagination.ItemsPerPage;
@@ -243,32 +348,101 @@
         bool descending = sort.Direction == SortDirection.Descending;
         var key = new RequestKey(request.StartIndex, pageSize, sort.PropertyName, descending);
 
-        VibeGridPage<TGridItem> page;
         if (!mustFetch && last is { } remembered && remembered.Key == key)
         {
-            page = remembered.Page;
+            return Show(key, remembered.Page);
         }
-        else
+
+        if (!mustFetch && failedKey == key)
         {
-            mustFetch = false;
-            using var stopped = CancellationTokenSource.CreateLinkedTokenSource(
-                request.CancellationToken, disposal.Token);
-
-            // With a pagination state the start is always a whole number of pages.
-            page = await ItemsProvider(new VibeGridRequest(
-                request.StartIndex / pageSize, pageSize, sort.PropertyName, descending, stopped.Token));
-            last = (key, page);
-
-            if (keptName is not null)
-            {
-                keptJson = WriteKeptPage(new VibeGridSnapshot<TGridItem>(
-                    key.StartIndex, key.PageSize, key.SortBy, key.SortDescending, page));
-            }
+            return ShowFailure();
         }
 
-        return GridItemsProviderResult.From(
-            page.Items as ICollection<TGridItem> ?? page.Items.ToList(), page.TotalCount);
+        mustFetch = false;
+        using var stopped = CancellationTokenSource.CreateLinkedTokenSource(
+            request.CancellationToken, disposal.Token);
+        VibeGridPage<TGridItem> page;
+        try
+        {
+            // With a pagination state the start is always a whole number of pages.
+            ValueTask<VibeGridPage<TGridItem>> asked = ItemsProvider(new VibeGridRequest(
+                request.StartIndex / pageSize, pageSize, sort.PropertyName, descending, stopped.Token));
+
+            // An answer that is already here is not waited for, and shows no skeleton.
+            if (!asked.IsCompleted)
+            {
+                loading = true;
+                StateHasChanged();
+            }
+
+            page = await asked;
+        }
+        catch (Exception error) when (!stopped.IsCancellationRequested)
+        {
+            // Any exception, a cancellation too: HttpClient reports a timeout as one, and this
+            // question was not withdrawn.
+            LogFailure(error);
+            last = null;
+            keptJson = null;
+            failedKey = key;
+            failure = new VibeGridError(error, RetryAsync);
+            return ShowFailure();
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            // The question was withdrawn, so how it failed is nobody's concern. Left as it is, it
+            // would reach the page's error boundary from behind the rows of a newer question.
+            throw new OperationCanceledException(error.Message, error, stopped.Token);
+        }
+
+        // Withdrawn, and answered all the same. QuickGrid drops the answer, and it is neither shown
+        // nor remembered here: a newer question may already have been answered.
+        if (stopped.IsCancellationRequested)
+        {
+            return ResultOf(page);
+        }
+
+        last = (key, page);
+        if (keptName is not null)
+        {
+            keptJson = WriteKeptPage(new VibeGridSnapshot<TGridItem>(
+                key.StartIndex, key.PageSize, key.SortBy, key.SortDescending, page));
+        }
+
+        return Show(key, page);
     }
+
+    private GridItemsProviderResult<TGridItem> Show(RequestKey key, VibeGridPage<TGridItem> page)
+    {
+        loading = false;
+        failure = null;
+        failedKey = null;
+
+        // Past the first page, no rows means that the list got shorter. QuickGrid then goes back
+        // to the last page there is and asks for it, so there is nothing to say yet.
+        answer = page.Items.Count == 0 && key.StartIndex == 0 ? Answer.Empty : Answer.Rows;
+        StateHasChanged();
+        return ResultOf(page);
+    }
+
+    private static GridItemsProviderResult<TGridItem> ResultOf(VibeGridPage<TGridItem> page) =>
+        GridItemsProviderResult.From(
+            page.Items as ICollection<TGridItem> ?? page.Items.ToList(), page.TotalCount);
+
+    // The total stays as it was, and the paginator with it, so another page can still be tried.
+    private GridItemsProviderResult<TGridItem> ShowFailure()
+    {
+        loading = false;
+        answer = Answer.Failed;
+        StateHasChanged();
+        return GridItemsProviderResult.From<TGridItem>([], pagination.TotalItemCount ?? 0);
+    }
+
+    // Not injected, for the same reason as the kept state: a host without logging gets a grid.
+    private void LogFailure(Exception error) =>
+        (Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory)
+            ?.CreateLogger("Vibe.UI.VibeGrid")
+            .LogError(error, "The items provider of a grid of {RowType} failed.", typeof(TGridItem).Name);
 
     // Null when the rows cannot be written: a row that refers back to itself, say. Then
     // nothing is kept and the interactive render fetches, as it did before there was a handoff.
@@ -333,6 +507,14 @@
 
         disposal.Cancel();
         disposal.Dispose();
+    }
+
+    private enum Answer
+    {
+        None,
+        Rows,
+        Empty,
+        Failed,
     }
 
     private readonly record struct RequestKey(int StartIndex, int PageSize, string? SortBy, bool SortDescending);

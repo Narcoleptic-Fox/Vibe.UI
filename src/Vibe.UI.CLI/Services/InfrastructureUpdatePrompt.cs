@@ -23,6 +23,7 @@ public static class InfrastructureUpdatePrompt
             .Where(file => File.Exists(Path.Combine(projectPath, file.Target)))
             .ToList();
         var added = files.Except(replaced).ToList();
+        var superseded = InfrastructureInstaller.SupersededFiles(projectPath, files);
         var edited = (adapterChanges?.EditedFiles().ToList() ?? [])
             // Records which CLI version wrote the infrastructure; nothing else in it changes.
             .Append(Path.Combine(projectPath, "vibe.json"))
@@ -36,6 +37,7 @@ public static class InfrastructureUpdatePrompt
         );
         WriteList("Replace", replaced.Select(file => file.Target));
         WriteList("Add", added.Select(file => file.Target));
+        WriteList("Move to .vibe/backups, replaced by the file one folder up", superseded);
         WriteList("Edit", edited.Select(file => Path.GetRelativePath(projectPath, file)));
 
         if (skipPrompts)
@@ -49,6 +51,17 @@ public static class InfrastructureUpdatePrompt
         )
             ? files
             : null;
+    }
+
+    /// <summary>Says where <see cref="InfrastructureInstaller.CopyAsync"/> moved old files, if it did.</summary>
+    public static void WriteBackupNote(string? backup)
+    {
+        if (backup is not null)
+        {
+            AnsiConsole.WriteLine(
+                $"Service files an older CLI wrote one folder too deep were moved to {backup}"
+            );
+        }
     }
 
     private static void WriteList(string heading, IEnumerable<string> paths)

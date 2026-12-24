@@ -1,6 +1,14 @@
 @namespace Vibe.UI.Components
 @typeparam TItem
 @inherits Base.VibeComponent
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+
+@{
+    // Read once per render: the property filters the whole list each time.
+    var filteredItems = IsOpen ? FilteredItems : [];
+}
 
 <div @attributes="AdditionalAttributes" class="@CombinedClass">
     @if (!string.IsNullOrEmpty(Label))
@@ -31,7 +39,7 @@
                 @onmousedown:stopPropagation="true"
                 placeholder="@(CurrentSelectedItems.Any() ? "" : Placeholder)" disabled="@Disabled"
                 role="combobox" aria-expanded="@AriaBool(IsOpen)" aria-haspopup="listbox" aria-controls="@DropdownId"
-                aria-autocomplete="list" aria-activedescendant="@ActiveDescendantId" aria-describedby="@InputDescribedBy"
+                aria-autocomplete="list" aria-activedescendant="@GetActiveDescendantId(filteredItems.Count)" aria-describedby="@InputDescribedBy"
                 aria-invalid="@AriaInvalidValue" aria-errormessage="@EffectiveErrorMessageId"
                 required="@EffectiveRequired" aria-required="@(EffectiveRequired ? "true" : null)"
                 aria-disabled="@AriaBool(Disabled)" />
@@ -63,32 +71,24 @@
 
     @if (IsOpen)
     {
-        var filteredItems = FilteredItems;
         <div id="@DropdownId" class="multiselect-dropdown" role="listbox" aria-multiselectable="true"
             aria-labelledby="@LabelId" @onmousedown:preventDefault="true">
             @if (filteredItems.Any())
             {
                 <div class="multiselect-options">
-                    @for (var optionIndex = 0; optionIndex < filteredItems.Count; optionIndex++)
+                    @if (filteredItems.Count > VirtualizeThreshold)
                     {
-                        var index = optionIndex;
-                        var item = filteredItems[index];
-                        bool isSelected = IsItemSelected(item);
-                        <div id="@GetOptionId(index)" class="multiselect-option @(isSelected ? "selected" : "") @(HighlightedIndex == index ? "highlighted" : "")"
-                            role="option" aria-selected="@AriaBool(isSelected)" @key="item"
-                            @onclick="() => ToggleItem(item)" @onmouseover="() => HighlightedIndex = index">
-
-                            <div class="multiselect-checkbox">
-                                @if (isSelected)
-                                {
-                                    <Icon Name="check" Size="12" />
-                                }
-                            </div>
-
-                            <div class="multiselect-option-content">
-                                @GetItemText(item)
-                            </div>
-                        </div>
+                        <Virtualize Items="@IndexItems(filteredItems)" Context="option" ItemSize="EstimatedOptionHeight"
+                            OverscanCount="OverscanOptions">
+                            @RenderOption((option.Item, option.Index, filteredItems.Count))
+                        </Virtualize>
+                    }
+                    else
+                    {
+                        @foreach (var option in IndexItems(filteredItems))
+                        {
+                            @RenderOption((option.Item, option.Index, filteredItems.Count))
+                        }
                     }
                 </div>
             }
@@ -106,6 +106,36 @@
 </div>
 
 @code {
+    // A list longer than this draws only the options in and near its visible part. Shorter lists
+    // are cheap to draw whole, and doing so shows them in the first frame.
+    private const int VirtualizeThreshold = 50;
+
+    // Height of a Medium option in pixels, used until the browser has measured real ones.
+    private const float EstimatedOptionHeight = 36;
+
+    // Options drawn beyond each end of the visible part, so that an arrow key's next option is
+    // normally on the page already.
+    private const int OverscanOptions = 8;
+
+    // The position and count are stated because the page may hold only part of the list, and a
+    // screen reader would otherwise count just the options it finds there.
+    private RenderFragment<(TItem Item, int Index, int Count)> RenderOption => option =>
+        @<div id="@GetOptionId(option.Index)" class="multiselect-option @(IsItemSelected(option.Item) ? "selected" : "") @(HighlightedIndex == option.Index ? "highlighted" : "")"
+            role="option" aria-selected="@AriaBool(IsItemSelected(option.Item))" aria-posinset="@(option.Index + 1)" aria-setsize="@option.Count"
+            @key="option.Item" @onclick="() => ToggleItem(option.Item)" @onmouseover="() => HighlightedIndex = option.Index">
+
+            <div class="multiselect-checkbox">
+                @if (IsItemSelected(option.Item))
+                {
+                    <Icon Name="check" Size="12" />
+                }
+            </div>
+
+            <div class="multiselect-option-content">
+                @GetItemText(option.Item)
+            </div>
+        </div>;
+
     private readonly string _dropdownId = $"multiselect-listbox-{Guid.NewGuid():N}";
     private readonly string _labelId = $"multiselect-label-{Guid.NewGuid():N}";
     private readonly string _helperTextId = $"multiselect-helper-{Guid.NewGuid():N}";
@@ -114,6 +144,11 @@
     private bool _focusInputAfterRender;
     private bool _suppressOpenOnFocus;
     private string _searchText = string.Empty;
+    private Task<IJSObjectReference>? _domModuleTask;
+    private bool _disposed;
+    private bool _wasOpen;
+    private bool _revealHighlighted;
+    private bool _scrollToTop;
 
     /// <summary>
     /// Gets the relationships cascaded by an ancestor <see cref="FormField{TValue}"/>, if any.
@@ -237,7 +272,16 @@
         get => _searchText;
         set
         {
-            _searchText = value ?? string.Empty;
+            var text = value ?? string.Empty;
+            if (text != _searchText)
+            {
+                // The matches are a new list: a position in the old one points at some other
+                // option now, and the best place to start reading is the top.
+                HighlightedIndex = -1;
+                _scrollToTop = true;
+            }
+
+            _searchText = text;
 
             // Typing into a closed list (after Escape, or after a clear moved focus here) has to
             // show what it is filtering.
@@ -283,8 +327,8 @@
         ? FieldContext.ErrorId
         : null;
 
-    private string? ActiveDescendantId
-        => IsOpen && HighlightedIndex >= 0 && HighlightedIndex < FilteredItems.Count
+    private string? GetActiveDescendantId(int optionCount)
+        => IsOpen && HighlightedIndex >= 0 && HighlightedIndex < optionCount
             ? GetOptionId(HighlightedIndex)
             : null;
 
@@ -316,6 +360,9 @@
             .ToList();
         }
     }
+
+    private static List<(TItem Item, int Index)> IndexItems(IList<TItem> items)
+        => items.Select((item, index) => (item, index)).ToList();
 
     private static string AriaBool(bool value) => value ? "true" : "false";
 
@@ -380,13 +427,77 @@
     /// <inheritdoc/>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_focusInputAfterRender)
+        // Read and reset before the first await: another render can start during one.
+        var opened = IsOpen && !_wasOpen;
+        var reveal = IsOpen && HighlightedIndex >= 0 && (_revealHighlighted || opened);
+        var scrollToTop = IsOpen && _scrollToTop && !opened;
+        _wasOpen = IsOpen;
+        _revealHighlighted = false;
+        _scrollToTop = false;
+
+        if (_focusInputAfterRender)
+        {
+            _focusInputAfterRender = false;
+            _suppressOpenOnFocus = true;
+            await _inputReference.FocusAsync();
+        }
+
+        if (firstRender)
+        {
+            // Enter opens the list or picks an option, so it must not submit a form as well.
+            await InvokeDomAsync("initializeOptionKeyGuard", _inputReference, true);
+        }
+
+        if (reveal || scrollToTop)
+            await ScrollListAsync(reveal ? HighlightedIndex : null, FilteredItems.Count);
+    }
+
+    /// <summary>
+    /// Scrolls the list to an option, or to its top.
+    /// </summary>
+    /// <param name="optionIndex">The option to show, or null for the top of the list.</param>
+    /// <param name="optionCount">How many options the list holds, drawn or not.</param>
+    private Task ScrollListAsync(int? optionIndex, int optionCount) =>
+        optionIndex is { } index
+            ? InvokeDomAsync("revealListOption", _inputReference, DropdownId, GetOptionId(index), index, optionCount)
+            : InvokeDomAsync("setScrollPosition", DropdownId, 0, 0);
+
+    private async Task InvokeDomAsync(string function, params object?[] arguments)
+    {
+        try
+        {
+            // One import, however many renders ask for it before it arrives.
+            _domModuleTask ??= JSRuntime.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Vibe.UI/js/vibe-dom.js").AsTask();
+            var module = await _domModuleTask;
+
+            if (!_disposed)
+                await module.InvokeVoidAsync(function, arguments);
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+
+        if (_domModuleTask is null)
             return;
 
-        _focusInputAfterRender = false;
-        _suppressOpenOnFocus = true;
-        await _inputReference.FocusAsync();
+        try
+        {
+            await (await _domModuleTask).DisposeAsync();
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
     }
+
+    private static bool IsRecoverableJsInteropException(Exception exception) =>
+        exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
 
     /// <summary>
     /// Toggles the dropdown open/closed state.
@@ -559,6 +670,7 @@
                 else if (filteredItems.Any())
                 {
                     HighlightedIndex = (HighlightedIndex + 1) % filteredItems.Count;
+                    _revealHighlighted = true;
                 }
                 break;
 
@@ -566,7 +678,11 @@
                 filteredItems = FilteredItems;
                 if (IsOpen && filteredItems.Any())
                 {
-                    HighlightedIndex = (HighlightedIndex - 1 + filteredItems.Count) % filteredItems.Count;
+                    // With nothing highlighted yet, Up starts from the last option.
+                    HighlightedIndex = HighlightedIndex <= 0
+                        ? filteredItems.Count - 1
+                        : Math.Min(HighlightedIndex, filteredItems.Count) - 1;
+                    _revealHighlighted = true;
                 }
                 break;
         }
