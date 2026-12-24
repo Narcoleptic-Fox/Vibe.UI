@@ -212,7 +212,7 @@ public class UpdateComponentPackageTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_root, "Components"));
         foreach (var name in installed)
         {
-            await File.WriteAllTextAsync(ComponentFile(name), OldSource);
+            await OlderInstall.WriteAsync(_root, ComponentFile(name), OldSource);
         }
     }
 
