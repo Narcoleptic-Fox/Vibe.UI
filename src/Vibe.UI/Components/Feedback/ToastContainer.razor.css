@@ -11,7 +11,8 @@
     pointer-events: none;
 }
 
-.vibe-toast-container > * {
+/* The toasts are components of their own, which scoped styles reach only through ::deep. */
+.vibe-toast-container ::deep > .vibe-toast {
     pointer-events: auto;
 }
 

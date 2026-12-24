@@ -62,12 +62,12 @@ public class DateRangePickerTests : TestBase
     }
 
     [Fact]
-    public void DateRangePicker_OpensCalendar_WhenStartInputClicked()
+    public void DateRangePicker_OpensCalendar_OnArrowDownInTheStartInput()
     {
         // Act
         var cut = Render<DateRangePicker>();
         var startInput = cut.FindAll(".daterange-inputs input")[0];
-        startInput.Click();
+        startInput.KeyDown("ArrowDown");
 
         // Assert
         var popup = cut.Find(".daterange-popup");
@@ -75,12 +75,12 @@ public class DateRangePickerTests : TestBase
     }
 
     [Fact]
-    public void DateRangePicker_OpensCalendar_WhenEndInputClicked()
+    public void DateRangePicker_OpensCalendar_OnArrowDownInTheEndInput()
     {
         // Act
         var cut = Render<DateRangePicker>();
         var endInput = cut.FindAll(".daterange-inputs input")[1];
-        endInput.Click();
+        endInput.KeyDown("ArrowDown");
 
         // Assert
         var popup = cut.Find(".daterange-popup");
@@ -281,20 +281,17 @@ public class DateRangePickerTests : TestBase
         popupId.ShouldNotBeNullOrWhiteSpace();
         inputs[0].GetAttribute("aria-label")!.ShouldBe("Trip starts");
         inputs[1].GetAttribute("aria-label")!.ShouldBe("Trip ends");
-        inputs[0].GetAttribute("aria-haspopup")!.ShouldBe("dialog");
-        inputs[1].GetAttribute("aria-haspopup")!.ShouldBe("dialog");
-        inputs[0].GetAttribute("aria-expanded")!.ShouldBe("false");
-        inputs[1].GetAttribute("aria-expanded")!.ShouldBe("false");
-        inputs[0].GetAttribute("aria-controls")!.ShouldBe(popupId);
-        inputs[1].GetAttribute("aria-controls")!.ShouldBe(popupId);
+        trigger.GetAttribute("aria-haspopup")!.ShouldBe("dialog");
+        trigger.GetAttribute("aria-expanded")!.ShouldBe("false");
+
+        // The boxes are plain text boxes: a text box has no expanded state to announce.
+        inputs[0].HasAttribute("aria-expanded").ShouldBeFalse();
+        inputs[1].HasAttribute("aria-expanded").ShouldBeFalse();
 
         // Act
         trigger.Click();
 
         // Assert opened state
-        var openedInputs = cut.FindAll(".daterange-inputs input");
-        openedInputs[0].GetAttribute("aria-expanded")!.ShouldBe("true");
-        openedInputs[1].GetAttribute("aria-expanded")!.ShouldBe("true");
         cut.Find(".daterange-icon").GetAttribute("aria-expanded")!.ShouldBe("true");
 
         var popup = cut.Find(".daterange-popup");
@@ -436,7 +433,7 @@ public class DateRangePickerTests : TestBase
             .Add(p => p.StartDate, startDate)
             .Add(p => p.EndDate, startDate.AddDays(5)));
 
-        cut.FindAll(".daterange-inputs input")[0].KeyDown("Enter");
+        cut.FindAll(".daterange-inputs input")[0].KeyDown("ArrowDown");
 
         var focusedDay = FindStartDateButton(cut, startDate);
         focusedDay.GetAttribute("tabindex")!.ShouldBe("0");
@@ -541,7 +538,7 @@ public class DateRangePickerTests : TestBase
             .Add(p => p.StartDate, new System.DateTime(2024, 6, 10))
             .Add(p => p.EndDate, end));
 
-        cut.FindAll(".daterange-inputs input")[1].Click();
+        cut.FindAll(".daterange-inputs input")[1].KeyDown("ArrowDown");
         FindEndDateButton(cut, end).GetAttribute("tabindex")!.ShouldBe("0");
 
         FindEndDateButton(cut, end).KeyDown("ArrowLeft");
@@ -562,7 +559,7 @@ public class DateRangePickerTests : TestBase
             .Add(p => p.EndDate, new System.DateTime(2024, 6, 15)));
         var endInput = cut.FindAll(".daterange-inputs input")[1];
 
-        endInput.Click();
+        endInput.KeyDown("ArrowDown");
         cut.Find(".daterange-popup").KeyDown("Escape");
 
         cut.FindAll(".daterange-popup").ShouldBeEmpty();
@@ -599,6 +596,7 @@ public class DateRangePickerTests : TestBase
     {
         public System.DateTime? Start { get; set; } = new System.DateTime(2024, 6, 1);
         public System.DateTime? End { get; set; } = new System.DateTime(2024, 6, 20);
+        [Microsoft.AspNetCore.Components.Parameter]
         public bool Listen { get; set; } = true;
         public bool Accept { get; set; } = true;
         [Microsoft.AspNetCore.Components.Parameter]
@@ -894,5 +892,377 @@ public class DateRangePickerTests : TestBase
         // Assert
         cut.Find(".vibe-daterange-picker").ClassList.ShouldContain("vibe-daterange-picker-medium");
         cut.FindAll(".vibe-input-wrapper-medium").Count.ShouldBe(2);
+    }
+
+    private static readonly System.DateTime ParentStart = new(2024, 6, 1);
+    private static readonly System.DateTime ParentEnd = new(2024, 6, 20);
+    private static readonly System.DateTime PickedStart = new(2024, 6, 10);
+    private static readonly System.DateTime PickedEnd = new(2024, 6, 15);
+
+    private static string RangeText<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent =>
+        $"{StartText(cut)} to {EndText(cut)}";
+
+    private static string RangeOf(System.DateTime start, System.DateTime end) => $"{Shown(start)} to {Shown(end)}";
+
+    [Fact]
+    public void DateRangePicker_ParentThatAcceptsTheChange_ShowsTheNewRange()
+    {
+        // Arrange
+        var cut = Render<RangeHost>();
+
+        // Act
+        PickAndApply(cut, PickedStart, PickedEnd);
+
+        // Assert
+        cut.Instance.Start.ShouldBe(PickedStart);
+        RangeText(cut).ShouldBe(RangeOf(PickedStart, PickedEnd));
+
+        // Act
+        cut.InvokeAsync(cut.Instance.RerenderAsync);
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(PickedStart, PickedEnd));
+    }
+
+    [Fact]
+    public void DateRangePicker_ParentThatRefusesTheChange_KeepsShowingTheParentsRange()
+    {
+        // Arrange - the parent hears every callback and keeps its own range
+        var cut = Render<RangeHost>();
+        cut.Instance.Accept = false;
+
+        // Act
+        PickAndApply(cut, PickedStart, PickedEnd);
+
+        // Assert - told once, and what is shown is what the parent holds
+        cut.Instance.Calls.Count.ShouldBe(3);
+        cut.Instance.Start.ShouldBe(ParentStart);
+        RangeText(cut).ShouldBe(RangeOf(ParentStart, ParentEnd));
+
+        // The parameters are the parent's: the picker has not written them.
+        var picker = cut.FindComponent<DateRangePicker>().Instance;
+        picker.StartDate.ShouldBe(ParentStart);
+        picker.EndDate.ShouldBe(ParentEnd);
+
+        // Act
+        cut.InvokeAsync(cut.Instance.RerenderAsync);
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(ParentStart, ParentEnd));
+
+        // Act - the calendar reopens on the parent's range, not on the refused pick
+        cut.Find(".daterange-icon").Click();
+
+        // Assert
+        cut.Find(".daterange-calendar .daterange-day.range-start").GetAttribute("aria-label")
+            .ShouldBe($"Start date {ParentStart.ToString("D", System.Globalization.CultureInfo.CurrentCulture)}");
+    }
+
+    [Fact]
+    public void DateRangePicker_ParentThatRefusesAClear_KeepsItsRangeAndTheClearButton()
+    {
+        // Arrange
+        var cut = Render<RangeHost>(parameters => parameters.Add(p => p.Clearable, true));
+        cut.Instance.Accept = false;
+
+        // Act
+        cut.Find(".daterange-clear").Click();
+
+        // Assert
+        cut.Instance.Calls.Last().ShouldBe("range:null..null");
+        RangeText(cut).ShouldBe(RangeOf(ParentStart, ParentEnd));
+        cut.FindAll(".daterange-clear").Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void DateRangePicker_ParentThatDoesNotListen_ShowsTheAppliedRangeUntilItSetsOne()
+    {
+        // Arrange - dates passed in, no callback attached: nobody can pass the pick back
+        // from the first render. (Dropping them on a later render would not do: a parameter a
+        // render leaves out keeps the value it had.)
+        var cut = Render<RangeHost>(parameters => parameters.Add(p => p.Listen, false));
+
+        // Act
+        PickAndApply(cut, PickedStart, PickedEnd);
+
+        // Assert - the pick shows, and the parent's parameters are left as they were
+        cut.Instance.Calls.ShouldBeEmpty();
+        cut.Instance.Start.ShouldBe(ParentStart);
+        RangeText(cut).ShouldBe(RangeOf(PickedStart, PickedEnd));
+        var picker = cut.FindComponent<DateRangePicker>().Instance;
+        picker.StartDate.ShouldBe(ParentStart);
+        picker.EndDate.ShouldBe(ParentEnd);
+
+        // Act - a render that passes the same dates again changes nothing
+        cut.InvokeAsync(cut.Instance.RerenderAsync);
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(PickedStart, PickedEnd));
+
+        // Act - the calendar reopens on the range that is showing
+        cut.Find(".daterange-icon").Click();
+
+        // Assert
+        cut.Find(".daterange-calendar .daterange-day.range-start").GetAttribute("aria-label")
+            .ShouldBe($"Start date {PickedStart.ToString("D", System.Globalization.CultureInfo.CurrentCulture)}");
+        cut.Find(".daterange-icon").Click();
+
+        // Act - the parent sets a range of its own
+        cut.Instance.Start = new System.DateTime(2024, 7, 3);
+        cut.Instance.End = new System.DateTime(2024, 7, 9);
+        cut.InvokeAsync(cut.Instance.RerenderAsync);
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(new System.DateTime(2024, 7, 3), new System.DateTime(2024, 7, 9)));
+    }
+
+    [Fact]
+    public void DateRangePicker_WithOnlyTheStartBound_TreatsEachDateOnItsOwn()
+    {
+        // Arrange - the start is bound and its change is refused; nobody is bound to the end
+        var cut = Render<DateRangePicker>(parameters => parameters
+            .Add(p => p.StartDate, ParentStart)
+            .Add(p => p.EndDate, ParentEnd)
+            .Add(p => p.StartDateChanged, _ => { }));
+
+        // Act
+        PickAndApply(cut, PickedStart, PickedEnd);
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(ParentStart, PickedEnd));
+    }
+
+    [Fact]
+    public void DateRangePicker_WithNoDatesAndNoCallbacks_ShowsWhatWasApplied()
+    {
+        // Arrange - the plainest use: nothing passed in at all
+        var cut = Render<DateRangePicker>(parameters => parameters.Add(p => p.Clearable, true));
+        var today = System.DateTime.Today;
+
+        // Act
+        cut.Find(".daterange-icon").Click();
+        cut.FindAll(".daterange-preset-btn")[0].Click();
+        cut.Find(".daterange-apply-btn").Click();
+
+        // Assert
+        RangeText(cut).ShouldBe(RangeOf(today, today));
+
+        // Act
+        cut.Find(".daterange-clear").Click();
+
+        // Assert
+        RangeText(cut).ShouldBe(" to ");
+        cut.FindAll(".daterange-clear").ShouldBeEmpty();
+    }
+
+    private static void Type<T>(IRenderedComponent<T> cut, int box, string text)
+        where T : Microsoft.AspNetCore.Components.IComponent
+    {
+        cut.FindAll(".daterange-inputs input")[box].Input(text);
+        cut.FindAll(".daterange-inputs input")[box].Change(text);
+    }
+
+    [Fact]
+    public void Typing_ReportsTheDateWhenTheBoxIsLeft_AndNotBefore()
+    {
+        var cut = Render<RangeHost>();
+
+        cut.FindAll(".daterange-inputs input")[0].Input("6/1");
+        cut.InvokeAsync(cut.Instance.RerenderAsync);
+        cut.Instance.Calls.ShouldBeEmpty();
+        StartText(cut).ShouldBe("6/1", "a render of the page keeps half a date");
+
+        Type(cut, 0, "6/10/2024");
+
+        cut.Instance.Start.ShouldBe(new System.DateTime(2024, 6, 10));
+        cut.Instance.Calls.Last().ShouldBe("range:2024-06-10..2024-06-20");
+        cut.Instance.Calls.Count.ShouldBe(3);
+        StartText(cut).ShouldBe(Shown(new System.DateTime(2024, 6, 10)));
+    }
+
+    [Theory]
+    [InlineData("MM/dd/yyyy", "en-US", "06/04/2024")]
+    [InlineData("MM/dd/yyyy", "en-US", "6/4/2024")]
+    [InlineData("MM/dd/yyyy", "en-US", "6-4-24")]
+    [InlineData("MM/dd/yyyy", "en-US", " 6.4.2024 ")]
+    [InlineData("MM/dd/yyyy", "en-US", "2024-06-04")]
+    // The format decides which part is the month, and not the culture.
+    [InlineData("MM/dd/yyyy", "en-GB", "6/4/2024")]
+    [InlineData("dd.MM.yyyy", "en-US", "4/6/2024")]
+    [InlineData("dd.MM.yyyy", "de-DE", "4.6.24")]
+    [InlineData("d MMM yyyy", "en-US", "4 Jun 2024")]
+    [InlineData("d", "en-US", "06-04-2024")]
+    public void Typing_ReadsADateTheWayTheFormatIsWritten(string format, string culture, string text)
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            System.DateTime? reported = null;
+            var cut = Render<DateRangePicker>(parameters => parameters
+                .Add(p => p.Format, format)
+                .Add(p => p.StartDateChanged, date => reported = date));
+
+            Type(cut, 0, text);
+
+            reported.ShouldBe(new System.DateTime(2024, 6, 4));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    [Theory]
+    [InlineData("soon")]
+    [InlineData("13/13/2024")]
+    [InlineData("6/4")]
+    public void Typing_TextThatIsNotADate_StaysWithAMessageAndIsNotReported(string text)
+    {
+        var cut = Render<RangeHost>();
+
+        Type(cut, 1, text);
+
+        cut.Instance.Calls.ShouldBeEmpty();
+        EndText(cut).ShouldBe(text);
+        var box = cut.FindAll(".daterange-inputs input")[1];
+        box.GetAttribute("aria-invalid").ShouldBe("true");
+        var message = cut.Find(".daterange-error");
+        message.TextContent.ShouldStartWith("Enter a date like ");
+        box.GetAttribute("aria-describedby").ShouldBe(message.Id);
+        box.GetAttribute("aria-errormessage").ShouldBe(message.Id);
+
+        // Put right, the message goes.
+        Type(cut, 1, "6/25/2024");
+        cut.FindAll(".daterange-error").ShouldBeEmpty();
+        cut.FindAll(".daterange-inputs input")[1].HasAttribute("aria-invalid").ShouldBeFalse();
+        cut.Instance.End.ShouldBe(new System.DateTime(2024, 6, 25));
+    }
+
+    [Fact]
+    public void Typing_ADateOutsideTheLimits_SaysWhatTheyAre()
+    {
+        var reported = 0;
+        var cut = Render<DateRangePicker>(parameters => parameters
+            .Add(p => p.MinDate, ParentStart)
+            .Add(p => p.MaxDate, ParentEnd)
+            .Add(p => p.StartDateChanged, _ => reported++));
+
+        Type(cut, 0, "5/31/2024");
+
+        reported.ShouldBe(0);
+        cut.Find(".daterange-error").TextContent
+            .ShouldBe($"Enter a date from {Shown(ParentStart)} to {Shown(ParentEnd)}.");
+    }
+
+    [Fact]
+    public void Typing_AnEndBeforeTheStart_WaitsForAStartThatFits()
+    {
+        var cut = Render<RangeHost>();
+
+        Type(cut, 1, "5/20/2024");
+
+        cut.Instance.Calls.ShouldBeEmpty();
+        cut.Find(".daterange-error").TextContent.ShouldBe($"Enter an end date on or after {Shown(ParentStart)}.");
+
+        Type(cut, 0, "5/10/2024");
+
+        cut.Instance.Calls.Last().ShouldBe("range:2024-05-10..2024-05-20");
+        cut.FindAll(".daterange-error").ShouldBeEmpty();
+        RangeText(cut).ShouldBe(RangeOf(new System.DateTime(2024, 5, 10), new System.DateTime(2024, 5, 20)));
+    }
+
+    [Fact]
+    public void Typing_AStartAfterTheEnd_LeavesTheEndToBeChosenAgain()
+    {
+        var cut = Render<RangeHost>();
+
+        Type(cut, 0, "7/1/2024");
+
+        cut.Instance.Calls.Last().ShouldBe("range:2024-07-01..null");
+    }
+
+    [Fact]
+    public void Typing_NothingClearsOneDate_AndTheSameDateIsNotReported()
+    {
+        var cut = Render<RangeHost>();
+
+        Type(cut, 0, "6/1/2024");
+        cut.Instance.Calls.ShouldBeEmpty();
+        StartText(cut).ShouldBe(Shown(ParentStart));
+
+        Type(cut, 1, string.Empty);
+        cut.Instance.Calls.Last().ShouldBe("range:2024-06-01..null");
+    }
+
+    [Fact]
+    public void Typing_ADateTheParentRefuses_ShowsTheParentsDateAgain()
+    {
+        var cut = Render<RangeHost>();
+        cut.Instance.Accept = false;
+
+        Type(cut, 0, "6/10/2024");
+
+        cut.Instance.Calls.Count.ShouldBe(3);
+        RangeText(cut).ShouldBe(RangeOf(ParentStart, ParentEnd));
+    }
+
+    [Fact]
+    public void Clear_RemovesRefusedText_AndReportsNothingWhenThereWasNoRange()
+    {
+        var changes = 0;
+        var cut = Render<DateRangePicker>(parameters => parameters
+            .Add(p => p.Clearable, true)
+            .Add(p => p.OnChange, _ => changes++));
+        Type(cut, 0, "soon");
+
+        cut.Find(".daterange-clear").Click();
+
+        StartText(cut).ShouldBeEmpty();
+        cut.FindAll(".daterange-error").ShouldBeEmpty();
+        changes.ShouldBe(0);
+    }
+
+    [Fact]
+    public void ACalendarRange_ReplacesRefusedText()
+    {
+        var cut = Render<RangeHost>();
+        Type(cut, 0, "soon");
+
+        PickAndApply(cut, PickedStart, PickedEnd);
+
+        RangeText(cut).ShouldBe(RangeOf(PickedStart, PickedEnd));
+        cut.FindAll(".daterange-error").ShouldBeEmpty();
+    }
+
+    private sealed class Booking
+    {
+        public System.DateTime? From { get; set; } = ParentStart;
+        public System.DateTime? To { get; set; } = ParentEnd;
+    }
+
+    [Fact]
+    public void InAForm_ADateIsReportedAsChanged_AndRefusedTextHoldsBackTheSubmit()
+    {
+        var booking = new Booking();
+        var context = new Microsoft.AspNetCore.Components.Forms.EditContext(booking);
+        var changed = new List<string>();
+        context.OnFieldChanged += (_, args) => changed.Add(args.FieldIdentifier.FieldName);
+        var cut = Render<DateRangePicker>(parameters => parameters
+            .AddCascadingValue(context)
+            .Bind(p => p.StartDate, booking.From, value => booking.From = value, () => booking.From)
+            .Bind(p => p.EndDate, booking.To, value => booking.To = value, () => booking.To));
+
+        Type(cut, 0, "6/3/2024");
+        booking.From.ShouldBe(new System.DateTime(2024, 6, 3));
+        changed.ShouldBe(new[] { nameof(Booking.From), nameof(Booking.To) });
+        context.Validate().ShouldBeTrue();
+
+        Type(cut, 1, "soon");
+        context.Validate().ShouldBeFalse();
+        context.GetValidationMessages(() => booking.To!).Single().ShouldStartWith("Enter a date like ");
+
+        Type(cut, 1, "6/9/2024");
+        context.Validate().ShouldBeTrue();
     }
 }

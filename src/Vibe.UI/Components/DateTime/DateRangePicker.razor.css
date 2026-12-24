@@ -31,9 +31,24 @@
   color: var(--vibe-muted-foreground);
 }
 
+/* The typed text stops short of the calendar button, which sits over the end of this box. */
+::deep .daterange-end-input input {
+  padding-right: 2.25rem;
+}
+
+.daterange-error {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--vibe-destructive-text);
+}
+
+/* A 24px target around a 16px icon. */
 .daterange-icon {
   position: absolute;
-  right: 0.75rem;
+  right: 0.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--vibe-radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -55,7 +70,7 @@
 
 /* The calendar button sits inside the end box, so it moves left by the width of the lane. */
 .vibe-daterange-picker-clearable .daterange-icon {
-  right: 2.5rem;
+  right: 2.25rem;
 }
 
 .daterange-clear {
@@ -110,10 +125,39 @@
   padding: 0.75rem;
 }
 
+/* Opened above the page by vibe-floating.js, where no scrolling or clipping parent can cut it off.
+   The rule before this one places it until the script is there, or if it never is. */
+.daterange-popup[data-floating] {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  max-height: var(--vibe-floating-max-height, none);
+  overflow-y: auto;
+  /* Keeps a day reached with the keyboard clear of the footer below. */
+  scroll-padding-bottom: 4rem;
+}
+
+/* In a window too short for the calendars they scroll, and Apply stays in reach. */
+.daterange-popup[data-floating] .daterange-footer {
+  position: sticky;
+  bottom: -0.75rem;
+  margin-inline: -0.75rem;
+  margin-bottom: -0.75rem;
+  padding: 0.75rem;
+  background: var(--vibe-popover);
+}
+
 .daterange-backdrop {
   position: fixed;
   inset: 0;
   z-index: 40;
+  /* The browser gives an element in the top layer a size, border, padding and color of its own. */
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .daterange-header {
@@ -254,11 +298,15 @@
 }
 
 @media (max-width: 640px) {
-  .daterange-popup {
+  /* Two calendars fill a narrow window, so there the script's position does not count. */
+  .daterange-popup,
+  .daterange-popup[data-floating] {
     position: fixed;
-    inset: 1rem;
+    inset: 1rem !important;
     width: auto;
+    height: auto;
     max-height: calc(100dvh - 2rem);
+    scroll-padding-bottom: 11rem;
     margin: 0;
     overflow-y: auto;
     overscroll-behavior: contain;

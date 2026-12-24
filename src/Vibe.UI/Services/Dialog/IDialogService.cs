@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Vibe.UI.Enums;
 
 namespace Vibe.UI.Services.Dialog;
 
@@ -13,12 +14,42 @@ public interface IDialogService
     Task ShowAlertAsync(string title, string message, string okText = "OK");
 
     /// <summary>Asks a yes or no question.</summary>
+    /// <param name="title">The dialog's title.</param>
+    /// <param name="message">The question.</param>
+    /// <param name="okText">The text of the button that says yes.</param>
+    /// <param name="cancelText">The text of the button that says no.</param>
+    /// <param name="tone">The color of the button that says yes.</param>
     /// <returns>True if the OK button was pressed. False for Cancel and for a dismissal.</returns>
-    Task<bool> ShowConfirmAsync(string title, string message, string okText = "OK", string cancelText = "Cancel");
+    Task<bool> ShowConfirmAsync(
+        string title,
+        string message,
+        string okText = "OK",
+        string cancelText = "Cancel",
+        DialogTone tone = DialogTone.Primary);
 
     /// <summary>Asks for a line of text.</summary>
-    /// <returns>The text when OK was pressed, which may be empty. Null for Cancel and for a dismissal.</returns>
-    Task<string?> ShowPromptAsync(string title, string message, string defaultValue = "", string okText = "OK", string cancelText = "Cancel");
+    /// <param name="title">The dialog's title.</param>
+    /// <param name="message">The question, which is also the text box's name.</param>
+    /// <param name="defaultValue">The text the box starts with.</param>
+    /// <param name="okText">The text of the button that gives the answer.</param>
+    /// <param name="cancelText">The text of the button that does not.</param>
+    /// <param name="required">
+    /// Whether an answer has to say something. The OK button is then disabled while the box is
+    /// empty or blank, and the answer comes back without spaces around it.
+    /// </param>
+    /// <param name="tone">The color of the OK button.</param>
+    /// <returns>
+    /// The text when OK or Enter was pressed, which may be empty unless <paramref name="required"/>
+    /// is set. Null for Cancel and for a dismissal.
+    /// </returns>
+    Task<string?> ShowPromptAsync(
+        string title,
+        string message,
+        string defaultValue = "",
+        string okText = "OK",
+        string cancelText = "Cancel",
+        bool required = false,
+        DialogTone tone = DialogTone.Primary);
 
     /// <summary>
     /// Shows a component as a dialog and gives back its answer. The component says what it

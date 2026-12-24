@@ -89,8 +89,17 @@ bool confirmed = await DialogService.ShowConfirmAsync("Confirm Action",
                                                       "Are you sure you want to proceed?",
                                                       "Yes", "No");
 
+// The color of the OK button: DialogTone.Primary (the default), Warning or Destructive.
+bool removed = await DialogService.ShowConfirmAsync("Remove the part?", "It cannot be undone.",
+                                                    "Remove", "Keep", DialogTone.Destructive);
+
 // A line of text. The text for OK, which may be empty. Null when cancelled or dismissed.
 string? name = await DialogService.ShowPromptAsync("User Input", "Please enter your name:", "John Doe");
+
+// Required: OK is disabled until something is entered, and the answer comes back trimmed.
+string? why = await DialogService.ShowPromptAsync("Cancel the order", "Why is it cancelled?",
+                                                  okText: "Cancel order", required: true,
+                                                  tone: DialogTone.Destructive);
 
 // A component of your own, with a typed answer.
 DialogResult<string> answer = await DialogService.ShowAsync<ReasonDialog, string>(

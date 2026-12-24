@@ -165,3 +165,18 @@
 .dark .vibe-select-wrapper:focus-within {
     border-color: var(--vibe-ring);
 }
+
+/* Forced colors (Windows high contrast) drops box-shadow, so focus is drawn as an outline there. */
+@media (forced-colors: active) {
+    .vibe-select-wrapper:focus-within {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vibe-select-wrapper,
+    .vibe-select-input {
+        transition: none;
+    }
+}

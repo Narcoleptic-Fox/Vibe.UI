@@ -7,7 +7,7 @@
 @inject IJSRuntime JSRuntime
 @inherits Base.VibeComponent
 
-<div @attributes="AdditionalAttributes" class="@CombinedClass">
+<div @attributes="AdditionalAttributes" class="@CombinedClass" @ref="_rootReference">
     <div class="combobox-trigger">
         <input @ref="_inputReference" id="@InputId" type="text" class="combobox-input" placeholder="@Placeholder" value="@InputValue"
             @oninput="OnInputChanged" @onfocus="OpenDropdown" @onclick="OpenDropdown" @onclick:stopPropagation="true" @onblur="OnInputBlur" @onkeydown="OnKeyDown" disabled="@Disabled"
@@ -76,6 +76,7 @@
     }
 
     private ElementReference _inputReference;
+    private ElementReference _rootReference;
 
     /// <inheritdoc/>
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -98,6 +99,9 @@
         catch (Exception exception) when (IsRecoverableJsInteropException(exception))
         {
         }
+
+        await FloatingPanel.WatchAsync(
+            JSRuntime, "./_content/Vibe.UI/js/vibe-floating.js", _rootReference, ".combobox-trigger", ".combobox-content", gap: 4, matchWidth: true);
     }
 
     private static bool IsRecoverableJsInteropException(Exception exception) =>

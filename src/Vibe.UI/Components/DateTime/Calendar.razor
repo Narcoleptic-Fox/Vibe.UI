@@ -1,6 +1,8 @@
 @namespace Vibe.UI.Components
 @inherits Base.VibeComponent
 @using System.Globalization
+@inject IJSRuntime JSRuntime
+@implements IAsyncDisposable
 
 <div class="@CombinedClass" role="group" aria-label="@AriaLabel" @attributes="AdditionalAttributes">
     <div class="calendar-header">
@@ -26,36 +28,47 @@
             </svg>
         </button>
     </div>
-    <div class="calendar-weekdays" role="row">
-        @for (var weekdayIndex = 0; weekdayIndex < DayNames.Length; weekdayIndex++)
+    <div @ref="_gridReference" class="calendar-days" role="grid" aria-labelledby="@MonthYearId">
+        <div class="calendar-weekdays" role="row">
+            @for (var weekdayIndex = 0; weekdayIndex < DayNames.Length; weekdayIndex++)
+            {
+                <div class="calendar-weekday" role="columnheader" aria-label="@FullDayNames[weekdayIndex]">@DayNames[weekdayIndex]</div>
+            }
+        </div>
+        @for (var firstCell = 0; firstCell < FirstDayOfMonth + DaysInMonth; firstCell += 7)
         {
-            <div class="calendar-weekday" role="columnheader" aria-label="@FullDayNames[weekdayIndex]">@DayNames[weekdayIndex]</div>
-        }
-    </div>
-    <div class="calendar-days" role="grid" aria-labelledby="@MonthYearId">
-        @for (var i = 0; i < FirstDayOfMonth; i++)
-        {
-            <div class="calendar-day empty" role="presentation" aria-hidden="true"></div>
-        }
-        @for (var day = 1; day <= DaysInMonth; day++)
-        {
-            var currentDate = new DateTime(CurrentDate.Year, CurrentDate.Month, day);
-            var isSelected = IsSelected(currentDate);
-            var isToday = IsToday(currentDate);
-            var isOutsideRange = IsOutsideRange(currentDate);
+            <div @key="(CurrentDate, firstCell)" class="calendar-week" role="row">
+                @for (var cell = firstCell; cell < Math.Min(firstCell + 7, FirstDayOfMonth + DaysInMonth); cell++)
+                {
+                    if (cell < FirstDayOfMonth)
+                    {
+                        <div class="calendar-day empty" role="presentation" aria-hidden="true"></div>
+                        continue;
+                    }
 
-            <button type="button"
-                class="calendar-day @(isSelected ? "selected" : "") @(isToday ? "today" : "") @(isOutsideRange ? "disabled" : "")"
-                role="gridcell"
-                aria-label="@GetDayAriaLabel(currentDate, isSelected, isToday, isOutsideRange)"
-                aria-selected="@AriaBool(isSelected)"
-                aria-current="@GetAriaCurrent(isToday)"
-                aria-disabled="@AriaBool(isOutsideRange)"
-                @onclick="() => OnDateSelected(currentDate)"
-                @onkeydown="e => OnDayKeyDown(e, currentDate)"
-                disabled="@isOutsideRange">
-                @day
-            </button>
+                    var day = cell - FirstDayOfMonth + 1;
+                    var currentDate = new DateTime(CurrentDate.Year, CurrentDate.Month, day);
+                    var isSelected = IsSelected(currentDate);
+                    var isToday = IsToday(currentDate);
+                    var isOutsideRange = IsOutsideRange(currentDate);
+
+                    <button type="button"
+                        @key="currentDate"
+                        @ref="_dayReferences[day]"
+                        class="calendar-day @(isSelected ? "selected" : "") @(isToday ? "today" : "") @(isOutsideRange ? "disabled" : "")"
+                        role="gridcell"
+                        tabindex="@(currentDate == TabStopDate ? 0 : -1)"
+                        aria-label="@GetDayAriaLabel(currentDate, isSelected, isToday, isOutsideRange)"
+                        aria-selected="@AriaBool(isSelected)"
+                        aria-current="@GetAriaCurrent(isToday)"
+                        aria-disabled="@AriaBool(isOutsideRange)"
+                        @onclick="() => OnDateSelected(currentDate)"
+                        @onkeydown="e => OnDayKeyDown(e, currentDate)"
+                        disabled="@isOutsideRange">
+                        @day
+                    </button>
+                }
+            </div>
         }
     </div>
 </div>
@@ -108,6 +121,31 @@
     private DateTime CurrentDate { get; set; } = new(DateTime.Today.Year, DateTime.Today.Month, 1);
 
     private DateTime? _previousSelectedDate;
+
+    private readonly ElementReference[] _dayReferences = new ElementReference[32];
+    private ElementReference _gridReference;
+    private IJSObjectReference? _domModule;
+    private DateTime? _focusedDate;
+    private bool _focusPending;
+
+    /// <summary>
+    /// The one day Tab stops at. The arrow keys move between days from there.
+    /// </summary>
+    private DateTime TabStopDate
+    {
+        get
+        {
+            foreach (var candidate in new[] { _focusedDate, SelectedDate?.Date, DateTime.Today })
+            {
+                if (candidate is { } date && IsInDisplayedMonth(date) && !IsOutsideRange(date))
+                {
+                    return date;
+                }
+            }
+
+            return MinDate is { } minimum && IsInDisplayedMonth(minimum) ? minimum.Date : CurrentDate;
+        }
+    }
 
     private readonly string MonthYearId = $"vibe-calendar-month-{Guid.NewGuid():N}";
 
@@ -227,8 +265,107 @@
         if (e.Key is "Enter" or " ")
         {
             await OnDateSelected(date);
+            return;
+        }
+
+        DateTime? target = null;
+
+        try
+        {
+            target = e.Key switch
+            {
+                "ArrowLeft" => date.AddDays(-1),
+                "ArrowRight" => date.AddDays(1),
+                "ArrowUp" => date.AddDays(-7),
+                "ArrowDown" => date.AddDays(7),
+                "Home" => date.AddDays(-(int)date.DayOfWeek),
+                "End" => date.AddDays(6 - (int)date.DayOfWeek),
+                "PageUp" => date.AddMonths(-1),
+                "PageDown" => date.AddMonths(1),
+                _ => null
+            };
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            // The first and last days a DateTime can hold have no neighbor on one side.
+        }
+
+        if (target is { } day)
+        {
+            MoveFocus(day);
         }
     }
+
+    private void MoveFocus(DateTime date)
+    {
+        if (date < MinDate?.Date)
+        {
+            date = MinDate.Value.Date;
+        }
+        else if (date > MaxDate?.Date)
+        {
+            date = MaxDate.Value.Date;
+        }
+
+        CurrentDate = new DateTime(date.Year, date.Month, 1);
+        _focusedDate = date;
+        _focusPending = true;
+    }
+
+    private bool IsInDisplayedMonth(DateTime date) =>
+        date.Year == CurrentDate.Year && date.Month == CurrentDate.Month;
+
+    /// <inheritdoc/>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (_focusPending)
+            {
+                _focusPending = false;
+                await _dayReferences[TabStopDate.Day].FocusAsync();
+            }
+
+            if (firstRender)
+            {
+                // These keys act on the calendar, so they must not also scroll the page, and Enter and
+                // Space must not also click the day, which would report it twice.
+                _domModule = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                    "import", "./_content/Vibe.UI/js/vibe-dom.js");
+                await _domModule.InvokeVoidAsync(
+                    "initializeKeyGuard",
+                    _gridReference,
+                    "[role=gridcell]",
+                    new[]
+                    {
+                        "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown",
+                        "Enter", " "
+                    });
+            }
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_domModule is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _domModule.DisposeAsync();
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
+
+    private static bool IsRecoverableJsInteropException(Exception exception) =>
+        exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
 
     /// <summary>
     /// Handles when a date is selected.

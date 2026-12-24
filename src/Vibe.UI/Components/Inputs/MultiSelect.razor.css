@@ -100,6 +100,17 @@
   padding: 0.25rem;
   max-height: 15rem;
   overflow-y: auto;
+  color: var(--vibe-popover-foreground);
+}
+
+/* Opened above the page by vibe-floating.js, where no scrolling or clipping parent can cut it off.
+   The rule before this one places it until the script is there, or if it never is. */
+.vibe-multiselect .multiselect-dropdown[data-floating] {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  max-height: min(15rem, var(--vibe-floating-max-height, 15rem));
 }
 
 .vibe-multiselect .multiselect-option {
@@ -232,4 +243,18 @@
   .vibe-multiselect .multiselect-container {
     transition: none;
   }
+}
+
+/* Forced colors drops backgrounds and box-shadow, which show the focused box and the option the
+   arrow keys are on. */
+@media (forced-colors: active) {
+    .vibe-multiselect .multiselect-container:focus-within {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+
+    .vibe-multiselect .multiselect-option.highlighted {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
 }

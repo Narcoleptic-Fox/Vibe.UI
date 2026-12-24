@@ -3,7 +3,7 @@
 @inject IJSRuntime JSRuntime
 @implements IAsyncDisposable
 
-<div class="@CombinedClass" @attributes="AdditionalAttributes">
+<div class="@CombinedClass" @attributes="AdditionalAttributes" @ref="_rootReference">
     <button id="@_triggerId"
             type="button"
             class="@CombineClasses("dropdown-trigger", TriggerClass)"
@@ -38,10 +38,12 @@
 
 @code {
     private const string KeyboardModulePath = "./_content/Vibe.UI/js/vibe-menu-keyboard.js";
+    private const string FloatingModulePath = "./_content/Vibe.UI/js/vibe-floating.js";
 
     private readonly string _triggerId = $"dropdown-trigger-{Guid.NewGuid():N}";
     private readonly string _contentId = $"dropdown-content-{Guid.NewGuid():N}";
     private bool _isOpen;
+    private ElementReference _rootReference;
     private ElementReference _triggerReference;
     private ElementReference _contentReference;
     private PendingFocus _pendingFocus;
@@ -97,13 +99,15 @@
     public bool CloseOnSelect { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets the position of the dropdown.
+    /// Gets or sets the side of the trigger the menu opens on: bottom, top, left or right. It opens
+    /// on the opposite side when it does not fit and there is more room there.
     /// </summary>
     [Parameter]
     public string Position { get; set; } = "bottom";
 
     /// <summary>
-    /// Gets or sets the alignment of the dropdown.
+    /// Gets or sets how the menu lines up with the trigger: start, center or end. It is moved to
+    /// stay inside the window.
     /// </summary>
     [Parameter]
     public string Align { get; set; } = "start";
@@ -118,6 +122,12 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
+
+        if (firstRender)
+        {
+            await FloatingPanel.WatchAsync(
+                JSRuntime, FloatingModulePath, _rootReference, ".dropdown-trigger", ".dropdown-content", ".dropdown-backdrop");
+        }
 
         try
         {
@@ -276,7 +286,7 @@
 
     public async ValueTask DisposeAsync()
     {
-        if (_keyboardModule != null)
+        if (_keyboardModule is not null)
         {
             try
             {

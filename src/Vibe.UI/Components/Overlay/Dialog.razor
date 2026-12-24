@@ -40,6 +40,10 @@
     private IJSObjectReference? _dialogModule;
     private DotNetObjectReference<Dialog>? _dotNetReference;
     private bool _focusTrapActive;
+
+    // The script tells Escape for this dialog from Escape for a list or calendar open inside it.
+    // A key event that arrives here cannot, so it counts only while the script is not listening.
+    private bool _scriptHandlesEscape;
     private ElementReference _dialogRef;
     private readonly string _dialogKey = $"vibe-dialog-{Guid.NewGuid():N}";
     private readonly string _titleId = $"vibe-dialog-title-{Guid.NewGuid():N}";
@@ -136,6 +140,7 @@
             }
 
             _focusTrapActive = true;
+            _scriptHandlesEscape = CloseOnEscape;
         }
         else if (!_isOpen && _focusTrapActive)
         {
@@ -149,7 +154,7 @@
     /// <param name="e">Keyboard event args</param>
     private async Task HandleKeyDown(KeyboardEventArgs e)
     {
-        if (e.Key == "Escape" && CloseOnEscape)
+        if (e.Key == "Escape" && CloseOnEscape && !_scriptHandlesEscape)
         {
             await CloseDialog();
         }
@@ -239,6 +244,7 @@
         }
 
         _focusTrapActive = false;
+        _scriptHandlesEscape = false;
     }
 
     private static string? NormalizeOptionalText(string? value) =>

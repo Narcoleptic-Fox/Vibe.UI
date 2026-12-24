@@ -50,7 +50,8 @@
             Give it a provider and write the columns inside, as you would inside a
             <code>QuickGrid</code>. The provider is asked for a page number, a page size and a
             sort; it answers with the items and the total. It names nothing from your server's
-            contract, so mapping onto your own paged query is a few lines.
+            contract, so mapping onto your own paged query is a few lines. The items may be any
+            sequence, an <code>IEnumerable</code> included.
         </p>
         <CodeBlock Code="@UsageCode" Language="razor" />
     </section>
@@ -87,6 +88,93 @@
                 A column over something that is not a property of the row, such as
                 <code>s => s.Customer.Name</code> or a sum, is an ordinary
                 <code>PropertyColumn</code>: give it a <code>Title</code>.
+            </li>
+        </ul>
+    </section>
+
+    <section class="vibe-mb-12">
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Cells you draw yourself</h2>
+        <p class="vibe-text-muted-foreground vibe-mb-3">
+            Write content inside a <code>VibeColumn</code> and it is drawn in place of the
+            property's text. It is given the row, as <code>context</code>. The title, the sort and
+            the alignment stay the property's, which a <code>TemplateColumn</code> would leave to
+            you.
+        </p>
+        <CodeBlock Code="@TemplateCode" Language="razor" />
+        <p class="vibe-text-muted-foreground vibe-mt-4">
+            In a column with an <code>Href</code> the content is inside the row's link, so it must
+            hold nothing that can itself be clicked.
+        </p>
+    </section>
+
+    <section class="vibe-mb-12">
+        <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Toolbar, page size, fixed header and column widths</h2>
+        <p class="vibe-text-muted-foreground vibe-mb-3">
+            Each is off until you ask for it, and each works without the others.
+        </p>
+        <div class="vibe-p-4 sm:vibe-p-6 vibe-bg-card vibe-rounded-lg vibe-border vibe-border-border vibe-mb-4" data-testid="grid-list">
+            <VibeGrid @ref="listGrid" TGridItem="Part" ItemsProvider="ProvideList" ItemKey="part => part.Id" AriaLabel="All parts"
+                      PageSizeOptions="[10, 25, 50, 100]" MaxHeight="20rem" ResizableColumns="true" PaginationLabel="Pages of all parts">
+                <Toolbar>
+                    <div class="vibe-max-w-xs">
+                        <Input TValue="string" Id="grid-list-filter" Label="Find a part" Value="@listFilter"
+                               ValueChanged="ApplyListFilter" />
+                    </div>
+                    <Button Variant="ButtonVariant.Outline" OnClick="@(() => ApplyListFilter(null))">Clear</Button>
+                </Toolbar>
+                <ChildContent>
+                    <VibeColumn Property="part => part.Name" Sortable="true" />
+                    <VibeColumn Property="part => part.Stock" Sortable="true">
+                        <Badge Variant="@(context.Stock == 0 ? "secondary" : "default")">
+                            @(context.Stock == 0 ? "Out of stock" : $"{context.Stock} in stock")
+                        </Badge>
+                    </VibeColumn>
+                    <PropertyColumn Property="part => part.Id" Title="Number" Align="Align.End" />
+                    <TemplateColumn Title="Actions" Align="Align.End">
+                        <DropdownMenu Position="bottom" Align="end" TriggerAriaLabel="@($"Actions for {context.Name}")">
+                            <TriggerContent><Icon Name="more-horizontal" Size="16" /></TriggerContent>
+                            <Content>
+                                <button type="button" class="dropdown-item" role="menuitem"
+                                        @onclick="@(() => listAction = $"Reordered {context.Name}")">
+                                    <span>Reorder</span>
+                                </button>
+                                <button type="button" class="dropdown-item" role="menuitem"
+                                        @onclick="@(() => listAction = $"Retired {context.Name}")">
+                                    <span>Retire</span>
+                                </button>
+                            </Content>
+                        </DropdownMenu>
+                    </TemplateColumn>
+                </ChildContent>
+            </VibeGrid>
+            <p class="vibe-text-sm vibe-text-muted-foreground vibe-mt-4" data-testid="grid-list-action">
+                Last action: @(listAction ?? "none").
+            </p>
+        </div>
+        <CodeBlock Code="@ListCode" Language="razor" />
+        <ul class="vibe-space-y-2 vibe-text-muted-foreground vibe-mt-4">
+            <li>
+                <strong>Toolbar.</strong> <code>Toolbar</code> is a row above the table for what
+                belongs to the list. The grid lays it out and does nothing else with it. With it
+                set, the columns go inside <code>&lt;ChildContent&gt;</code>.
+            </li>
+            <li>
+                <strong>Page size.</strong> <code>PageSizeOptions</code> lets the user choose. A
+                new size shows the page that holds the row that was at the top, and costs one
+                request. The choice lasts as long as the grid is on the page; to keep it longer,
+                write <code>@@bind-PageSize</code> and store the value.
+            </li>
+            <li>
+                <strong>Fixed header.</strong> With a <code>MaxHeight</code>, any CSS length, the
+                rows scroll and the header stays. Another page, sort or page size starts at its
+                first row again.
+            </li>
+            <li>
+                <strong>Column widths.</strong> With <code>ResizableColumns</code> the edge of
+                each column can be dragged, or moved with the arrow keys once it has focus. The
+                other columns keep their widths, and a table that gets wider than the grid scrolls
+                sideways. Enter or a double click on an edge puts all of them back. The widths
+                last as long as the grid is on the page.
             </li>
         </ul>
     </section>
@@ -353,7 +441,8 @@
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Installation</h2>
         <CodeBlock Code="vibe add vibegrid" Language="bash" />
         <p class="vibe-mt-3 vibe-text-sm vibe-text-muted-foreground">
-            Copies <code>Pagination</code> and <code>Button</code> with it, and adds a reference to
+            Copies the components it draws, such as <code>Pagination</code> and
+            <code>Select</code>, with it, and adds a reference to
             <code>Microsoft.AspNetCore.Components.QuickGrid</code> to your project. A reference
             you already have is left as it is.
         </p>
@@ -425,6 +514,29 @@
         }
     }
 
+    private VibeGrid<Part>? listGrid;
+    private string listFilter = string.Empty;
+    private string? listAction;
+
+    private ValueTask<VibeGridPage<Part>> ProvideList(VibeGridRequest request)
+    {
+        Func<Part, object> by = request.SortBy == nameof(Part.Stock) ? part => part.Stock : part => part.Name;
+        IEnumerable<Part> matching = Parts.Where(part =>
+            part.Name.Contains(listFilter, StringComparison.OrdinalIgnoreCase));
+        matching = request.SortDescending ? matching.OrderByDescending(by) : matching.OrderBy(by);
+        return ValueTask.FromResult(new VibeGridPage<Part>(
+            matching.Skip(request.Page * request.PageSize).Take(request.PageSize), matching.Count()));
+    }
+
+    private async Task ApplyListFilter(string? value)
+    {
+        if ((value ?? string.Empty) != listFilter)
+        {
+            listFilter = value ?? string.Empty;
+            await listGrid!.RefreshAsync(toFirstPage: true);
+        }
+    }
+
     private static readonly (string Action, string Alone, string Wrapped)[] RequestRows =
     [
         ("Page load", "2, or 1 and 1 more at the next render", "1"),
@@ -439,7 +551,15 @@
     [
         ("ItemsProvider", "Func<VibeGridRequest, ValueTask<VibeGridPage<TGridItem>>>", "required", "Fetches one page. Asked once for each different question"),
         ("ChildContent", "RenderFragment", "null", "The columns: VibeColumn, or QuickGrid's PropertyColumn and TemplateColumn"),
-        ("PageSize", "int", "10", "How many rows a page holds"),
+        ("Toolbar", "RenderFragment?", "null", "Shown above the table, for what belongs to the list: a search box, a filter, an \"Add\" button"),
+        ("PageSize", "int", "10", "How many rows a page holds. With PageSizeOptions, how many until the user chooses"),
+        ("PageSizeChanged", "EventCallback<int>", "", "Called with the size the user chose. Lets @bind-PageSize work"),
+        ("PageSizeOptions", "IReadOnlyCollection<int>?", "null", "The page sizes the user may choose from. Unset, there is no choice"),
+        ("PageSizeLabel", "string", "\"Rows per page\"", "The accessible name of the page-size choice"),
+        ("PageSizeText", "string", "\"{0} per page\"", "What each page size is called, with {0} where the number goes"),
+        ("MaxHeight", "string?", "null", "The tallest the table may be, as a CSS length. Past it the rows scroll and the header stays"),
+        ("ResizableColumns", "bool", "false", "Whether the user can change how wide a column is"),
+        ("ResizeLabel", "string", "\"Resize {0}\"", "The accessible name of the handle on a column's edge, with {0} where its title goes"),
         ("ItemKey", "Func<TGridItem, object>?", "the row itself", "What identifies a row across renders, such as item => item.Id"),
         ("RowClass", "Func<TGridItem, string?>?", "null", "A CSS class for a row, by its item"),
         ("ShowPagination", "bool", "true", "Whether the paginator is shown when there is more than one page"),
@@ -464,6 +584,8 @@
         "Focus rings on the header buttons use the theme's ring colour, in light and dark",
         "Loading and an empty answer are announced as a status, and a failure as an alert",
         "Trying again moves focus to the table, because the button goes away",
+        "A column's edge is a separator with a name and a value. Arrow keys move it, Home makes the column narrow and Enter puts every width back",
+        "A row reached with the keyboard is scrolled clear of a fixed header",
     ];
 
     public sealed class Shipment
@@ -534,6 +656,25 @@
     /// <summary>The row last opened from the "Rows that go somewhere" grid, read from the address.</summary>
     [SupplyParameterFromQuery(Name = "opened")]
     public string? Opened { get; set; }
+
+    private const string TemplateCode = """
+        <VibeColumn Property="part => part.Stock" Sortable="true">
+            <Badge>@context.Stock in stock</Badge>
+        </VibeColumn>
+        """;
+
+    private const string ListCode = """
+        <VibeGrid TGridItem="Part" ItemsProvider="Provide" AriaLabel="All parts"
+                  PageSizeOptions="[10, 25, 50, 100]" MaxHeight="20rem" ResizableColumns="true">
+            <Toolbar>
+                <Input TValue="string" Label="Find a part" Value="@filter" ValueChanged="ApplyFilter" />
+            </Toolbar>
+            <ChildContent>
+                <VibeColumn Property="part => part.Name" Sortable="true" />
+                <VibeColumn Property="part => part.Stock" Sortable="true" />
+            </ChildContent>
+        </VibeGrid>
+        """;
 
     private const string StatesCode = """
         <VibeGrid TGridItem="Shipment" ItemsProvider="Provide" ErrorText="Shipments could not be loaded.">

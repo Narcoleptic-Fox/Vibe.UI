@@ -76,8 +76,14 @@ A dialog with a typed answer:
   field. Set `ShowValidationSummary="true"` to bring it back. It also turns off the browser's own
   validation. Set `NativeValidation="true"` to keep it.
 - **Prompts.** `ShowPromptAsync` returns `null` for a cancel. It used to return an empty string.
+- **Date ranges.** The boxes of `DateRangePicker` take typing, so a click in one no longer opens the
+  calendar. The calendar button and the down arrow do. With a `StartDateChanged` or
+  `EndDateChanged` handler attached, the picker shows only the dates you pass back to it.
 - **Dialogs without a container.** Showing a dialog throws when the page has no
   `<DialogContainer />`. It used to wait forever.
+- **Rich text.** `RichTextEditor` shows `Content` as text. To show it as HTML, sanitize it on the
+  server and set `RenderTrustedHtml="true"`.
+- **Custom themes.** A custom color or `BorderRadius` that is not a CSS color or length throws.
 - **Service lifetimes.** `IDialogService` and `IToastService` are scoped. Inject them into components
   or scoped services. A singleton can't take them.
 - **Combobox.** The list closes when focus leaves the box, and a search left unfinished goes back to

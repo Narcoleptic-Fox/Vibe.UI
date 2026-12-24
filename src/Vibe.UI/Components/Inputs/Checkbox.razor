@@ -1,11 +1,13 @@
 @namespace Vibe.UI.Components
 @using System.Linq.Expressions
 @using Microsoft.AspNetCore.Components.Forms
-@implements IDisposable
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
 @inherits Vibe.UI.Base.VibeComponent
 
 <label class="@CombinedClass" aria-disabled="@(Disabled ? "true" : null)" @attributes="AdditionalAttributes">
     <input type="checkbox"
+        @ref="_inputReference"
         id="@EffectiveId"
         name="@Name"
         value="@Value"
@@ -14,12 +16,12 @@
         disabled="@Disabled"
         required="@EffectiveRequired"
         aria-label="@EffectiveAriaLabel"
-        aria-checked="@AriaCheckedValue"
         aria-invalid="@AriaInvalidValue"
         aria-errormessage="@EffectiveErrorMessageId"
         aria-describedby="@EffectiveDescribedBy"
         aria-required="@(EffectiveRequired ? "true" : null)"
         data-indeterminate="@IndeterminateValue"
+        aria-checked="@AriaCheckedValue"
         @onchange="OnCheckboxChange" />
     <span class="vibe-checkbox-control" aria-hidden="true">
         @if (currentIndeterminate)
@@ -60,10 +62,29 @@
         formField.NotifyChanged();
     }
 
-    public void Dispose() => formField.Dispose();
+    public async ValueTask DisposeAsync()
+    {
+        formField.Dispose();
+
+        if (_domModule is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _domModule.DisposeAsync();
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
 
     private bool currentChecked;
     private bool currentIndeterminate;
+    private bool _shownIndeterminate;
+    private ElementReference _inputReference;
+    private IJSObjectReference? _domModule;
 
     /// <summary>
     /// Gets the relationships cascaded by an ancestor <see cref="FormField{TValue}"/>, if any.
@@ -177,6 +198,32 @@
         currentIndeterminate = Indeterminate;
     }
 
+    // A native checkbox reports its own state and ignores aria-checked, so "partly selected" reaches
+    // a screen reader only through the indeterminate property. The module loads on first use.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_shownIndeterminate == currentIndeterminate)
+        {
+            return;
+        }
+
+        var indeterminate = currentIndeterminate;
+        _shownIndeterminate = indeterminate;
+
+        try
+        {
+            _domModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Vibe.UI/js/vibe-dom.js");
+            await _domModule.InvokeVoidAsync("setIndeterminate", _inputReference, indeterminate);
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
+    }
+
+    private static bool IsRecoverableJsInteropException(Exception exception) =>
+        exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
+
     /// <summary>
     /// Handles the checkbox change event
     /// </summary>
@@ -191,6 +238,7 @@
         if (e.Value is bool value)
         {
             currentChecked = value;
+            _shownIndeterminate = false; // The browser clears it on a click.
 
             if (currentIndeterminate)
             {

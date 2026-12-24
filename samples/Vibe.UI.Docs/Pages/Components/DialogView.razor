@@ -122,6 +122,34 @@
             <CodeBlock Code="@ScrollableCode" Language="razor" />
         </div>
 
+        <!-- Fields that open a panel -->
+        <div class="vibe-mb-8">
+            <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Fields That Open a Panel</h3>
+            <p class="vibe-text-muted-foreground vibe-mb-4">
+                Lists, calendars and popovers open above the dialog, so its edge does not cut them off.
+            </p>
+            <Button Variant="ButtonVariant.Outline" data-testid="dialog-fields-open" OnClick="@(() => showFieldsDialog = true)">Plan a task</Button>
+            <Dialog @bind-IsOpen="@showFieldsDialog">
+                <Header>
+                    <h2>Plan a task</h2>
+                </Header>
+                <ChildContent>
+                    <div class="vibe-space-y-4" data-testid="dialog-fields">
+                        <DatePicker @bind-SelectedDate="dueDate" Placeholder="Due date" />
+                        <DateRangePicker @bind-StartDate="workStart" @bind-EndDate="workEnd" StartDatePlaceholder="Work starts" EndDatePlaceholder="Work ends" />
+                        <MultiSelect Items="labels" @bind-SelectedItems="chosenLabels" Label="Labels" Placeholder="Any label" />
+                        <Popover Align="start" AriaLabel="About owners">
+                            <TriggerContent>Who can own a task?</TriggerContent>
+                            <Content>Anyone on the project. The owner gets the reminders.</Content>
+                        </Popover>
+                        <ColorPicker @bind-Value="labelColor" />
+                        <Mentions Suggestions="reviewers" AriaLabel="Reviewers" Placeholder="@("Type @ to add a reviewer")" />
+                        <Combobox Options="people" @bind-Value="owner" AriaLabel="Owner" Placeholder="Owner" />
+                    </div>
+                </ChildContent>
+            </Dialog>
+        </div>
+
         <!-- Custom Size -->
         <div class="vibe-mb-8">
             <h3 class="vibe-text-lg vibe-font-medium vibe-text-foreground vibe-mb-3">Custom Size</h3>
@@ -148,6 +176,8 @@
             <div class="vibe-flex vibe-flex-wrap vibe-gap-3 vibe-mb-4">
                 <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-confirm" OnClick="AskToConfirm">Confirm</Button>
                 <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-prompt" OnClick="AskForText">Prompt</Button>
+                <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-warning" OnClick="AskWithAWarning">Warning</Button>
+                <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-reason" OnClick="AskForAReason">Require a reason</Button>
                 <Button Variant="ButtonVariant.Outline" data-testid="dialog-service-typed" OnClick="AskHowMany">A typed answer</Button>
             </div>
             <p class="vibe-text-sm vibe-text-muted-foreground" data-testid="dialog-service-result">@serviceResult</p>
@@ -300,15 +330,15 @@
         <h2 class="vibe-text-xl vibe-font-semibold vibe-text-foreground vibe-mb-4">Related</h2>
         <div class="vibe-grid vibe-grid-cols-1 sm:vibe-grid-cols-3 vibe-gap-4">
             <a href="components/tooltip" class="vibe-group vibe-p-4 vibe-rounded-lg vibe-border vibe-border-border hover:vibe-border-primary vibe-transition-colors">
-                <h4 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Tooltip</h4>
+                <h3 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Tooltip</h3>
                 <p class="vibe-text-sm vibe-text-muted-foreground">Lightweight contextual overlay</p>
             </a>
             <a href="components/sheet" class="vibe-group vibe-p-4 vibe-rounded-lg vibe-border vibe-border-border hover:vibe-border-primary vibe-transition-colors">
-                <h4 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Sheet</h4>
+                <h3 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Sheet</h3>
                 <p class="vibe-text-sm vibe-text-muted-foreground">Side panel overlay</p>
             </a>
             <a href="components/popover" class="vibe-group vibe-p-4 vibe-rounded-lg vibe-border vibe-border-border hover:vibe-border-primary vibe-transition-colors">
-                <h4 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Popover</h4>
+                <h3 class="vibe-font-medium vibe-text-foreground group-hover:vibe-text-link">Popover</h3>
                 <p class="vibe-text-sm vibe-text-muted-foreground">Lightweight popup content</p>
             </a>
         </div>
@@ -319,6 +349,18 @@
     private bool showBasicDialog = false;
     private bool showConfirmDialog = false;
     private bool showFormDialog = false;
+    private bool showFieldsDialog = false;
+    private DateTime? dueDate;
+    private DateTime? workStart;
+    private DateTime? workEnd;
+    private string? owner;
+    private string labelColor = "#0f766e";
+    private readonly List<Mentions.MentionSuggestion> reviewers =
+        [new() { Id = "amal", Name = "Amal" }, new() { Id = "bea", Name = "Bea" }, new() { Id = "chen", Name = "Chen" }];
+    private List<string> chosenLabels = [];
+    private readonly List<string> labels = ["Bug", "Design", "Docs", "Research", "Testing", "Urgent"];
+    private readonly List<ComboboxOption<string>> people =
+        [.. new[] { "Amal", "Bea", "Chen", "Dara", "Eli", "Femi" }.Select(name => new ComboboxOption<string> { Value = name, Label = name })];
     private string formName = "";
     private string formEmail = "";
 
@@ -398,7 +440,7 @@
 
     private async Task AskToConfirm()
     {
-        bool confirmed = await Dialogs.ShowConfirmAsync("Remove the part?", "It cannot be undone.", "Remove", "Keep");
+        bool confirmed = await Dialogs.ShowConfirmAsync("Remove the part?", "It cannot be undone.", "Remove", "Keep", DialogTone.Destructive);
         serviceResult = confirmed ? "Confirm: true" : "Confirm: false";
     }
 
@@ -406,6 +448,19 @@
     {
         string? name = await Dialogs.ShowPromptAsync("Rename", "What should it be called?", "Part 7");
         serviceResult = name is null ? "Prompt: cancelled" : $"Prompt: \"{name}\"";
+    }
+
+    private async Task AskWithAWarning()
+    {
+        bool confirmed = await Dialogs.ShowConfirmAsync("Reopen the order?", "The customer is told.", "Reopen", tone: DialogTone.Warning);
+        serviceResult = confirmed ? "Warning: true" : "Warning: false";
+    }
+
+    private async Task AskForAReason()
+    {
+        string? reason = await Dialogs.ShowPromptAsync(
+            "Cancel the order", "Why is it cancelled?", okText: "Cancel order", cancelText: "Keep it", required: true, tone: DialogTone.Destructive);
+        serviceResult = reason is null ? "Reason: none given" : $"Reason: \"{reason}\"";
     }
 
     private async Task AskHowMany()
@@ -422,10 +477,14 @@
 
     private string ServiceCode => @"@inject IDialogService Dialogs
 
-bool confirmed = await Dialogs.ShowConfirmAsync(""Remove the part?"", ""It cannot be undone."", ""Remove"", ""Keep"");
+bool confirmed = await Dialogs.ShowConfirmAsync(""Remove the part?"", ""It cannot be undone."", ""Remove"", ""Keep"", DialogTone.Destructive);
 
 // The text, which may be empty, or null when cancelled or dismissed.
 string? name = await Dialogs.ShowPromptAsync(""Rename"", ""What should it be called?"", ""Part 7"");
+
+// The button waits for an answer, which comes back trimmed.
+string? reason = await Dialogs.ShowPromptAsync(
+    ""Cancel the order"", ""Why is it cancelled?"", okText: ""Cancel order"", required: true, tone: DialogTone.Destructive);
 
 // Content written in place, given the handle that ends the dialog.
 DialogResult<int> result = await Dialogs.ShowAsync<int>(""How many?"", dialog =>

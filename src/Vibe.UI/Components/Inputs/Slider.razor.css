@@ -237,3 +237,24 @@
     transition: none;
   }
 }
+
+/* Forced colors drops backgrounds and box-shadow, which draw the track and the focus ring. */
+@media (forced-colors: active) {
+  .vibe-slider-track {
+    background-color: GrayText;
+  }
+
+  .vibe-slider-track,
+  .vibe-slider-range {
+    forced-color-adjust: none;
+  }
+
+  .vibe-slider-range {
+    background-color: Highlight;
+  }
+
+  .vibe-slider-thumb:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

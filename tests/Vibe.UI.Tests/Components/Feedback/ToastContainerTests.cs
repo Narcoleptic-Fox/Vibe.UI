@@ -4,6 +4,59 @@ namespace Vibe.UI.Tests.Components.Feedback;
 
 public class ToastContainerTests : TestBase
 {
+    [Theory]
+    [InlineData("error", "alert", "assertive")]
+    [InlineData("warning", "alert", "assertive")]
+    [InlineData("success", "status", "polite")]
+    [InlineData("info", "status", "polite")]
+    public async Task ToastContainer_InterruptsAScreenReaderOnlyForProblems(string variant, string role, string live)
+    {
+        var cut = Render<ToastContainer>();
+
+        await Services.GetRequiredService<Vibe.UI.Services.Toast.IToastService>()
+            .ShowCustomAsync("Title", "Message", variant, duration: 0);
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find(".vibe-toast").GetAttribute("role").ShouldBe(role);
+            cut.Find(".vibe-toast").GetAttribute("aria-live").ShouldBe(live);
+        });
+    }
+
+    [Fact]
+    public async Task ToastContainer_TellsTheServiceOnceWhenAToastIsGone()
+    {
+        var service = Services.GetRequiredService<Vibe.UI.Services.Toast.IToastService>();
+        var removed = new List<string>();
+        service.OnToastRemoved += (_, toast) => removed.Add(toast.Title);
+        var cut = Render<ToastContainer>(parameters => parameters.Add(p => p.MaxToasts, 1));
+
+        await service.ShowAsync("Pushed out", duration: 0);
+        await service.ShowAsync("Closed", duration: 0);
+        removed.ShouldBe(["Pushed out"]);
+        cut.Find(".toast-close").Click();
+
+        cut.WaitForAssertion(() => removed.ShouldBe(["Pushed out", "Closed"]));
+    }
+
+    [Fact]
+    public async Task ToastContainer_KeepsAToastThatSomeoneIsPointingAt()
+    {
+        // The service once ran a clock of its own and took the toast away regardless.
+        var cut = Render<ToastContainer>();
+        await Services.GetRequiredService<Vibe.UI.Services.Toast.IToastService>()
+            .ShowAsync("Title", duration: 400);
+        cut.WaitForElement(".vibe-toast").TriggerEvent("onmouseenter", new EventArgs());
+
+        await Task.Delay(700);
+
+        cut.FindAll(".vibe-toast").Count.ShouldBe(1);
+
+        cut.Find(".vibe-toast").TriggerEvent("onmouseleave", new EventArgs());
+
+        cut.WaitForAssertion(() => cut.FindAll(".vibe-toast").ShouldBeEmpty());
+    }
+
     [Fact]
     public void ToastContainer_RendersBaseClassAndPosition()
     {

@@ -24,6 +24,7 @@ implementation disagree.
 - [Theming](THEMING.md) - tokens, light and dark themes, and customization
 - [CSS setup](CSS-SETUP.md) - stylesheet loading and troubleshooting
 - [Hosting compatibility](Compatibility.md) - supported render and deployment shapes
+- [Testing](TESTING.md) - bUnit setup for an app that uses the packages
 
 ## Architecture and maintenance
 

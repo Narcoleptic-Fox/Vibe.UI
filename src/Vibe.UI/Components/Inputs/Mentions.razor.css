@@ -133,6 +133,16 @@
   scrollbar-width: thin;
 }
 
+/* Opened above the page by vibe-floating.js, where no scrolling or clipping parent can cut it off.
+   The rule before this one places it until the script is there, or if it never is. */
+.mentions-suggestions[data-floating] {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  max-height: min(18rem, 50dvh, var(--vibe-floating-max-height, 18rem));
+}
+
 .mention-suggestion {
   display: flex;
   width: 100%;

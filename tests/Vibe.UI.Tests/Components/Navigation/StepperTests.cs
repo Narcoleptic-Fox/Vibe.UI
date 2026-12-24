@@ -10,7 +10,7 @@ public class StepperTests : TestBase
 
         var nav = cut.Find("nav.vibe-stepper");
         nav.GetAttribute("aria-label").ShouldBe("Progress");
-        nav.GetAttribute("aria-orientation").ShouldBe("horizontal");
+        nav.HasAttribute("aria-orientation").ShouldBeFalse("a nav may not have it");
         cut.Find("ol.vibe-stepper-list").GetAttribute("role").ShouldBe("list");
         cut.FindAll(".vibe-stepper-item").Count.ShouldBe(3);
         cut.Markup.ShouldContain("Plan");
@@ -145,7 +145,6 @@ public class StepperTests : TestBase
         nav.ClassList.ShouldContain("vibe-stepper-vertical");
         nav.ClassList.ShouldContain("setup-steps");
         nav.GetAttribute("aria-label").ShouldBe("Setup progress");
-        nav.GetAttribute("aria-orientation").ShouldBe("vertical");
         nav.GetAttribute("data-stepper").ShouldBe("setup");
         cut.FindAll(".vibe-stepper-connector").Count.ShouldBe(2);
         cut.FindAll(".vibe-stepper-connector").ShouldAllBe(connector => connector.GetAttribute("aria-hidden") == "true");
