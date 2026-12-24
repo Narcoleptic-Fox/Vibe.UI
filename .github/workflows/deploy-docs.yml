@@ -4,10 +4,17 @@ on:
   push:
     branches: [ main ]
     paths:
+      - 'CHANGELOG.md'
       - 'samples/Vibe.UI.Docs/**'
       - 'src/Vibe.UI.CSS/**'
       - 'src/Vibe.UI/**'
+      - 'scripts/docs-site/**'
       - '.github/workflows/deploy-docs.yml'
+  # A new release tag changes which docs are the latest. This runs for a published GitHub release and
+  # for a manual publish, and always on main, the branch that may deploy to the Pages environment.
+  workflow_run:
+    workflows: [ Publish NuGet Packages ]
+    types: [ completed ]
   workflow_dispatch:
 
 permissions:
@@ -18,22 +25,52 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
-# Two jobs on purpose. In one job the deploy step asked for the artifact 0.7 seconds after the
-# upload and was told there was none, and re-running that job uploaded a second artifact of the
-# same name, which the deploy step refuses. With the upload in its own job, the artifact is
-# complete before deploy starts, and re-running a failed deploy uploads nothing.
+# The site holds several copies of the docs: the latest release at the site's address, main under
+# next/, and every other beta, release candidate and stable release under its version. Each is built
+# from its tag on every run, and scripts/docs-site puts them together and adds the version selector.
+#
+# The upload and the deployment are separate jobs on purpose. In one job the deploy step asked for
+# the artifact 0.7 seconds after the upload and was told there was none, and re-running that job
+# uploaded a second artifact of the same name, which the deploy step refuses. With the upload in its
+# own job, the artifact is complete before deploy starts, and re-running a failed deploy uploads
+# nothing.
 jobs:
-  build:
+  versions:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.versions.outputs.versions }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
+      - name: List the versions to publish
+        id: versions
+        run: |
+          set -euo pipefail
+          VERSIONS="$(git ls-remote --tags --refs origin | node scripts/docs-site/versions.mjs "$GITHUB_SHA")"
+          echo "$VERSIONS"
+          printf 'versions=%s\n' "$VERSIONS" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: versions
+    name: build (${{ matrix.version.id }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        version: ${{ fromJSON(needs.versions.outputs.versions) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ matrix.version.ref }}
+
       - name: Setup .NET
         uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
-          dotnet-version: '10.0.x'
+          global-json-file: global.json
 
       - name: Restore dependencies
         run: dotnet restore samples/Vibe.UI.Docs/Vibe.UI.Docs.csproj
@@ -44,26 +81,47 @@ jobs:
       - name: Publish
         run: dotnet publish samples/Vibe.UI.Docs/Vibe.UI.Docs.csproj -c Release -o release --nologo
 
-      - name: Change base-tag in index.html
-        run: |
-          set -euo pipefail
-          sed -i 's/<base href="\/" \/>/<base href="\/Vibe.UI\/" \/>/g' release/wwwroot/index.html
-          # sed exits 0 when nothing matched, and the site would then load nothing under /Vibe.UI/.
-          grep -q '<base href="/Vibe.UI/" />' release/wwwroot/index.html
+      # In a folder of its own inside the artifact, so the downloads can be merged into one place.
+      - name: Name the folder after the version
+        env:
+          VERSION_ID: ${{ matrix.version.id }}
+        run: mkdir builds && mv release/wwwroot "builds/docs-${VERSION_ID}"
 
-      - name: Add .nojekyll file
-        run: touch release/wwwroot/.nojekyll
+      - name: Upload this version
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: docs-${{ matrix.version.id }}
+          path: builds
+          if-no-files-found: error
+          retention-days: 7
 
-      - name: Copy 404.html for SPA routing
-        run: cp release/wwwroot/index.html release/wwwroot/404.html
+  assemble:
+    needs: [ versions, build ]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Download every version
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: docs-*
+          path: builds
+          merge-multiple: true
+
+      - name: Put the site together
+        env:
+          DOCS_VERSIONS: ${{ needs.versions.outputs.versions }}
+        run: node scripts/docs-site/assemble.mjs builds site /Vibe.UI/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: 'release/wwwroot'
+          path: site
 
   deploy:
-    needs: build
+    needs: assemble
     runs-on: ubuntu-latest
     permissions:
       pages: write

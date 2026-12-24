@@ -32,6 +32,7 @@ public class AccessibilityTests : E2ETestBase
         "/components/togglegroup",
         "/components/tooltip",
         "/why-vibe-ui",
+        "/whats-new",
         "/theme-editor",
     ];
 
