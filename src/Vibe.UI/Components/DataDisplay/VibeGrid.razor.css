@@ -21,17 +21,64 @@
    Cells do not wrap, so on a narrow screen the table is wider than the grid. It scrolls in
    here. The paginator is outside, and stays where it is while the table moves.
 
-   Only on a narrow screen. A box that scrolls one way cuts off the other way too, so a menu
-   that opens out of the last row is cut off at the table's edge, and on a wide screen, where
-   the table fits, that would be a loss for nothing. On a narrow one such a menu scrolls
-   inside the box. It stays so until this library's menus open above the page and not inside
-   their parent.
+   Only on a narrow screen. A box that scrolls one way cuts off the other way too, so a panel
+   that opens inside the last row, such as a hover card's, is cut off at the table's edge, and
+   on a wide screen, where the table fits, that would be a loss for nothing. On a narrow one
+   such a panel scrolls inside the box. Menus, popovers, date and color pickers and the lists of
+   Combobox, MultiSelect and Mentions open above the page and are never cut off.
    ---------------------------------------- */
 
 @media (max-width: 640px) {
   .vibe-grid-scroll {
     overflow-x: auto;
   }
+}
+
+/* ----------------------------------------
+   FIXED HEADER
+   With a MaxHeight the box scrolls both ways and the header stays at its top. The box is then a
+   surface of its own, with an edge: the header has to be opaque, or the rows show through it,
+   and only a background of the box's own is certain to match it.
+   ---------------------------------------- */
+
+.vibe-grid-fixed-header {
+  overflow: auto;
+  border: 1px solid var(--vibe-border);
+  border-radius: var(--vibe-radius-md);
+  background: var(--vibe-card);
+}
+
+/* The whole head and not each cell, so that a column's options still open over the next column.
+   Above the controls lifted over a row's link (1), and below any menu (50). */
+.vibe-grid .vibe-grid-fixed-header ::deep .quickgrid[theme="vibe"] > thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--vibe-card);
+}
+
+/* A collapsed border belongs to the table and scrolls away with the rows, so the line under a
+   header that stays is a shadow. */
+.vibe-grid .vibe-grid-fixed-header ::deep .quickgrid[theme="vibe"] > thead > tr > th {
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--vibe-border);
+}
+
+/* What the keyboard reaches in a row is scrolled clear of the header, not under it. Not a padding
+   on the box: that counts the header itself as out of view, and focus on a title in it would
+   scroll the rows back to the first. */
+.vibe-grid
+  .vibe-grid-fixed-header
+  ::deep
+  .quickgrid[theme="vibe"]
+  > tbody
+  :is(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-top: 2.75rem;
+}
+
+/* The box has an edge of its own there. */
+.vibe-grid .vibe-grid-fixed-header ::deep .quickgrid[theme="vibe"] > tbody > tr:last-child > td {
+  border-bottom: 0;
 }
 
 /* Drawn inside the edge: outside it, the box that scrolls would cut it off. */
@@ -365,11 +412,122 @@
 }
 
 /* ----------------------------------------
-   PAGINATOR
+   COLUMN WIDTHS
+   The handles are vibe-grid.js's, in a layer of no height over the header. It writes the
+   data attributes too.
    ---------------------------------------- */
+
+.vibe-grid-resizers {
+  position: relative;
+  z-index: 1;
+  height: 0;
+}
+
+/* Over the header that stays, and staying with it. */
+.vibe-grid-fixed-header .vibe-grid-resizers {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+/* 24px wide, the least a target may be (WCAG 2.5.8), and lying in the padding of the two
+   columns it is between, so it covers neither's title. */
+.vibe-grid-resizers ::deep .vibe-grid-resizer {
+  position: absolute;
+  top: 0;
+  width: 1.5rem;
+  margin-left: -0.75rem;
+  cursor: col-resize;
+  /* Or a finger's drag scrolls the table. */
+  touch-action: none;
+}
+
+/* The last column has no neighbour, and a handle past its edge would make the box scroll. */
+.vibe-grid-resizers ::deep .vibe-grid-resizer[data-last] {
+  width: 0.75rem;
+}
+
+.vibe-grid-resizers ::deep .vibe-grid-resizer[data-last][data-rtl] {
+  margin-left: 0;
+}
+
+.vibe-grid-resizers ::deep .vibe-grid-resizer::after {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: calc(0.75rem - 1px);
+  width: 1px;
+  background: var(--vibe-border);
+}
+
+.vibe-grid-resizers ::deep .vibe-grid-resizer[data-last][data-rtl]::after {
+  left: 0;
+}
+
+.vibe-grid-resizers ::deep .vibe-grid-resizer:hover::after,
+.vibe-grid-resizers ::deep .vibe-grid-resizer:focus-visible::after,
+.vibe-grid-resizers ::deep .vibe-grid-resizer[data-dragging]::after {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--vibe-ring);
+}
+
+.vibe-grid-resizers ::deep .vibe-grid-resizer:focus-visible {
+  outline: 2px solid var(--vibe-ring);
+  outline-offset: -2px;
+  border-radius: var(--vibe-radius-sm);
+}
+
+/* Only once a user has made the table wider than the grid: see SIDEWAYS SCROLL. */
+.vibe-grid-scroll[data-overflows] {
+  overflow-x: auto;
+}
+
+.vibe-grid ::deep .quickgrid[theme="vibe"][data-resized] {
+  table-layout: fixed;
+}
+
+.vibe-grid ::deep .quickgrid[theme="vibe"][data-resized] > thead > tr > th {
+  box-sizing: border-box;
+}
+
+/* Text that no longer fits ends in an ellipsis. Not in a cell with something to use in it: its
+   focus ring, or a panel that opens inside it, would be cut off. */
+.vibe-grid
+  ::deep
+  .quickgrid[theme="vibe"][data-resized]
+  > tbody
+  > tr
+  > td:not(:has(button, input, select, textarea, [tabindex])) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ----------------------------------------
+   TOOLBAR AND PAGINATOR
+   ---------------------------------------- */
+
+/* Aligned at the bottom, because a field's label is above its box and a button has none. */
+.vibe-grid-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
 
 .vibe-grid-pager {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 0.75rem;
   margin-top: 0.75rem;
+}
+
+.vibe-grid-page-size {
+  width: 9rem;
+  margin-right: auto;
 }

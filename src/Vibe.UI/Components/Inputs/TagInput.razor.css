@@ -36,6 +36,7 @@
 
 ::deep .tag-item {
     display: inline-flex;
+    max-width: 100%;
     align-items: center;
     gap: 0.25rem;
     padding: 0.25rem 0.5rem;
@@ -51,7 +52,9 @@
    ---------------------------------------- */
 
 ::deep .tag-text {
+    min-width: 0;
     line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
 /* ----------------------------------------
@@ -149,4 +152,12 @@
 .tag-input-disabled {
     opacity: 0.5;
     pointer-events: none;
+}
+
+/* Forced colors (Windows high contrast) drops box-shadow, so focus is drawn as an outline there. */
+@media (forced-colors: active) {
+    ::deep .tag-input-container:focus-within {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
 }

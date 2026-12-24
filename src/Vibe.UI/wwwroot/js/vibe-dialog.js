@@ -47,7 +47,12 @@ function focusInitial(container) {
     // What the dialog is for, if its content says so: a prompt's text box and not the close
     // button, which is merely first.
     const preferred = focusables.find((el) => el.hasAttribute('data-autofocus'));
-    (preferred ?? focusables[0]).focus();
+    if (preferred) {
+      preferred.focus();
+    } else {
+      // Under a long text the first control can be far down, and a dialog opens at its beginning.
+      focusables[0].focus({ preventScroll: true });
+    }
     return;
   }
 
@@ -55,6 +60,14 @@ function focusInitial(container) {
     container.setAttribute('tabindex', '-1');
   }
   container.focus();
+}
+
+// A list, calendar or menu that is open for the control that has focus. One that only shows
+// because the pointer is over it does not get the key, and so cannot answer to it.
+function hasOpenPanelInUse(container) {
+  return Array.from(container.querySelectorAll('[data-floating], .context-content')).some(
+    (panel) => panel.parentElement.contains(document.activeElement)
+  );
 }
 
 /**
@@ -71,6 +84,9 @@ export function activate(key, dialogElement, dotNetRef = null, closeOnEscape = f
 
   const onKeyDown = (e) => {
     if (activeDialogKeys[activeDialogKeys.length - 1] !== key) return;
+
+    // What is open inside the dialog closes first, by itself. The next Escape is the dialog's.
+    if (e.key === 'Escape' && hasOpenPanelInUse(dialogElement)) return;
 
     if (e.key === 'Escape' && closeOnEscape && dotNetRef) {
       e.preventDefault();

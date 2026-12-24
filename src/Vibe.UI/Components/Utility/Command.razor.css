@@ -209,3 +209,11 @@
     outline: 2px solid var(--vibe-ring);
     outline-offset: -2px;
 }
+
+/* Forced colors drops backgrounds, which show the item the arrow keys are on. */
+@media (forced-colors: active) {
+    .command-item.selected {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}

@@ -96,7 +96,8 @@ public class DialogServiceTests : TestBase
         (await Soon(byButton)).IsDismissed.ShouldBeTrue();
 
         var byEscape = Dialogs.ShowAsync<int>("Title", _ => builder => builder.AddContent(0, "Body"));
-        container.WaitForElement(".vibe-dialog-overlay").KeyDown("Escape");
+        container.WaitForElement(".vibe-dialog-overlay");
+        await container.InvokeAsync(container.Instance.HandleDialogEscape);
         (await Soon(byEscape)).IsDismissed.ShouldBeTrue();
 
         var byBackdrop = Dialogs.ShowAsync<int>("Title", _ => builder => builder.AddContent(0, "Body"));
@@ -248,7 +249,8 @@ public class DialogServiceTests : TestBase
         (await Soon(cancel)).ShouldBeFalse();
 
         var escape = Dialogs.ShowConfirmAsync("Delete?", "It cannot be undone.");
-        container.WaitForElement(".vibe-dialog-overlay").KeyDown("Escape");
+        container.WaitForElement(".vibe-dialog-overlay");
+        await container.InvokeAsync(container.Instance.HandleDialogEscape);
         (await Soon(escape)).ShouldBeFalse();
     }
 
@@ -277,8 +279,67 @@ public class DialogServiceTests : TestBase
         (await Soon(cancelled)).ShouldBeNull();
 
         var escaped = Dialogs.ShowPromptAsync("Name", "What is it called?", "Part");
-        container.WaitForElement(".vibe-dialog-overlay").KeyDown("Escape");
+        container.WaitForElement(".vibe-dialog-overlay");
+        await container.InvokeAsync(container.Instance.HandleDialogEscape);
         (await Soon(escaped)).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(DialogTone.Primary, "vibe-dialog-button-primary")]
+    [InlineData(DialogTone.Warning, "vibe-dialog-button-warning")]
+    [InlineData(DialogTone.Destructive, "vibe-dialog-button-destructive")]
+    public async Task The_tone_colors_the_button_that_says_yes(DialogTone tone, string expected)
+    {
+        RenderContainer();
+
+        var confirm = Dialogs.ShowConfirmAsync("Remove", "Remove it?", "Remove", "Keep", tone);
+        container.WaitForElement(".vibe-dialog-actions");
+        container.FindAll(".vibe-dialog-button").Select(button => button.TextContent).ShouldBe(["Keep", "Remove"]);
+        container.FindAll(".vibe-dialog-button")[0].ClassList.ShouldContain("vibe-dialog-button-secondary");
+        container.FindAll(".vibe-dialog-button")[1].ClassList.ShouldContain(expected);
+        container.FindAll(".vibe-dialog-button")[1].Click();
+        (await Soon(confirm)).ShouldBeTrue();
+
+        var prompt = Dialogs.ShowPromptAsync("Remove", "Why?", tone: tone);
+        container.WaitForElement(".vibe-dialog-input");
+        container.Find($".{expected}").Click();
+        (await Soon(prompt)).ShouldBe(string.Empty);
+    }
+
+    [Fact]
+    public async Task A_required_prompt_waits_for_an_answer_and_trims_it()
+    {
+        RenderContainer();
+
+        var reason = Dialogs.ShowPromptAsync("Cancel", "Why?", required: true);
+        container.WaitForElement(".vibe-dialog-input").GetAttribute("aria-required").ShouldBe("true");
+        container.Find(".vibe-dialog-button-primary").HasAttribute("disabled").ShouldBeTrue();
+
+        // Spaces are not an answer, and Enter, which submits, does not get past the disabled button.
+        container.Find(".vibe-dialog-input").Input("   ");
+        container.Find(".vibe-dialog-button-primary").HasAttribute("disabled").ShouldBeTrue();
+        container.Find("form.vibe-dialog-form").Submit();
+        reason.IsCompleted.ShouldBeFalse();
+
+        container.Find(".vibe-dialog-input").Input("  Out of stock ");
+        container.Find(".vibe-dialog-button-primary").HasAttribute("disabled").ShouldBeFalse();
+        container.Find(".vibe-dialog-button-primary").Click();
+        (await Soon(reason)).ShouldBe("Out of stock");
+
+        var cancelled = Dialogs.ShowPromptAsync("Cancel", "Why?", required: true);
+        container.WaitForElement(".vibe-dialog-button-secondary").Click();
+        (await Soon(cancelled)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Enter_answers_a_prompt()
+    {
+        RenderContainer();
+
+        var name = Dialogs.ShowPromptAsync("Name", "What is it called?");
+        container.WaitForElement(".vibe-dialog-input").Input("Gasket");
+        container.Find("form.vibe-dialog-form").Submit();
+        (await Soon(name)).ShouldBe("Gasket");
     }
 
     [Fact]
@@ -292,7 +353,8 @@ public class DialogServiceTests : TestBase
         await Soon(byButton);
 
         var byEscape = Dialogs.ShowAlertAsync("Saved", "All done.");
-        container.WaitForElement(".vibe-dialog-overlay").KeyDown("Escape");
+        container.WaitForElement(".vibe-dialog-overlay");
+        await container.InvokeAsync(container.Instance.HandleDialogEscape);
         await Soon(byEscape);
     }
 

@@ -140,3 +140,28 @@
         transform: translateY(0);
     }
 }
+
+/* Forced colors drops backgrounds, which show what is selected. */
+@media (forced-colors: active) {
+    .vibe-tabs-trigger-active {
+        forced-color-adjust: none;
+        background-color: Highlight;
+        border-color: Highlight;
+        color: HighlightText;
+    }
+
+    .vibe-tabs-trigger:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vibe-tabs-trigger {
+        transition: none;
+    }
+
+    .vibe-tabs-panel-active {
+        animation: none;
+    }
+}

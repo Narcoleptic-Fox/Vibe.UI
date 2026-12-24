@@ -46,6 +46,10 @@
     private IJSObjectReference? _dialogModule;
     private DotNetObjectReference<Popover>? _dotNetReference;
     private bool _focusTrapActive;
+
+    // The script tells Escape for this popover from Escape for a list or calendar open inside it.
+    // A key event that arrives here cannot, so it counts only while the script is not listening.
+    private bool _scriptHandlesEscape;
     private bool _disposed;
 
     /// <summary>
@@ -229,6 +233,17 @@
             return;
         }
 
+        if (firstRender)
+        {
+            await FloatingPanel.WatchAsync(
+                JSRuntime, "./_content/Vibe.UI/js/vibe-floating.js", _popoverRef, ".popover-trigger", ".popover-content", ".popover-backdrop");
+
+            if (_disposed)
+            {
+                return;
+            }
+        }
+
         if (_isOpen && !_focusTrapActive)
         {
             try
@@ -261,6 +276,7 @@
             }
 
             _focusTrapActive = true;
+            _scriptHandlesEscape = CloseOnEscape;
         }
         else if (!_isOpen && _focusTrapActive)
         {
@@ -269,7 +285,16 @@
     }
 
     [JSInvokable]
-    public Task HandleDialogEscape() => CloseOnEscape ? SetOpenAsync(false) : Task.CompletedTask;
+    public async Task HandleDialogEscape()
+    {
+        if (CloseOnEscape)
+        {
+            await SetOpenAsync(false);
+
+            // Called by the script and not by an event, so nothing else draws the closed popover.
+            StateHasChanged();
+        }
+    }
 
     /// <summary>
     /// Toggles the popover state.
@@ -291,7 +316,7 @@
             return;
         }
 
-        if (e.Key == "Escape" && CloseOnEscape)
+        if (e.Key == "Escape" && CloseOnEscape && !_scriptHandlesEscape)
         {
             await SetOpenAsync(false);
         }
@@ -299,7 +324,7 @@
 
     private async Task HandleContentKeyDownAsync(KeyboardEventArgs e)
     {
-        if (e.Key == "Escape" && CloseOnEscape)
+        if (e.Key == "Escape" && CloseOnEscape && !_scriptHandlesEscape)
         {
             await SetOpenAsync(false);
         }
@@ -370,6 +395,7 @@
         }
 
         _focusTrapActive = false;
+        _scriptHandlesEscape = false;
     }
 
     private static bool IsRecoverableJsInteropException(Exception exception) =>

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Vibe.UI.Enums;
 
 namespace Vibe.UI.Services.Dialog;
 
@@ -35,7 +36,12 @@ public class DialogService : IDialogService
         });
 
     /// <inheritdoc />
-    public async Task<bool> ShowConfirmAsync(string title, string message, string okText = "OK", string cancelText = "Cancel")
+    public async Task<bool> ShowConfirmAsync(
+        string title,
+        string message,
+        string okText = "OK",
+        string cancelText = "Cancel",
+        DialogTone tone = DialogTone.Primary)
     {
         DialogResult<bool> result = await ShowAsync<bool>(title, dialog => builder =>
         {
@@ -45,7 +51,7 @@ public class DialogService : IDialogService
             builder.OpenElement(5, "div");
             builder.AddAttribute(6, "class", "vibe-dialog-actions");
             builder.AddContent(7, Button("vibe-dialog-button vibe-dialog-button-secondary", cancelText, () => dialog.Close(false)));
-            builder.AddContent(12, Button("vibe-dialog-button vibe-dialog-button-primary", okText, () => dialog.Close(true)));
+            builder.AddContent(12, Button(OkClass(tone), okText, () => dialog.Close(true)));
             builder.CloseElement();
             builder.CloseElement();
         });
@@ -55,36 +61,22 @@ public class DialogService : IDialogService
     }
 
     /// <inheritdoc />
-    public async Task<string?> ShowPromptAsync(string title, string message, string defaultValue = "", string okText = "OK", string cancelText = "Cancel")
+    public async Task<string?> ShowPromptAsync(
+        string title,
+        string message,
+        string defaultValue = "",
+        string okText = "OK",
+        string cancelText = "Cancel",
+        bool required = false,
+        DialogTone tone = DialogTone.Primary)
     {
-        string inputId = "dialog-prompt-" + Guid.NewGuid().ToString("N");
-        string entered = defaultValue;
-
-        DialogResult<string> result = await ShowAsync<string>(title, dialog => builder =>
-        {
-            builder.OpenElement(0, "div");
-            builder.AddAttribute(1, "class", "vibe-dialog-content");
-            builder.AddContent(2, Message(message));
-            builder.OpenElement(5, "div");
-            builder.AddAttribute(6, "class", "vibe-dialog-form");
-            builder.OpenElement(7, "input");
-            builder.AddAttribute(8, "id", inputId);
-            builder.AddAttribute(9, "class", "vibe-dialog-input");
-            builder.AddAttribute(10, "value", entered);
-            // The question is the box's name: it is not a label element, so it is said here.
-            builder.AddAttribute(11, "aria-label", message);
-            // Where the dialog puts focus when it opens: typing starts at once.
-            builder.AddAttribute(12, "data-autofocus", true);
-            builder.AddAttribute(13, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, e => entered = e.Value?.ToString() ?? string.Empty));
-            builder.CloseElement();
-            builder.CloseElement();
-            builder.OpenElement(14, "div");
-            builder.AddAttribute(15, "class", "vibe-dialog-actions");
-            builder.AddContent(16, Button("vibe-dialog-button vibe-dialog-button-secondary", cancelText, dialog.Dismiss));
-            builder.AddContent(21, Button("vibe-dialog-button vibe-dialog-button-primary", okText, () => dialog.Close(entered)));
-            builder.CloseElement();
-            builder.CloseElement();
-        });
+        DialogResult<string> result = await ShowAsync<PromptContent, string>(title, new DialogParameters()
+            .Add(nameof(PromptContent.Message), message)
+            .Add(nameof(PromptContent.DefaultValue), defaultValue)
+            .Add(nameof(PromptContent.OkText), okText)
+            .Add(nameof(PromptContent.CancelText), cancelText)
+            .Add(nameof(PromptContent.Required), required)
+            .Add(nameof(PromptContent.OkClass), OkClass(tone)));
 
         return result.TryGetValue(out string? text) ? text : null;
     }
@@ -168,6 +160,13 @@ public class DialogService : IDialogService
 
         OnDialogClosed?.Invoke(this, new DialogClosedEventArgs { Id = handle.Id });
     }
+
+    private static string OkClass(DialogTone tone) => tone switch
+    {
+        DialogTone.Warning => "vibe-dialog-button vibe-dialog-button-warning",
+        DialogTone.Destructive => "vibe-dialog-button vibe-dialog-button-destructive",
+        _ => "vibe-dialog-button vibe-dialog-button-primary",
+    };
 
     // The parts the built-in dialogs share. Each is a fragment of its own, with its own
     // sequence numbers written out: a number passed in is not one the renderer can rely on.

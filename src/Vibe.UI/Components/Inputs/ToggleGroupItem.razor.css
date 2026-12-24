@@ -58,3 +58,14 @@
     height: 1rem;
     flex: 0 0 auto;
 }
+
+/* Forced colors drops backgrounds, which show what is selected. */
+@media (forced-colors: active) {
+    .vibe-toggle-group-item-pressed,
+    .vibe-toggle-group-item-pressed:hover:not(:disabled) {
+        forced-color-adjust: none;
+        background-color: Highlight;
+        border-color: Highlight;
+        color: HighlightText;
+    }
+}

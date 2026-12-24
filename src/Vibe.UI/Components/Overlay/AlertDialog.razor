@@ -102,6 +102,10 @@
     private IJSObjectReference? _dialogModule;
     private DotNetObjectReference<AlertDialog>? _dotNetReference;
     private bool _focusTrapActive;
+
+    // The script tells Escape for this dialog from Escape for a list or calendar open inside it.
+    // A key event that arrives here cannot, so it counts only while the script is not listening.
+    private bool _scriptHandlesEscape;
     private ElementReference _contentRef;
     private readonly string _dialogKey = $"vibe-alert-dialog-{Guid.NewGuid():N}";
     private readonly string _titleId = $"vibe-alert-dialog-title-{Guid.NewGuid():N}";
@@ -151,6 +155,7 @@
                     _dotNetReference,
                     CloseOnEscape);
                 _focusTrapActive = true;
+                _scriptHandlesEscape = CloseOnEscape;
             }
             catch (Exception exception) when (IsRecoverableJsInteropException(exception))
             {
@@ -170,6 +175,7 @@
             }
 
             _focusTrapActive = false;
+            _scriptHandlesEscape = false;
         }
     }
 
@@ -196,7 +202,7 @@
 
     private async Task HandleKeyDown(KeyboardEventArgs e)
     {
-        if (e.Key == "Escape" && CloseOnEscape)
+        if (e.Key == "Escape" && CloseOnEscape && !_scriptHandlesEscape)
         {
             await CloseDialog();
         }

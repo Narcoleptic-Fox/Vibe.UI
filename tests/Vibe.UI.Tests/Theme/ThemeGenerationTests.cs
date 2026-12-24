@@ -198,4 +198,48 @@ public class ThemeGenerationTests
         css[css.IndexOf(".dark", StringComparison.Ordinal)..]
             .ShouldBe(defaultCss[defaultCss.IndexOf(".dark", StringComparison.Ordinal)..]);
     }
+
+    [Theory]
+    [InlineData("red; } body { display: none")]
+    [InlineData("red</style><b>text</b>")]
+    [InlineData("red /* open")]
+    [InlineData("rgb(0 0 0")]
+    [InlineData("rgb(0 0 0))")]
+    [InlineData("url(//example.com/a.png)")]
+    [InlineData("\"red")]
+    public void ACustomValueThatIsNotOneCssValueIsRefused(string value)
+    {
+        VibeThemeOptions[] themes =
+        [
+            new() { BaseColor = "Custom", LightColors = new CustomThemeColors { Primary = value } },
+            new() { BaseColor = "Custom", DarkColors = new CustomThemeColors { Border = value } },
+            new() { BorderRadius = value },
+        ];
+
+        foreach (var theme in themes)
+        {
+            Should.Throw<ArgumentException>(() => new ThemeService(theme).GenerateThemeCss());
+        }
+    }
+
+    [Theory]
+    [InlineData("#ff000080")]
+    [InlineData("rebeccapurple")]
+    [InlineData("rgb(10, 20, 30)")]
+    [InlineData("oklch(62.8% 0.258 29.23 / 50%)")]
+    [InlineData("var(--brand-primary)")]
+    [InlineData("color-mix(in srgb, var(--brand_a) 40%, white)")]
+    [InlineData("calc(0.5rem * 2 + 1px)")]
+    public void ACustomValueCanBeAnyCssColorOrLength(string value)
+    {
+        var css = new ThemeService(new VibeThemeOptions
+        {
+            BaseColor = "Custom",
+            BorderRadius = value,
+            LightColors = new CustomThemeColors { Primary = value },
+        }).GenerateThemeCss();
+
+        css.ShouldContain($"--vibe-primary: {value};");
+        css.ShouldContain($"--vibe-radius: {value};");
+    }
 }

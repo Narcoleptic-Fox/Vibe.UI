@@ -149,6 +149,24 @@ function focusBoundaryItem(container, itemKind, useLastItem) {
 function focusItem(items, index) {
     setRovingTabIndex(items, index);
     items[index].focus({ preventScroll: true });
+    showInMenu(items[index]);
+}
+
+// Focus does not scroll, so that opening a menu never moves the page. A menu taller than the
+// space it has scrolls by itself, and there the focused item has to be brought into view.
+function showInMenu(item) {
+    const menu = item.closest('[role="menu"]');
+    if (!menu || menu.scrollHeight <= menu.clientHeight) {
+        return;
+    }
+
+    const itemBox = item.getBoundingClientRect();
+    const menuBox = menu.getBoundingClientRect();
+    if (itemBox.top < menuBox.top) {
+        menu.scrollTop -= menuBox.top - itemBox.top;
+    } else if (itemBox.bottom > menuBox.bottom) {
+        menu.scrollTop += itemBox.bottom - menuBox.bottom;
+    }
 }
 
 function focusContainer(container) {
