@@ -96,7 +96,8 @@ public class DocsVersionSelectorTests : E2ETestBase
         var notice = Page.Locator(".docs-version-bar p");
         await notice.WaitForAsync();
         (await notice.TextContentAsync())!.ShouldContain("aren't released yet");
-        (await notice.Locator("a").GetAttributeAsync("href")).ShouldBe("/");
+        (await notice.Locator("a").First.GetAttributeAsync("href")).ShouldBe("/next/whats-new");
+        (await notice.Locator("a").Last.GetAttributeAsync("href")).ShouldBe("/");
     }
 
     [Fact]
