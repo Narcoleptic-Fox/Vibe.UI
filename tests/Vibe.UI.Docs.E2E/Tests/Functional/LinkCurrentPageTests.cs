@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Shouldly;
 using Vibe.UI.Docs.E2E.Infrastructure;
@@ -53,12 +54,12 @@ public class LinkCurrentPageTests : E2ETestBase
 
         // Into the page by the site's own navigation, with no page load.
         await Page.Locator("a.docs-nav-link[href='components/link']:visible").First.ClickAsync();
-        await Page.WaitForURLAsync(url => url.EndsWith("/components/link"));
+        await Page.ShouldComeToAsync(new Regex("/components/link$"));
         await ExpectTheLinkPagesMarksAsync();
 
         // And out of it by one of the links themselves.
         await Other.ClickAsync();
-        await Page.WaitForURLAsync(url => url.EndsWith("/components/button"));
+        await Page.ShouldComeToAsync(new Regex("/components/button$"));
 
         (await Page.EvaluateAsync<bool>("() => window.__sameDocument === true")).ShouldBeTrue(
             "the page was loaded again, so this did not test a navigation done in place");

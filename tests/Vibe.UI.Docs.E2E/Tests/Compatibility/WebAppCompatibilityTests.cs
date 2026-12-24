@@ -400,7 +400,7 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
         var clientInstance = await Page.GetByTestId("nav-client-instance").TextContentAsync();
 
         await NavLinkOf("static", "two").ClickAsync();
-        await Page.WaitForURLAsync($"{BaseUrl.TrimEnd('/')}/nav/two");
+        await Page.ShouldComeToAsync($"{BaseUrl.TrimEnd('/')}/nav/two");
         foreach (var mode in modes)
         {
             await ExpectCurrentAsync(mode, one: false, two: true, underOne: false);
@@ -418,7 +418,7 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
         // Under an address: the link that takes everything under it is current, the exact one
         // is not. Clicked in an interactive set this time.
         await NavLinkOf("client", "plain").ClickAsync();
-        await Page.WaitForURLAsync($"{BaseUrl.TrimEnd('/')}/nav/one/detail");
+        await Page.ShouldComeToAsync($"{BaseUrl.TrimEnd('/')}/nav/one/detail");
         foreach (var mode in modes)
         {
             await ExpectCurrentAsync(mode, one: false, two: false, underOne: true);
@@ -426,7 +426,7 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
 
         // And back, with the browser's own button.
         await Page.GoBackAsync();
-        await Page.WaitForURLAsync($"{BaseUrl.TrimEnd('/')}/nav/two");
+        await Page.ShouldComeToAsync($"{BaseUrl.TrimEnd('/')}/nav/two");
         foreach (var mode in modes)
         {
             await ExpectCurrentAsync(mode, one: false, two: true, underOne: false);
@@ -509,17 +509,7 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
         // On the stock cell, which holds no link of its own.
         await ClickTheMiddleOfAsync(StockCellOf(id));
 
-        try
-        {
-            await Page.WaitForURLAsync(RowsUrl($"/{id}"));
-        }
-        catch (TimeoutException timeout)
-        {
-            // Seen once in CI with nothing to go on. Where the page is says whether the click
-            // went nowhere or the row's page started and never finished loading.
-            throw new TimeoutException($"After the click on row {id} the page is at {Page.Url}.", timeout);
-        }
-
+        await Page.ShouldComeToAsync(RowsUrl($"/{id}"));
         await Assertions.Expect(Page.GetByTestId("row-detail")).ToHaveTextAsync($"Row {id}");
     }
 
@@ -562,7 +552,7 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
 
         await Page.Keyboard.PressAsync("Enter");
 
-        await Page.WaitForURLAsync(RowsUrl("/1"));
+        await Page.ShouldComeToAsync(RowsUrl("/1"));
     }
 
     [Fact]
@@ -578,7 +568,7 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
         Page.Url.ShouldBe(RowsUrl());
 
         await ClickTheMiddleOfAsync(Page.GetByTestId("other-4"));
-        await Page.WaitForURLAsync(RowsUrl("/other/4"));
+        await Page.ShouldComeToAsync(RowsUrl("/other/4"));
         await Assertions.Expect(Page.GetByTestId("row-other")).ToHaveTextAsync("History of row 4");
     }
 
@@ -605,7 +595,7 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
             await ClickTheMiddleOfAsync(StockCellOf(3));
             await Page.Keyboard.UpAsync("ControlOrMeta");
         });
-        await opened.WaitForURLAsync(RowsUrl("/3"));
+        await opened.ShouldComeToAsync(RowsUrl("/3"));
 
         Page.Url.ShouldBe(RowsUrl());
         await opened.CloseAsync();
@@ -628,7 +618,7 @@ public class WebAppCompatibilityTests : CompatibilityE2ETestBase
         var opened = await Page.Context.RunAndWaitForPageAsync(
             () => ClickTheMiddleOfAsync(StockCellOf(6), MouseButton.Middle),
             new() { Timeout = 8000 });
-        await opened.WaitForURLAsync(RowsUrl("/6"));
+        await opened.ShouldComeToAsync(RowsUrl("/6"));
 
         Page.Url.ShouldBe(RowsUrl());
         await opened.CloseAsync();
