@@ -5,7 +5,7 @@ namespace Vibe.UI.CLI.Services;
 /// <summary>
 /// The packages a copied component needs that are not Vibe.UI's own. Vibe.UI the library
 /// references them itself; a project that takes a component as source has to reference them
-/// too, so <c>vibe add</c> writes the reference.
+/// too, so <c>vibe add</c> and <c>vibe update</c> write the reference.
 /// </summary>
 public static class ComponentPackages
 {

@@ -53,7 +53,8 @@ public static class PackageReferenceEditor
 {
     /// <summary>Works out what a reference to <paramref name="packageId"/> would change.</summary>
     /// <exception cref="InvalidOperationException">
-    /// The project uses central package management and no Directory.Packages.props was found.
+    /// The project uses central package management, no Directory.Packages.props was found, and
+    /// it does not reference the package yet.
     /// </exception>
     public static PackageReferencePlan Plan(string projectFile, string packageId, string version)
     {
@@ -72,15 +73,24 @@ public static class PackageReferenceEditor
 
         // Central package management rejects a Version on a PackageReference. The version goes
         // to Directory.Packages.props instead, as `dotnet add package` does.
-        var packagesFile =
-            CentralPackageManagement.FindPackagesFile(projectFile)
-            ?? throw new InvalidOperationException(
+        var packagesFile = CentralPackageManagement.FindPackagesFile(projectFile);
+        if (packagesFile is null && hasReference)
+        {
+            // The versions live in a file this cannot find, and the app already references the
+            // package: it has done what the message below asks for.
+            return new PackageReferencePlan(projectFile, null, packageId, version, false, false);
+        }
+
+        if (packagesFile is null)
+        {
+            throw new InvalidOperationException(
                 $"{Path.GetFileName(projectFile)} uses central package management, but no "
                     + "Directory.Packages.props was found in its directory or above it. Add "
                     + $"<PackageVersion Include=\"{packageId}\" Version=\"{version}\" /> to the "
                     + "file that holds your package versions, and "
                     + $"<PackageReference Include=\"{packageId}\" /> to {Path.GetFileName(projectFile)}."
             );
+        }
 
         return new PackageReferencePlan(
             projectFile,
