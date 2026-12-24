@@ -64,6 +64,12 @@
   position: fixed;
   inset: 0;
   z-index: 49;
+  /* The browser gives an element in the top layer a size, border, padding and color of its own. */
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .vibe-color-picker-popover {
@@ -78,6 +84,17 @@
   background: var(--vibe-popover, var(--vibe-background));
   color: var(--vibe-popover-foreground, var(--vibe-foreground));
   box-shadow: var(--vibe-shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.14));
+}
+
+/* Opened above the page by vibe-floating.js, where no scrolling or clipping parent can cut it off.
+   The rule before this one places it until the script is there, or if it never is. */
+.vibe-color-picker-popover[data-floating] {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  max-height: var(--vibe-floating-max-height, none);
+  overflow-y: auto;
 }
 
 .vibe-color-picker-saturation {
@@ -295,4 +312,13 @@
   .vibe-color-picker-preset {
     transition: none;
   }
+}
+
+/* Forced colors (Windows high contrast) drops box-shadow, so focus is drawn as an outline there. */
+@media (forced-colors: active) {
+    .vibe-color-picker-preview:focus-visible,
+    .vibe-color-picker-slider:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
 }

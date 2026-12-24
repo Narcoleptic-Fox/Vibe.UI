@@ -4,7 +4,7 @@
 @inject IJSRuntime JSRuntime
 
 <div @attributes="AdditionalAttributes" class="@CombinedCssClass"
-    aria-disabled="@(Disabled ? "true" : null)" data-state="@InteractionState">
+    aria-disabled="@(Disabled ? "true" : null)" data-state="@InteractionState" @ref="_rootReference">
     <div class="mentions-input-container">
         @foreach (var item in _displayItems)
         {
@@ -73,6 +73,11 @@
 </div>
 
 @code {
+    private ElementReference _rootReference;
+
+    // Closed by the user, with the text that opened the list still in the box. The page around it
+    // can render at any time, and must not open the list again.
+    private bool _suggestionsDismissed;
     private ElementReference _inputElement;
     private IJSObjectReference? _domModule;
     private bool _keyGuardInitialized;
@@ -200,7 +205,7 @@
         {
             CloseSuggestions();
         }
-        else
+        else if (!_suggestionsDismissed)
         {
             UpdateSuggestionState(resetActiveIndex: false);
         }
@@ -214,6 +219,7 @@
         }
 
         _inputValue = e.Value?.ToString() ?? string.Empty;
+        _suggestionsDismissed = false;
         UpdateSuggestionState(resetActiveIndex: true);
     }
 
@@ -246,6 +252,7 @@
                 break;
 
             case "Escape":
+                _suggestionsDismissed = true;
                 CloseSuggestions();
                 break;
         }
@@ -255,12 +262,14 @@
     {
         if (IsInteractive)
         {
+            _suggestionsDismissed = false;
             UpdateSuggestionState(resetActiveIndex: false);
         }
     }
 
     private void HandleBlur()
     {
+        _suggestionsDismissed = true;
         CloseSuggestions();
     }
 
@@ -350,6 +359,7 @@
 
     private void MoveActiveSuggestion(bool forward)
     {
+        _suggestionsDismissed = false;
         if (!TryGetSearchQuery(_inputValue, out var query, out var mentionType))
         {
             CloseSuggestions();
@@ -438,6 +448,9 @@
         catch (Exception exception) when (IsRecoverableJsInteropException(exception))
         {
         }
+
+        await FloatingPanel.WatchAsync(
+            JSRuntime, "./_content/Vibe.UI/js/vibe-floating.js", _rootReference, ".mentions-input-container", ".mentions-suggestions", gap: 4, matchWidth: true);
     }
 
     public async ValueTask DisposeAsync()

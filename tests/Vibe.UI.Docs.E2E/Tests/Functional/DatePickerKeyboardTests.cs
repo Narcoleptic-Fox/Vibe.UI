@@ -1,3 +1,4 @@
+using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
 using Shouldly;
 using Vibe.UI.Docs.E2E.Infrastructure;
@@ -63,7 +64,7 @@ public class DatePickerKeyboardTests : E2ETestBase
         var endInput = inputs.Nth(1);
 
         await startInput.FocusAsync();
-        await startInput.PressAsync("Enter");
+        await startInput.PressAsync("ArrowDown");
 
         var popup = preview.Locator(".daterange-popup");
         await popup.WaitForAsync();
@@ -85,7 +86,7 @@ public class DatePickerKeyboardTests : E2ETestBase
         await preview.GetByText("Selected Range:", new() { Exact = false }).WaitForAsync();
 
         await endInput.FocusAsync();
-        await endInput.PressAsync("Enter");
+        await endInput.PressAsync("ArrowDown");
         await preview.Locator(".daterange-popup").WaitForAsync();
         await Page.Keyboard.PressAsync("Escape");
         await preview.Locator(".daterange-popup").WaitForAsync(new() { State = WaitForSelectorState.Detached });
@@ -145,6 +146,74 @@ public class DatePickerKeyboardTests : E2ETestBase
         await Assertions.Expect(clearable.Locator(".daterange-popup")).ToHaveCountAsync(0);
     }
 
+    [Fact]
+    public async Task ADateRangeCanBeTypedAndTextThatIsNotADateStaysWithAMessage()
+    {
+        await NavigateAndWaitForBlazorAsync("/components/daterangepicker");
+        var picker = Page.GetByTestId("daterange-clearable");
+        var start = picker.Locator(".daterange-inputs input").Nth(0);
+        var end = picker.Locator(".daterange-inputs input").Nth(1);
+        var readout = Page.Locator("#daterange-clearable-value");
+
+        // A click puts the caret in the box and leaves the calendar closed.
+        await start.ClickAsync();
+        await Assertions.Expect(start).ToBeFocusedAsync();
+        await Assertions.Expect(picker.Locator(".daterange-popup")).ToHaveCountAsync(0);
+
+        // Pressed one key at a time, with Tab from box to box.
+        await Page.Keyboard.PressAsync("ControlOrMeta+a");
+        await Page.Keyboard.TypeAsync("6/5/2024", new() { Delay = 20 });
+        await Assertions.Expect(readout).ToHaveTextAsync("Range: 2024-06-03 to 2024-06-14. Reported 0 time(s).");
+        await Page.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(end).ToBeFocusedAsync();
+        await Assertions.Expect(readout).ToHaveTextAsync("Range: 2024-06-05 to 2024-06-14. Reported 1 time(s).");
+        await Assertions.Expect(start).ToHaveValueAsync("06/05/2024");
+
+        await Page.Keyboard.PressAsync("ControlOrMeta+a");
+        await Page.Keyboard.TypeAsync("next week", new() { Delay = 20 });
+        await Page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(picker.Locator(".daterange-error")).ToContainTextAsync("Enter a date like");
+        await Assertions.Expect(end).ToHaveValueAsync("next week");
+        await Assertions.Expect(end).ToHaveAttributeAsync("aria-invalid", "true");
+        await Assertions.Expect(readout).ToHaveTextAsync("Range: 2024-06-05 to 2024-06-14. Reported 1 time(s).");
+
+        var axe = await picker.RunAxe();
+        axe.Violations.Where(violation => violation.Impact is "critical" or "serious")
+            .Select(violation => $"{violation.Id}: {violation.Help}").ShouldBeEmpty();
+
+        // Enter reads the date, and does not open the calendar.
+        await Page.Keyboard.PressAsync("ControlOrMeta+a");
+        await Page.Keyboard.TypeAsync("6-20-24", new() { Delay = 20 });
+        await Page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(readout).ToHaveTextAsync("Range: 2024-06-05 to 2024-06-20. Reported 2 time(s).");
+        await Assertions.Expect(end).ToHaveValueAsync("06/20/2024");
+        await Assertions.Expect(picker.Locator(".daterange-error")).ToHaveCountAsync(0);
+        await Assertions.Expect(picker.Locator(".daterange-popup")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData("/components/datepicker", ".date-input-wrapper input", " ", ".date-popup")]
+    [InlineData("/components/datepicker", ".date-icon", "ArrowDown", ".date-popup")]
+    [InlineData("/components/daterangepicker", ".daterange-input-wrapper button", "ArrowDown", ".daterange-popup")]
+    public async Task TheKeysThatOpenTheCalendarDoNotScrollThePage(
+        string route,
+        string controlSelector,
+        string key,
+        string popupSelector)
+    {
+        await NavigateAndWaitForBlazorAsync(route);
+        var preview = Page.Locator("main section").First;
+        await preview.Locator(controlSelector).First.FocusAsync();
+        var before = await Page.EvaluateAsync<double>("() => scrollY");
+
+        await Page.Keyboard.PressAsync(key);
+
+        await preview.Locator(popupSelector).WaitForAsync();
+        // Long enough for the browser's smooth scroll.
+        await Page.WaitForTimeoutAsync(400);
+        (await Page.EvaluateAsync<double>("() => scrollY")).ShouldBe(before);
+    }
+
     [Theory]
     [InlineData("/components/datepicker", ".date-input-wrapper input", ".date-day[tabindex='0']")]
     [InlineData("/components/daterangepicker", ".daterange-inputs input", ".daterange-day[tabindex='0']")]
@@ -158,7 +227,7 @@ public class DatePickerKeyboardTests : E2ETestBase
         var preview = Page.Locator("main section").First;
         var input = preview.Locator(inputSelector).First;
         await input.FocusAsync();
-        await input.PressAsync("Enter");
+        await input.PressAsync("ArrowDown");
 
         var activeDay = preview.Locator(activeDaySelector);
         await activeDay.WaitForAsync();
@@ -228,7 +297,7 @@ public class DatePickerKeyboardTests : E2ETestBase
         var preview = Page.Locator("main section").First;
         var input = preview.Locator(inputSelector).First;
         await input.FocusAsync();
-        await input.PressAsync("Enter");
+        await input.PressAsync("ArrowDown");
         var tabStop = preview.Locator(activeDaySelector);
         await Assertions.Expect(tabStop).ToBeFocusedAsync();
         (await Page.EvaluateAsync<int>("() => window.__vibeFocusCalls.started")).ShouldBeGreaterThan(0, "the gate must wrap the picker's focus calls");
@@ -302,7 +371,7 @@ public class DatePickerKeyboardTests : E2ETestBase
         var preview = Page.Locator("main section").First;
         var input = preview.Locator(inputSelector).First;
         await input.FocusAsync();
-        await input.PressAsync("Enter");
+        await input.PressAsync("ArrowDown");
         await Assertions.Expect(preview.Locator(activeDaySelector)).ToBeFocusedAsync();
 
         var firstGrid = preview.Locator(gridSelector).First;

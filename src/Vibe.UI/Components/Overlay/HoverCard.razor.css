@@ -182,6 +182,29 @@
 }
 
 /* ----------------------------------------
+   Above the page
+   Opened there by vibe-floating.js, where no scrolling or clipping parent and no screen edge can
+   cut it off. The rules before this place it until the script is there, or if it never is.
+   ---------------------------------------- */
+
+.vibe-hovercard .hovercard-content[data-floating] {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    margin: 0;
+    max-width: calc(100vw - 1rem);
+    max-height: var(--vibe-floating-max-height, none);
+    overflow: auto;
+    transform: none;
+    transition: none;
+}
+
+/* It would point past the trigger when the card moves to stay on the screen. */
+.vibe-hovercard .hovercard-content[data-floating]::before {
+    display: none;
+}
+
+/* ----------------------------------------
    Animation Keyframes
    ---------------------------------------- */
 
@@ -246,3 +269,9 @@
    These variables should be defined in your theme configuration
    and will automatically apply to the component.
 */
+
+@media (prefers-reduced-motion: reduce) {
+    .hovercard-content {
+        transition: none;
+    }
+}

@@ -81,6 +81,29 @@ Do not remove outlines unless an equal or stronger visible focus treatment is
 provided. Focus colors must continue to work against both light and dark theme
 tokens.
 
+### Survive forced colors and reduced motion
+
+Windows high contrast themes discard background colors and shadows. A focus ring
+drawn with `box-shadow`, or a checked state shown only by a background, vanishes.
+Restate both with system colors:
+
+```css
+@media (forced-colors: active) {
+    .component:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+
+    .component[aria-checked="true"] {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+    }
+}
+```
+
+Put movement that only decorates behind `prefers-reduced-motion: reduce`.
+
 ### Keep disabled behavior consistent
 
 Native controls use `disabled`. Link-like or custom controls use
@@ -104,6 +127,7 @@ Keyboard behavior follows the interaction model of the rendered role:
 - Buttons activate with Enter and Space.
 - Menus, tabs, listboxes, and composite widgets manage directional navigation.
 - Escape closes dismissible overlays when their `CloseOnEscape` option is enabled.
+- Escape in a list, calendar or tooltip inside a dialog closes that first, and the dialog next.
 - Tab order remains predictable; roving-tabindex widgets expose one active item.
 - Custom draggable or resizable controls provide keyboard alternatives where implemented.
 
@@ -137,6 +161,9 @@ communicates the change:
 - `role="status"` or `aria-live="polite"` for progress and non-urgent updates;
 - `role="alert"` or `aria-live="assertive"` for errors and urgent feedback;
 - no live region for decorative motion unless the consumer opts in.
+
+A toast shown through `IToastService` is an alert for errors and warnings and a
+status otherwise. Its countdown stops while the pointer or focus is on it.
 
 Examples include `FormMessage`, `Toast`, `ToastContainer`,
 `NotificationCenter`, `Spinner`, `FileUpload`, `Calendar`, and `Carousel`.

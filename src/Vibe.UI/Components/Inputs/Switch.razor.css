@@ -113,3 +113,21 @@
     transition: none;
   }
 }
+
+/* Forced colors drops backgrounds, which draw the thumb and the checked track. */
+@media (forced-colors: active) {
+  .switch-thumb::before {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  .switch-input:checked + .switch-thumb {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    border-color: Highlight;
+  }
+
+  .switch-input:checked + .switch-thumb::before {
+    background-color: HighlightText;
+  }
+}

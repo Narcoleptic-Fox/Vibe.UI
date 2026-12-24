@@ -13,6 +13,7 @@ implementation disagree. Each component's own reference, with live examples, is 
 - [Theming](THEMING.md) - tokens, the built-in themes, dark mode, and the three ways to change colors
 - [Hosting compatibility](Compatibility.md) - standalone WebAssembly and each Blazor Web App render mode
 - [CLI readme](../src/Vibe.UI.CLI/README.cli.md) - the `vibe` commands and their options
+- [Testing](TESTING.md) - bUnit setup for an app that uses the packages
 - [Accessibility](ACCESSIBILITY.md) - semantics, focus, keyboard, validation, and live-region patterns
 
 ## What the beta promises

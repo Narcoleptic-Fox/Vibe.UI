@@ -182,7 +182,7 @@ public class SheetTests : TestBase
     }
 
     [Fact]
-    public void Sheet_EscapeInvokesIsOpenChanged_WhenEnabled()
+    public async Task Sheet_EscapeInvokesIsOpenChanged_WhenEnabled()
     {
         // Arrange
         bool? changedValue = null;
@@ -192,14 +192,14 @@ public class SheetTests : TestBase
             .Add(p => p.IsOpenChanged, value => changedValue = value));
 
         // Act
-        cut.Find(".sheet-content").KeyDown("Escape");
+        await cut.InvokeAsync(cut.Instance.HandleDialogEscape);
 
         // Assert
         cut.WaitForAssertion(() => changedValue.ShouldBe(false), TransitionTimeout);
     }
 
     [Fact]
-    public void Sheet_EscapeDoesNotClose_WhenDisabled()
+    public async Task Sheet_EscapeDoesNotClose_WhenDisabled()
     {
         // Arrange
         var callbackInvoked = false;
@@ -209,7 +209,7 @@ public class SheetTests : TestBase
             .Add(p => p.IsOpenChanged, _ => callbackInvoked = true));
 
         // Act
-        cut.Find(".sheet-content").KeyDown("Escape");
+        await cut.InvokeAsync(cut.Instance.HandleDialogEscape);
 
         // Assert
         callbackInvoked.ShouldBeFalse();

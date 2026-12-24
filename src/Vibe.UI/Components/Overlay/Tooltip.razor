@@ -1,19 +1,21 @@
 @namespace Vibe.UI.Components
 @inherits Base.VibeComponent
+@inject IJSRuntime JSRuntime
 @implements IAsyncDisposable
 
 <div @attributes="RootAttributes"
+    @ref="_rootReference"
     @onmouseenter="OnMouseEnterAsync" @onmouseleave="OnMouseLeave"
-    @onfocusin="OnFocusInAsync" @onfocusout="OnFocusOut">
+    @onfocusin="OnFocusInAsync" @onfocusout="OnFocusOut" @onkeydown="OnKeyDown">
     <div class="trigger"
+         @ref="_triggerReference"
          tabindex="@TriggerTabIndex"
-         aria-describedby="@TooltipId"
+         aria-describedby="@TriggerDescribedBy"
          aria-disabled="@AriaDisabled"
-         data-state="@CurrentState"
-         @onkeydown="OnKeyDown">
+         data-state="@CurrentState">
         @TriggerContent
     </div>
-    <div class="tooltip-content @(_isVisible ? "visible" : "")"
+    <div class="tooltip-content tooltip-@NormalizedPlacement tooltip-center @(_isVisible ? "visible" : "")"
          id="@TooltipId"
          role="tooltip"
          aria-hidden="@AriaHidden"
@@ -27,6 +29,10 @@
     private bool _isDisposed;
     private bool _isVisible;
     private CancellationTokenSource? _showDelayCts;
+    private ElementReference _rootReference;
+    private ElementReference _triggerReference;
+    private IJSObjectReference? _domModule;
+    private bool _hasTriggerControl;
 
     /// <summary>
     /// Gets or sets the trigger content.
@@ -104,7 +110,11 @@
 
     private string AriaDisabled => Disabled ? "true" : "false";
 
-    private string TriggerTabIndex => Disabled ? "-1" : "0";
+    // A button or link in the trigger takes focus and the description itself. Only plain content,
+    // such as text or an icon, needs a tab stop of the tooltip's own.
+    private string? TriggerTabIndex => _hasTriggerControl ? null : Disabled ? "-1" : "0";
+
+    private string? TriggerDescribedBy => _hasTriggerControl ? null : TooltipId;
 
     private string NormalizedPlacement => Placement?.Trim().ToLowerInvariant() switch
     {
@@ -121,6 +131,34 @@
         {
             HideTooltip();
         }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _domModule = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Vibe.UI/js/vibe-dom.js");
+            _hasTriggerControl = await _domModule.InvokeAsync<bool>(
+                "describeTriggerControl", _triggerReference, TooltipId);
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+            return;
+        }
+
+        if (_hasTriggerControl && !_isDisposed)
+        {
+            StateHasChanged();
+        }
+
+        await FloatingPanel.WatchAsync(
+            JSRuntime, "./_content/Vibe.UI/js/vibe-floating.js", _rootReference, ".trigger", ".tooltip-content.visible", staysInDocument: true);
     }
 
     /// <summary>
@@ -201,12 +239,27 @@
         }
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         _isDisposed = true;
         CancelShowDelay();
-        return ValueTask.CompletedTask;
+
+        if (_domModule is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _domModule.DisposeAsync();
+        }
+        catch (Exception exception) when (IsRecoverableJsInteropException(exception))
+        {
+        }
     }
+
+    private static bool IsRecoverableJsInteropException(Exception exception) =>
+        exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
 
     private CancellationTokenSource ResetShowDelay()
     {
