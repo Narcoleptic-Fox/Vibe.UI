@@ -45,7 +45,7 @@ public class VibeGridPageTests : E2ETestBase
     {
         await OpenAsync();
 
-        await Page.Locator(".vibe-grid-pager").GetByText("2", new() { Exact = true }).ClickAsync();
+        await Page.Locator("[data-testid='grid-preview'] .vibe-grid-pager").GetByText("2", new() { Exact = true }).ClickAsync();
         await Assertions.Expect(FirstCell).ToHaveTextAsync("Part 011");
         await Assertions.Expect(Requests).ToHaveTextAsync("Requests to the provider: 2");
 
@@ -66,7 +66,7 @@ public class VibeGridPageTests : E2ETestBase
         await Assertions.Expect(Requests).ToHaveTextAsync("Requests to the provider: 4");
 
         // Six rows are one page: the paginator has nothing to offer and is not drawn.
-        await Assertions.Expect(Page.Locator(".vibe-grid-pager")).ToHaveCountAsync(0);
+        await Assertions.Expect(Page.Locator("[data-testid='grid-preview'] .vibe-grid-pager")).ToHaveCountAsync(0);
     }
 
     [Fact]

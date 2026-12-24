@@ -42,7 +42,8 @@ about each.
 
 - `VibeGrid` and `VibeColumn`: a data grid over Microsoft's QuickGrid that pages and sorts through a
   provider. It draws a skeleton while the first page loads, and has messages for no rows and for a
-  provider that throws, with a button to try again.
+  provider that throws, with a button to try again. Optional: a choice of page size, a toolbar, a
+  header that stays while the rows scroll, and columns the user can resize.
 - `PropertyInput`: one form field from one model property. The control, label, required marker and
   limits come from the property.
 - `PropertyValue`: a property's label and value in one line, from the same metadata as

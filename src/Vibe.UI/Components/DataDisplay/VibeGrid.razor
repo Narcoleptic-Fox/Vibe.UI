@@ -8,20 +8,33 @@
    works out its row type as it does inside a QuickGrid. *@
 @attribute [CascadingTypeParameter(nameof(TGridItem))]
 @inherits Base.VibeComponent
-@implements IDisposable
+@implements IAsyncDisposable
 @inject IServiceProvider Services
+@inject IJSRuntime JSRuntime
 
 @* Microsoft's QuickGrid with the parts every page otherwise repeats: the pagination state, a
    paginator bound to it, the vibe theme, one answer per question asked of the server, and
    something to say while there are no rows. The columns are QuickGrid's own, written as its
    child content. *@
 <div class="@CombinedClass" @attributes="AdditionalAttributes">
+    @if (Toolbar is not null)
+    {
+        <div class="vibe-grid-toolbar">
+            @Toolbar
+        </div>
+    }
+
     @* On a narrow screen a table wider than the grid scrolls sideways in here, and the page
        does not (the rule is in the stylesheet). The keyboard has to be able to scroll it too,
        so it takes focus, and what takes focus needs a name. A group and not a region: a page
        of grids is not a page of landmarks. *@
-    <div @ref="scrollBox" class="vibe-grid-scroll" tabindex="0" role="group" aria-label="@EffectiveAriaLabel"
-         aria-busy="@(loading ? "true" : null)">
+    <div @ref="scrollBox" class="@ScrollBoxClass" style="@ScrollBoxStyle" tabindex="0" role="group"
+         aria-label="@EffectiveAriaLabel" aria-busy="@(loading ? "true" : null)">
+        @if (ResizableColumns)
+        {
+            @* Filled by vibe-grid.js. Before the table, so that it can stay with a fixed header. *@
+            <div @ref="resizeLayer" class="vibe-grid-resizers"></div>
+        }
         <QuickGrid @ref="grid" TGridItem="TGridItem" ItemsProvider="provider" Pagination="pagination" Theme="vibe" Class="@TableClass"
                    ItemKey="@(ItemKey ?? DefaultItemKey)" RowClass="RowClass">
             @ChildContent
@@ -66,12 +79,28 @@
         </div>
     }
 
-    @if (ShowPagination && PageCount > 1)
+    @if (pageSizeChoices.Length > 0 || HasPaginator)
     {
         <div class="vibe-grid-pager">
-            <Pagination CurrentPage="@(pagination.CurrentPageIndex + 1)" TotalPages="PageCount"
-                        AriaLabel="@PaginationLabel"
-                        PageChanged="@(page => pagination.SetCurrentPageIndexAsync(page - 1))" />
+            @if (pageSizeChoices.Length > 0)
+            {
+                @* Each option says what it is, so the box needs no label beside it. *@
+                <div class="vibe-grid-page-size">
+                    <Select TValue="int" Size="ComponentSize.Small" Value="pagination.ItemsPerPage"
+                            ValueChanged="ChoosePageSizeAsync" aria-label="@PageSizeLabel">
+                        @foreach (int size in pageSizeChoices)
+                        {
+                            <option @key="size" value="@size">@string.Format(PageSizeText, size)</option>
+                        }
+                    </Select>
+                </div>
+            }
+            @if (HasPaginator)
+            {
+                <Pagination CurrentPage="@(pagination.CurrentPageIndex + 1)" TotalPages="PageCount"
+                            AriaLabel="@PaginationLabel"
+                            PageChanged="@(page => pagination.SetCurrentPageIndexAsync(page - 1))" />
+            }
         </div>
     }
 </div>
@@ -83,6 +112,23 @@
     private readonly GridItemsProvider<TGridItem> provider;
     private QuickGrid<TGridItem>? grid;
     private ElementReference scrollBox;
+    private ElementReference resizeLayer;
+
+    // The page size last given as a parameter. A size the user chose stands until the page gives
+    // a different one, and is not undone by the page rendering again.
+    private int? givenPageSize;
+    private int[] pageSizeChoices = [];
+
+    // The question whose rows are on screen, and whether they are newly there: a box that scrolls
+    // starts a new page at its first row.
+    private RequestKey? shownKey;
+    private bool scrollToTop;
+
+    private Task<IJSObjectReference>? module;
+    private IJSObjectReference? resizing;
+    private string? resizingLabel;
+    private bool settingUpResizing;
+    private bool disposed;
 
     // What the last question came to, and whether a newer one is still out. Kept apart, because
     // what is shown while waiting depends on what was there before: rows are dimmed, an empty
@@ -140,9 +186,64 @@
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>How many rows a page holds.</summary>
+    /// <summary>
+    /// Shown above the table, for what belongs to the list: a search box, a filter, an "Add"
+    /// button. It lays them out in a row that wraps, and does nothing else. With this set, the
+    /// columns go inside <c>&lt;ChildContent&gt;</c>.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Toolbar { get; set; }
+
+    /// <summary>
+    /// How many rows a page holds. With <see cref="PageSizeOptions"/>, how many it holds until
+    /// the user chooses.
+    /// </summary>
     [Parameter]
     public int PageSize { get; set; } = 10;
+
+    /// <summary>
+    /// Called with the size the user chose, so that <c>@bind-PageSize</c> works and a page can
+    /// remember it. Without it the grid keeps the choice for as long as it is on the page.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> PageSizeChanged { get; set; }
+
+    /// <summary>
+    /// The page sizes the user may choose from, such as <c>[10, 25, 50]</c>. Unset, there is no
+    /// choice. The size in use is offered too when it is not among them.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyCollection<int>? PageSizeOptions { get; set; }
+
+    /// <summary>The accessible name of the page-size choice.</summary>
+    [Parameter]
+    public string PageSizeLabel { get; set; } = "Rows per page";
+
+    /// <summary>What each page size is called, with <c>{0}</c> where the number goes.</summary>
+    [Parameter]
+    public string PageSizeText { get; set; } = "{0} per page";
+
+    /// <summary>
+    /// The tallest the table may be, as a CSS length such as <c>24rem</c> or <c>60vh</c>. Past
+    /// it the rows scroll and the header stays in place. Unset, the table is as tall as its rows.
+    /// </summary>
+    [Parameter]
+    public string? MaxHeight { get; set; }
+
+    /// <summary>
+    /// Whether the user can change how wide a column is, by dragging its edge or with the arrow
+    /// keys on it. A table wider than the grid then scrolls sideways. The widths last as long as
+    /// the grid is on the page.
+    /// </summary>
+    [Parameter]
+    public bool ResizableColumns { get; set; }
+
+    /// <summary>
+    /// The accessible name of the handle on a column's edge, with <c>{0}</c> where the column's
+    /// title goes.
+    /// </summary>
+    [Parameter]
+    public string ResizeLabel { get; set; } = "Resize {0}";
 
     /// <summary>Whether the paginator is shown when there is more than one page.</summary>
     [Parameter]
@@ -237,6 +338,15 @@
         : answer is Answer.Empty or Answer.Failed ? "vibe-grid-no-rows"
         : null;
 
+    private bool HasFixedHeader => !string.IsNullOrWhiteSpace(MaxHeight);
+
+    private string ScrollBoxClass =>
+        HasFixedHeader ? "vibe-grid-scroll vibe-grid-fixed-header" : "vibe-grid-scroll";
+
+    private string? ScrollBoxStyle => HasFixedHeader ? $"max-height: {MaxHeight}" : null;
+
+    private bool HasPaginator => ShowPagination && PageCount > 1;
+
     private int PageCount => (pagination.LastPageIndex ?? 0) + 1;
 
     // Never empty: what takes focus and has no name is announced as nothing at all.
@@ -312,8 +422,135 @@
                 $"{nameof(VibeGrid<TGridItem>)} needs an {nameof(ItemsProvider)}.");
         }
 
-        pagination.ItemsPerPage = Math.Max(1, PageSize);
+        if (givenPageSize != PageSize)
+        {
+            givenPageSize = PageSize;
+            pagination.ItemsPerPage = Math.Max(1, PageSize);
+        }
+
+        FindPageSizeChoices();
     }
+
+    private void FindPageSizeChoices() =>
+        pageSizeChoices = PageSizeOptions is not { Count: > 0 } options
+            ? []
+            : [.. options.Append(pagination.ItemsPerPage).Where(size => size > 0).Distinct().Order()];
+
+    // The page that holds the row now at the top, so that what the user was reading stays there.
+    private async Task ChoosePageSizeAsync(int size)
+    {
+        if (size < 1 || size == pagination.ItemsPerPage)
+        {
+            return;
+        }
+
+        int page = pagination.CurrentPageIndex * pagination.ItemsPerPage / size;
+        pagination.ItemsPerPage = size;
+        FindPageSizeChoices();
+
+        // Asked before the page is told, and awaited after. Told first, the page would render
+        // this grid while it had the new size and the old page number, and ask for that too.
+        Task asked = page != pagination.CurrentPageIndex
+            ? pagination.SetCurrentPageIndexAsync(page)
+            : grid?.RefreshDataAsync() ?? Task.CompletedTask;
+        await PageSizeChanged.InvokeAsync(size);
+        await asked;
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await SetUpResizingAsync();
+
+        if (scrollToTop)
+        {
+            scrollToTop = false;
+            await CallModuleAsync(async js => await js.InvokeVoidAsync("scrollToTop", scrollBox));
+        }
+    }
+
+    // Every render passes here, and each await lets another in, so one at a time does the work.
+    private async Task SetUpResizingAsync()
+    {
+        if (settingUpResizing)
+        {
+            return;
+        }
+
+        settingUpResizing = true;
+        try
+        {
+            if (ResizableColumns && resizing is null)
+            {
+                string label = ResizeLabel;
+                await CallModuleAsync(async js =>
+                {
+                    resizing = await js.InvokeAsync<IJSObjectReference?>(
+                        "enableColumnResizing", scrollBox, resizeLayer, label);
+                    resizingLabel = label;
+                });
+
+                // Taken off the page while the handles were being made.
+                if (disposed)
+                {
+                    await StopResizingAsync();
+                }
+            }
+            else if (!ResizableColumns && resizing is not null)
+            {
+                await StopResizingAsync();
+            }
+            else if (resizing is not null && resizingLabel != ResizeLabel)
+            {
+                resizingLabel = ResizeLabel;
+                await CallModuleAsync(async _ => await resizing.InvokeVoidAsync("setLabel", resizingLabel));
+            }
+        }
+        finally
+        {
+            settingUpResizing = false;
+        }
+    }
+
+    private async Task StopResizingAsync()
+    {
+        if (resizing is not { } stopping)
+        {
+            return;
+        }
+
+        resizing = null;
+        try
+        {
+            await stopping.InvokeVoidAsync("dispose");
+            await stopping.DisposeAsync();
+        }
+        catch (Exception error) when (IsScriptFailure(error))
+        {
+        }
+    }
+
+    private async Task CallModuleAsync(Func<IJSObjectReference, Task> call)
+    {
+        try
+        {
+            // One import, however many renders ask for it before it arrives.
+            module ??= JSRuntime.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Vibe.UI/js/vibe-grid.js").AsTask();
+            IJSObjectReference js = await module;
+            if (!disposed)
+            {
+                await call(js);
+            }
+        }
+        catch (Exception error) when (IsScriptFailure(error))
+        {
+            // The rows are there without it: columns keep their widths and a box its place.
+        }
+    }
+
+    private static bool IsScriptFailure(Exception error) =>
+        error is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
 
     /// <summary>
     /// Asks the provider again. Call it when something outside the grid has changed what the
@@ -420,6 +657,11 @@
         loading = false;
         failure = null;
         failedKey = null;
+        if (shownKey != key)
+        {
+            scrollToTop = HasFixedHeader && shownKey is not null;
+            shownKey = key;
+        }
 
         // Past the first page, no rows means that the list got shorter. QuickGrid then goes back
         // to the last page there is and asks for it, so there is nothing to say yet.
@@ -494,8 +736,9 @@
     private void OnTotalItemCountChanged(object? sender, int? total) => _ = InvokeAsync(StateHasChanged);
 
     /// <inheritdoc />
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
+        disposed = true;
         pagination.TotalItemCountChanged -= OnTotalItemCountChanged;
 
         // A grid taken off the page while it is prerendered keeps nothing, and no longer stands
@@ -510,6 +753,18 @@
 
         disposal.Cancel();
         disposal.Dispose();
+
+        await StopResizingAsync();
+        if (module is not null)
+        {
+            try
+            {
+                await (await module).DisposeAsync();
+            }
+            catch (Exception error) when (IsScriptFailure(error))
+            {
+            }
+        }
     }
 
     private enum Answer
