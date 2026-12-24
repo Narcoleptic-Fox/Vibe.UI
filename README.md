@@ -74,7 +74,7 @@ vibe add card
 ```
 
 Infrastructure goes in `Vibe/` and components in `Components/vibe/` by default. See the
-[CLI guide](docs/CLI.md).
+[CLI readme](src/Vibe.UI.CLI/README.cli.md).
 
 ### Option 2: reference the library
 
@@ -106,6 +106,7 @@ WebAssembly and each Blazor Web App render mode.
 
 ```razor
 @using Vibe.UI.Components
+@using Vibe.UI.Enums
 
 <Card>
     <CardTitle>Hello Vibe.UI</CardTitle>
@@ -162,11 +163,11 @@ Common options: `-y, --yes` skips prompts, `-p, --path <path>` sets the project 
 
 - [Documentation index](docs/README.md)
 - [Changelog](CHANGELOG.md) and [upgrading from 1.0.0-alpha1](docs/UPGRADING.md)
-- [CLI](docs/CLI.md) and [CSS setup](docs/CSS-SETUP.md)
+- [CLI commands](src/Vibe.UI.CLI/README.cli.md), [how the CLI works](docs/CLI.md) and [CSS setup](docs/CSS-SETUP.md)
 - [Vibe.UI.CSS](docs/VIBE-UI-CSS.md) and its [supported utility profile](docs/Vibe.UI.CSS.CoreProfile.md)
 - [Component behavior profile](docs/Vibe.UI.ComponentBetaProfile.md)
 - [Hosting compatibility](docs/Compatibility.md)
-- [Theming](docs/THEMING.md), [Charts](docs/CHARTS.md), [Accessibility](docs/ACCESSIBILITY.md)
+- [Theming](docs/THEMING.md), [Accessibility](docs/ACCESSIBILITY.md) and [architecture](docs/ARCHITECTURE.md)
 
 ## Known limitations
 
