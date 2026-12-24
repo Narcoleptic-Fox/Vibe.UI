@@ -19,7 +19,7 @@
     @* A control the page wires by hand, which is what a Combobox with its options needs.
        It cannot assign the property, so it writes through the resolver. *@
     <FormField Id="owner" For="() => Command.Owner">
-        <Combobox Options="owners" Value="Command.Owner"
+        <Combobox Options="owners" AllowFreeText="@OwnerIsFreeText" Value="Command.Owner"
                   ValueExpression="() => Command.Owner"
                   ValueChanged="(string? owner) => Metadata.Bind(() => Command.Owner).Value = owner" />
     </FormField>
@@ -41,6 +41,9 @@
 
     [Parameter]
     public UpdateStock Command { get; set; } = new();
+
+    [Parameter]
+    public bool OwnerIsFreeText { get; set; }
 
     [Parameter]
     public int Ticks { get; set; }

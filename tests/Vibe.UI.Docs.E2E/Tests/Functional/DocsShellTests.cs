@@ -93,7 +93,7 @@ public class DocsShellTests : E2ETestBase
         );
 
         await docsLink.ClickAsync();
-        await Page.WaitForURLAsync(new Regex("/getting-started$"));
+        await Page.ShouldComeToAsync(new Regex("/getting-started$"));
 
         var heading = Page.GetByRole(AriaRole.Heading, new() { Level = 1 });
         (await heading.InnerTextAsync()).Trim().ShouldBe("Getting Started");
@@ -160,7 +160,7 @@ public class DocsShellTests : E2ETestBase
         await Page.Locator(RailSelector)
             .GetByRole(AriaRole.Link, new() { Name = "Table", Exact = true })
             .ClickAsync();
-        await Page.WaitForURLAsync(new Regex("/components/table$"));
+        await Page.ShouldComeToAsync(new Regex("/components/table$"));
 
         // The list must describe the page navigated to, not the one navigated from.
         await Page.WaitForFunctionAsync(
@@ -271,7 +271,7 @@ public class DocsShellTests : E2ETestBase
         await drawerNav
             .GetByRole(AriaRole.Link, new() { Name = "Card", Exact = true })
             .ClickAsync();
-        await Page.WaitForURLAsync(new Regex("/components/card$"));
+        await Page.ShouldComeToAsync(new Regex("/components/card$"));
         await drawer.WaitForAsync(new() { State = WaitForSelectorState.Detached });
 
         (await Page.GetByRole(AriaRole.Heading, new() { Level = 1 }).InnerTextAsync())
@@ -302,7 +302,7 @@ public class DocsShellTests : E2ETestBase
         await Page.Locator("main")
             .GetByRole(AriaRole.Link, new() { Name = "Browse components", Exact = true })
             .ClickAsync();
-        await Page.WaitForURLAsync(new Regex("/components$"));
+        await Page.ShouldComeToAsync(new Regex("/components$"));
     }
 
     [Fact]
@@ -320,7 +320,7 @@ public class DocsShellTests : E2ETestBase
         await Page.Locator("main")
             .GetByRole(AriaRole.Link, new() { Name = "Why Vibe.UI", Exact = true })
             .ClickAsync();
-        await Page.WaitForURLAsync(new Regex("/why-vibe-ui$"));
+        await Page.ShouldComeToAsync(new Regex("/why-vibe-ui$"));
         (await Page.GetByRole(AriaRole.Heading, new() { Level = 1 }).InnerTextAsync())
             .Trim()
             .ShouldBe("Why Vibe.UI");
