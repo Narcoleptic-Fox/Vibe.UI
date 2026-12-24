@@ -481,6 +481,7 @@ $requiredEntries = @{
         "Templates/Infrastructure/Components/Overlay/DialogContext.cs",
         "Templates/Components/Utility/DropdownMenu.razor",
         "Templates/wwwroot/js/vibe-dialog.js",
+        "Templates/wwwroot/js/vibe-floating.js",
         "Templates/wwwroot/js/vibe-menu-keyboard.js",
         "Templates/wwwroot/js/vibe-richtext.js"
     )
