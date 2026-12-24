@@ -26,7 +26,7 @@ public class VibeGridListPageTests : E2ETestBase
     {
         await NavigateAndWaitForBlazorAsync("/components/vibegrid");
         await Assertions.Expect(Rows).ToHaveCountAsync(10);
-        await Assertions.Expect(Demo.Locator(".vibe-grid-resizer")).ToHaveCountAsync(3);
+        await Assertions.Expect(Demo.Locator(".vibe-grid-resizer")).ToHaveCountAsync(4);
         await Box.ScrollIntoViewIfNeededAsync();
     }
 
@@ -186,6 +186,97 @@ public class VibeGridListPageTests : E2ETestBase
         await Page.Mouse.UpAsync();
 
         (await WidthsAsync())[0].ShouldBe(before[0], 1.0);
+    }
+
+    [Fact]
+    public async Task AMenuOnTheLastRowInViewOpensWholeOutsideTheBox()
+    {
+        await OpenAsync();
+        await CenterTheBoxAsync();
+
+        // The last row that is wholly in view, with more rows below it, and then the last of all.
+        var inView = await Box.EvaluateAsync<int>(
+            """
+            box => {
+                const bottom = box.getBoundingClientRect().bottom;
+                return [...box.querySelectorAll('tbody tr[aria-rowindex]')]
+                    .findLastIndex(row => row.getBoundingClientRect().bottom <= bottom);
+            }
+            """
+        );
+        inView.ShouldBeInRange(1, 8);
+        await OpenMenuAndRetireAsync(Rows.Nth(inView), $"Part {inView + 1:000}");
+
+        await Box.EvaluateAsync("box => box.scrollTop = box.scrollHeight");
+        await OpenMenuAndRetireAsync(Rows.Last, "Part 010");
+    }
+
+    [Fact]
+    public async Task AMenuInAResizedGridOpensWholeAndStaysWithItsRowWhenTheGridScrollsSideways()
+    {
+        await OpenAsync();
+        await CenterTheBoxAsync();
+        await DragAsync(Handle("Name"), 300);
+        await Assertions.Expect(Box).ToHaveAttributeAsync("data-overflows", "");
+        await Box.EvaluateAsync("box => { box.scrollTop = box.scrollHeight; box.scrollLeft = box.scrollWidth; }");
+
+        await OpenMenuAndRetireAsync(Rows.Last, "Part 010");
+
+        // Scrolled while the menu is open: the panel goes where its button goes.
+        var trigger = Rows.Last.Locator("button.dropdown-trigger");
+        await trigger.ClickAsync();
+        var panel = Rows.Last.Locator(".dropdown-content");
+        await Assertions.Expect(panel).ToHaveAttributeAsync("data-floating", "");
+        var before = (await trigger.BoundingBoxAsync()).ShouldNotBeNull();
+        await Box.EvaluateAsync("box => box.scrollLeft -= 100");
+        await Page.WaitForFunctionAsync(
+            """
+            () => {
+                const panel = document.querySelector("[data-testid='grid-list'] .dropdown-content");
+                const button = panel.parentElement.querySelector('.dropdown-trigger');
+                const right = panel.offsetLeft + panel.offsetWidth;
+                return Math.abs(Math.min(button.getBoundingClientRect().right,
+                    document.documentElement.clientWidth - 8) - right) < 1.5;
+            }
+            """
+        );
+        (await trigger.BoundingBoxAsync()).ShouldNotBeNull().X.ShouldBe(before.X + 100, 1.0f);
+    }
+
+    // So that there is room for a menu below the box, and it is the box's edge that is tested and
+    // not the window's.
+    private Task CenterTheBoxAsync() =>
+        Box.EvaluateAsync("box => box.scrollIntoView({ block: 'center', behavior: 'instant' })");
+
+    private async Task OpenMenuAndRetireAsync(ILocator row, string part)
+    {
+        await row.Locator("button.dropdown-trigger").ClickAsync();
+        var panel = row.Locator(".dropdown-content");
+        await Assertions.Expect(panel).ToBeVisibleAsync();
+        await panel.EvaluateAsync("e => Promise.all(e.getAnimations().map(a => a.finished))");
+
+        var box = (await Box.BoundingBoxAsync()).ShouldNotBeNull();
+        var place = (await panel.BoundingBoxAsync()).ShouldNotBeNull();
+        (place.Y + place.Height).ShouldBeGreaterThan(box.Y + box.Height, "the menu should pass the box's edge");
+
+        // Every item is what a click on it lands on: not covered, and not cut off.
+        var reachable = await panel.EvaluateAsync<bool[]>(
+            """
+            e => [...e.querySelectorAll('[role=menuitem]')].map(item => {
+                const r = item.getBoundingClientRect();
+                return [[r.left + 2, r.top + 2], [r.right - 2, r.bottom - 2]]
+                    .every(([x, y]) => item.contains(document.elementFromPoint(x, y)));
+            })
+            """
+        );
+        reachable.ShouldBe([true, true]);
+
+        var item = (await panel.GetByText("Retire").BoundingBoxAsync()).ShouldNotBeNull();
+        await Page.Mouse.ClickAsync(item.X + (item.Width / 2), item.Y + (item.Height / 2));
+        await Assertions
+            .Expect(Page.GetByTestId("grid-list-action"))
+            .ToHaveTextAsync($"Last action: Retired {part}.");
+        await Assertions.Expect(panel).ToHaveCountAsync(0);
     }
 
     [Fact]
